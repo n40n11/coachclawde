@@ -316,8 +316,12 @@ things are the way they are.
   Every pull merges through it (`mergeRemote`); the first pull after the outbox
   shipped seeds it with the local records the database doesn't have
   (`seedOutbox`). It's persisted with the store and cleared on sign-out, which
-  asks first when changes are pending (Settings). Sync can't be tried on
-  previews (demo mode): check it in production.
+  asks first when changes are pending (Settings). While signed in,
+  `lib/retryPending` (started in `RequireAuth`) pushes pending changes again
+  when the device comes back online or the app returns to the foreground,
+  and the sync indicator shows "N changes waiting" until they're pushed
+  (`lib/syncBadge`). Sync can't be tried on previews (demo mode): check it in
+  production.
 - **Runners & athletes (v1.0.2):**
   - `lib/goalFlow` — what's left of the old onboarding goal tree (on the
     `cardio-archive` branch): event labels, `weeksUntil` and

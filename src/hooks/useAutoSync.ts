@@ -51,7 +51,7 @@ export function useAutoSync() {
     setSyncStatus('syncing')
     try {
       if (await flush()) markSynced()
-      else setSyncStatus('error', "Some changes haven't reached your account yet")
+      else setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
     } catch (e: unknown) {
       fail(e, 'Sync failed')
     }
@@ -102,7 +102,7 @@ export function useAutoSync() {
       const now = useAppStore.getState()
       now.restoreFromRemote(mergeRemote(now, now.outbox, remote))
       if (await flush()) markSynced()
-      else setSyncStatus('error', "Some changes haven't reached your account yet")
+      else setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
     } catch (e: unknown) {
       fail(e, 'Restore failed')
     }

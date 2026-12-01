@@ -117,7 +117,7 @@ export function Settings() {
                   {/* Always in the page, so a failed sync is announced. */}
                   <div role="alert">
                     {syncStatus === 'error' && (
-                      <div className="flex items-start gap-2 text-red-400 bg-red-500/10 rounded-xl p-3">
+                      <div className={`flex items-start gap-2 rounded-xl p-3 ${pendingChanges ? 'text-amber-400 bg-amber-500/10' : 'text-red-400 bg-red-500/10'}`}>
                         <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden />
                         <p className="text-xs">{syncError}</p>
                       </div>
