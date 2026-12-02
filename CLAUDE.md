@@ -28,16 +28,19 @@ code (Run Mode, intervals) is preserved on the `cardio-archive` branch.
 
 When the user pastes a prompt from the app (generated via Home → Plan → Generate & Open Claude), create a `WeekPlan` JSON matching the schema below and paste it back. The user will import it via Plan → Import Plan from Claude.
 
-The app is **multi-user** and each athlete's data lives in a per-user database (not in this repo), so the pasted prompt is **self-contained**: it embeds the athlete's profile, injuries, goals, program preferences and a *summarised* recent training history. Read those straight from the pasted prompt:
+The app is **multi-user** and each athlete's data lives in a per-user database (not in this repo), so the pasted prompt is **self-contained**: it embeds the athlete's profile, injuries, goals, program preferences and a *bounded* recent training history. Read those straight from the pasted prompt:
 
-- **What they're training for, block phases, starting point (activity, press-ups)** → the prompt's "Goal" section (when present)
-- **Body (sex, age, height, weight), niggles, coaching style, their own words** → the prompt's "About me" section
-- **Recent training history, notes, swaps and working weights** → the prompt's "Training history" section; with no lifts logged yet, it says to estimate starting loads from press-ups, body weight and experience
-- **Programming rules & the WeekPlan schema** → the prompt's "Rules" and "Output" sections, a compact version of this file
+- **Goal, body (sex, age, height, weight), starting point (activity, press-ups), equipment, injuries, coaching style, block week/phase/deload, their own words** → the `<user_profile>` JSON
+- **Recent training history** → the `<recent_training_history>` JSON: the last two weeks' sessions with every completed set (kg × reps, or seconds), session RPE, feeling, pain and notes, skips and swaps, plus working weights for lifts not done lately
+- **Constraints, this week's dates & the WeekPlan schema** → the prompt's "Constraints", "This week" and "Output" sections
 
-The prompt is deliberately short: it carries only what Claude can't infer (no
-name, dietary notes or raw preference enums), so this file is the fuller
-reference.
+The prompt is a short coach brief: it states only what Claude can't infer
+(the app's rules and the athlete's data, no name, dietary notes or raw
+preference enums) and leaves general coaching knowledge (deloads, rest
+periods, RPE ranges, warm-up content, supersets) to Claude. It asks for the
+JSON alone, with no written summary. This file is the fuller reference. With
+no performance data for an exercise, prescribe effort targets (`rpe`) rather
+than inventing weights.
 
 Always apply the Critical Programming Rules below and progressive overload against the current working weights given in the prompt.
 
@@ -229,11 +232,11 @@ rather than assuming any particular injury.
    - **Equipment must be easy to alternate between.** Never pair two different machines, or a machine with a bench/rack — the athlete shouldn't have to move across the gym (or tie up a machine others are waiting on) to swap between sets.
    - **Keep it in one contiguous block.** Place the pair adjacent in the `exercises` array and note it in `coachNotes` (e.g. "Superset with the next exercise — alternate sets").
 6. **TIMED EXERCISES**: For holds like planks, side planks, dead hangs or wall sits, set `durationSeconds` on each set (and no weight). The app gives the athlete a stopwatch.
-7. **PERIODISE ACROSS THE BLOCK**: The prompt gives "Week N of M" for the athlete's program block. When the prompt has a **Goal** section, follow its phase skeleton (Base → Build → Peak → Taper, computed by the app from the weeks to race day) and its deload flag for this week; it's deliberate and deterministic. Otherwise, deload (~40% less volume, lighter loads, RPE ≤ 7) roughly every 4th–6th week, or sooner if recent history shows fatigue; build through the middle and push a little harder in the final week or two. Say in the summary if it's a deload week.
+7. **PERIODISE ACROSS THE BLOCK**: The profile's `block` gives the week of the athlete's program block. When it also has a `phase` and `deload` flag (computed by the app: Base → Build → Peak → Taper), follow them; they're deliberate and deterministic. Otherwise, deload (~40% less volume, lighter loads, RPE ≤ 7) roughly every 4th–6th week, or sooner if recent history shows fatigue; build through the middle and push a little harder in the final week or two.
 8. **FIT THE SESSION LENGTH & DATES**: The prompt gives a target session length and the exact date for each training day. Use those dates verbatim (one session per listed day) and size each session to the target, with an honest `estimatedMinutes`.
 9. **SHORT WARM-UP, OPTIONAL COOL-DOWN**: The athlete follows the warm-up move by move in the app, which shows the one-line summary and expands it into a checklist with a movement guide per move. Keep it short and on the session's own equipment: only ramp-up sets have consistent evidence behind them, and cool-downs don't speed recovery.
    - `warmup`: one-line summary. `warmupExercises`: 2–4 moves **in order** (counted in `estimatedMinutes`):
-     - **Weights, in a gym**: ramp-up sets before the first main lift, and any later much heavier lift: 2–3 build-up sets with falling reps at ~40–50%, 70% and 85–90% of the working weight, with actual kg in the `prescription` (e.g. "10 × 10kg, 6 × 16kg, 3 × 20kg"). In sessions of 45 min or more, add up to 5 min easy on a bike or rower first, and 1–2 mobility moves for the joints the session loads.
+     - **Weights, in a gym**: ramp-up sets before the first main lift, and any later much heavier lift: 2–3 build-up sets with falling reps at ~40–50%, 70% and 85–90% of the working weight, with actual kg in the `prescription` when the working weight is known (e.g. "10 × 10kg, 6 × 16kg, 3 × 20kg"). In sessions of 45 min or more, add up to 5 min easy on a bike or rower first, and 1–2 mobility moves for the joints the session loads.
      - **Weights, at home or bodyweight**: an easier version of the first exercise (e.g. incline push-ups before push-ups), then ramp-up sets if it's loaded, and 1–2 mobility moves in sessions of 45 min or more. No filler like marching on the spot.
      - **Cardio**: the easy warm-up is a timed `workout` step. Drills (Leg Swings, High Knees, Butt Kicks) and 2–4 strides only before runs with fast work; one or two loosening moves before easy runs; no running drills before rowing, cycling or swimming.
      - **Active recovery**: a gentle move or two into the session's first positions.

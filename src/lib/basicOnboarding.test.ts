@@ -65,8 +65,9 @@ describe('profileFromBasics', () => {
   it('produces a prompt with no cardio and the athlete\'s equipment', () => {
     const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, where: ['bodyweight'] }, now) } as UserProfile
     const prompt = buildWeekPlanPrompt(['Mon', 'Thu'], '', 45, undefined, new Date('2026-11-23T00:00:00'), p, [])
-    expect(prompt).toMatch(/Equipment — bodyweight only/)
-    expect(prompt).not.toMatch(/cardio/i)
+    expect(prompt).toMatch(/"equipment": "bodyweight only/)
+    expect(prompt).not.toMatch(/"cardio"|WorkoutItem/)
+    expect(prompt).toMatch(/never cardio/)
   })
 })
 
