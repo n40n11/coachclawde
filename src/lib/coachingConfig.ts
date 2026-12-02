@@ -1,4 +1,5 @@
 import type { Effort } from '../types'
+import type { MuscleId } from './muscleRegistry'
 
 export const EVENT_METERS = {
   '5k': 5000,
@@ -103,3 +104,83 @@ export const TRAINING_MAX_PCT = 0.9
 export const TRAINING_MAX_LOOKBACK_DAYS = 90
 export const STARTING_RESERVE_REPS = 2
 export const WARMUP_RAMP: [number, number][] = [[8, 0.5], [5, 0.7], [3, 0.85]]
+
+export const MUSCLE_ALGORITHM_VERSION = 'muscle-profile-1'
+
+export const MUSCLE_RECOVERY = {
+  windowDays: 21,
+  effortByRir: [1.2, 1.1, 1, 0.85, 0.65],
+  unknownEffort: 1,
+  repsPerUnit: 8,
+  repFactorMin: 0.5,
+  repFactorMax: 1.5,
+  timedSetRepFactor: 1,
+  fatigueScale: 6,
+  lowFatigue: 0.15,
+  mildFatigue: 0.4,
+  highFatigue: 0.65,
+  volumeDays: 7,
+} as const
+
+export const RECOVERY_SPEED_MULTIPLIER = { faster: 1.25, typical: 1, slower: 0.8 } as const
+
+export const MUSCLE_HALF_LIFE_HOURS: Record<MuscleId, number> = {
+  forearm_flexors: 18,
+  forearm_extensors: 18,
+  biceps: 20,
+  brachialis: 20,
+  triceps: 22,
+  deltoid_anterior: 22,
+  deltoid_lateral: 22,
+  deltoid_posterior: 22,
+  rectus_abdominis: 18,
+  obliques: 18,
+  serratus_anterior: 22,
+  pectoralis_upper: 26,
+  pectoralis_lower: 26,
+  trapezius_upper: 26,
+  trapezius_middle: 26,
+  trapezius_lower: 26,
+  rhomboids: 26,
+  latissimus_dorsi: 28,
+  erector_spinae: 36,
+  gluteus_maximus: 30,
+  gluteus_medius: 30,
+  hip_flexors: 24,
+  adductors: 30,
+  quadriceps: 32,
+  hamstrings: 36,
+  gastrocnemius: 22,
+  soleus: 22,
+  tibialis_anterior: 22,
+}
+
+export const MUSCLE_STRENGTH = {
+  minReps: 1,
+  maxReps: 10,
+  currentWindowDays: 42,
+  currentSessions: 5,
+  baselineSessions: 3,
+  provisionalReliability: 0.5,
+  fullHistorySessions: 6,
+} as const
+
+export const MUSCLE_MORPH = { baseline: 0.35, slope: 0.35, smoothing: 0.15 } as const
+
+export const RECOVERY_COLOUR_STOPS: [number, string][] = [
+  [0, '#080808'],
+  [0.25, '#512000'],
+  [0.5, '#a63d00'],
+  [0.75, '#e85c00'],
+  [1, '#ff8500'],
+]
+
+export const DEVELOPMENT_COLOUR_STOPS: [number, string][] = [
+  [0.9, '#1d1f2b'],
+  [1, '#24303a'],
+  [1.15, '#2f6b80'],
+  [1.3, '#6cc4dc'],
+]
+
+export const NO_DATA_COLOUR = '#5d5a56'
+export const ANATOMY_COLOUR = '#8c3f34'
