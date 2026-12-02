@@ -3,6 +3,8 @@ import type { ActivityLevel } from './basicOnboarding'
 
 export type ProgramKit = 'barbell' | 'dumbbells' | 'bodyweight'
 
+export const KIT_LABEL: Record<ProgramKit, string> = { barbell: 'Gym', dumbbells: 'Dumbbells', bodyweight: 'Bodyweight' }
+
 export interface TemplateExercise {
   name: string
   sets: string

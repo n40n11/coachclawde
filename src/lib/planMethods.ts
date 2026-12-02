@@ -2,12 +2,18 @@ import type { WeekPlan } from '../types'
 import { addDays, getMonday, toLocalISODate, WEEK_DAYS_MON } from './weekUtils'
 import { unscopeSessionId } from './planIds'
 
-export type PlanMethod = 'generate' | 'repeat' | 'modify' | 'convert' | 'program'
+export type PlanMethod = 'generate' | 'repeat' | 'convert' | 'program'
 
-export const PLAN_METHODS: PlanMethod[] = ['generate', 'repeat', 'modify', 'convert', 'program']
+export const PLAN_METHODS: PlanMethod[] = ['generate', 'repeat', 'convert', 'program']
 
-export function orderMethods(last: PlanMethod | null | undefined): PlanMethod[] {
-  if (!last || !PLAN_METHODS.includes(last)) return PLAN_METHODS
+export function normalizeMethod(m: string | null | undefined): PlanMethod | null {
+  if (m === 'modify') return 'repeat'
+  return PLAN_METHODS.find((x) => x === m) ?? null
+}
+
+export function orderMethods(remembered: string | null | undefined): PlanMethod[] {
+  const last = normalizeMethod(remembered)
+  if (!last) return PLAN_METHODS
   return [last, ...PLAN_METHODS.filter((m) => m !== last)]
 }
 

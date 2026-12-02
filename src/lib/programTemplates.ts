@@ -11,6 +11,7 @@ export interface ProgramFit {
   program: ProgramTemplate
   score: number
   reasons: string[]
+  available: boolean
 }
 
 export interface ProgramWeekOptions {
@@ -56,8 +57,8 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
   const F = PROGRAM_FIT
 
   return PROGRAM_LIBRARY
-    .filter((p) => kits.includes(p.kit))
     .map((program) => {
+      if (!kits.includes(program.kit)) return { program, score: 0, reasons: [KIT_NEED[program.kit]], available: false }
       let score = 0
       const reasons: string[] = []
       const gap = Math.min(...program.activity.map((a) => Math.abs(ACTIVITY_ORDER.indexOf(a) - ACTIVITY_ORDER.indexOf(activity))))
@@ -78,9 +79,15 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
         if (conservative || (age ?? 0) >= F.olderAdultsMinAge) { score += F.olderAdultsFit; reasons.push('Built and tested for older adults') }
         else if (age != null && age < F.olderAdultsYoungAge) score += F.olderAdultsTooYoung
       }
-      return { program, score, reasons }
+      return { program, score, reasons, available: true }
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => Number(b.available) - Number(a.available) || b.score - a.score)
+}
+
+const KIT_NEED: Record<ProgramKit, string> = {
+  barbell: 'Needs a gym',
+  dumbbells: 'Needs dumbbells',
+  bodyweight: 'Needs no weights',
 }
 
 const KIT_REASON: Record<ProgramKit, string> = {
@@ -285,4 +292,35 @@ export function programBrief(program: ProgramTemplate, week: WeekPlan): string {
     ...lines,
     `Progression: ${program.progression}`,
   ].join('\n')
+}
+
+export type DayFilter = 'any' | '2-3' | '4' | '5-6'
+
+const DAY_BUCKET: Record<Exclude<DayFilter, 'any'>, [number, number]> = { '2-3': [2, 3], '4': [4, 4], '5-6': [5, 6] }
+
+export function filterPrograms(fits: ProgramFit[], f: { kit: ProgramKit | 'all'; days: DayFilter }): ProgramFit[] {
+  return fits.filter(({ program: p }) => {
+    if (f.kit !== 'all' && p.kit !== f.kit) return false
+    if (f.days === 'any') return true
+    const [lo, hi] = DAY_BUCKET[f.days]
+    return p.days.min <= hi && p.days.max >= lo
+  })
+}
+
+const SPREAD: Record<number, DayOfWeek[]> = {
+  1: ['Wed'],
+  2: ['Mon', 'Thu'],
+  3: ['Mon', 'Wed', 'Fri'],
+  4: ['Mon', 'Tue', 'Thu', 'Fri'],
+  5: ['Mon', 'Tue', 'Wed', 'Fri', 'Sat'],
+  6: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+}
+
+export function suggestedDays(n: number): DayOfWeek[] {
+  return SPREAD[n] ?? WEEK_DAYS_MON
+}
+
+export function setsLabel(e: TemplateExercise): string {
+  if (e.wave) return '5/3/1 wave, then 5 × 5'
+  return e.sets.split(',').map((chunk) => chunk.trim().replace('x', ' × ')).join(', ')
 }
