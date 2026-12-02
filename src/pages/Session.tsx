@@ -33,6 +33,7 @@ import { localize, toWeight, type Units } from '../lib/units'
 import { MovementGuide } from '../components/session/MovementGuide'
 import { logForSession } from '../lib/weekStatus'
 import { dispatchWorkout, plannedExerciseOf, type WorkoutEvent, type WorkoutResult } from '../lib/activeWorkout'
+import { enrichSessionLoads } from '../lib/loadEnrichment'
 
 const currentTime = () => Date.now()
 
@@ -74,6 +75,11 @@ export function Session() {
     ? logForSession(weekPlan, id, loggedSessions)
     : loggedSessions.find((ls) => ls.plannedSessionId === id)
   const loggedSession = existingLog ?? null
+  const profile = useAppStore((s) => s.profile)
+  const shown = useMemo(
+    () => planned && enrichSessionLoads(planned, { logs: loggedSessions, currentLog: loggedSession, profile, now: new Date(), unit: units.weight }).session,
+    [planned, loggedSessions, loggedSession, profile, units.weight],
+  )
 
   const [restOver, setRestOver] = useState('')
   const lastRest = useRef<{ endsAt: number; label: string } | null>(null)
@@ -136,7 +142,7 @@ export function Session() {
   }
 
   function plannedOf(le: LoggedExercise, i: number) {
-    return plannedExerciseOf(planned!, le, i)
+    return plannedExerciseOf(shown ?? planned!, le, i)
   }
 
   function currentLog(): LoggedSession | null {
@@ -355,7 +361,7 @@ export function Session() {
         )}
 
         {!legacyCardio && !loggedSession && !isAlreadyComplete && peeking && (
-          <PeekList id="session-peek" planned={planned} units={units} />
+          <PeekList id="session-peek" planned={shown ?? planned} units={units} />
         )}
 
         {isAlreadyComplete && (
