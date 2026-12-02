@@ -1,9 +1,9 @@
 import type { DayOfWeek, LoggedSession, PlannedExercise, PlannedSet, PlannedSession, RoutineItem, UserProfile, WeekPlan } from '../types'
 import { PROGRAM_FIT, STARTING_RESERVE_REPS, TRAINING_MAX_LOOKBACK_DAYS, TRAINING_MAX_PCT, WARMUP_RAMP } from './coachingConfig'
-import type { ActivityLevel } from './basicOnboarding'
+import { basicsFromProfile, type ActivityLevel, type GoalChoice } from './basicOnboarding'
 import { ageFromBirthDate } from './dateUtils'
 import { liftKey } from './prComputations'
-import { PROGRAM_LIBRARY, programById, type ProgramKit, type ProgramTemplate, type TemplateExercise } from './programLibrary'
+import { PROGRAM_LIBRARY, programById, type ProgramFocus, type ProgramKit, type ProgramTemplate, type TemplateExercise } from './programLibrary'
 import { trainingSetup } from './trainingSetup'
 import { WEEK_DAYS_MON, addDays, toLocalISODate } from './weekUtils'
 
@@ -11,6 +11,7 @@ export interface ProgramFit {
   program: ProgramTemplate
   score: number
   reasons: string[]
+  available: boolean
 }
 
 export interface ProgramWeekOptions {
@@ -41,6 +42,13 @@ function activityOf(profile: UserProfile): ActivityLevel {
   return profile.goal?.starting.activity ?? LEVEL_ACTIVITY[profile.experienceLevel ?? 'returning']
 }
 
+const GOAL_FOCUS: Partial<Record<GoalChoice, [ProgramFocus, string]>> = {
+  strength: ['strength', 'getting stronger'],
+  muscle: ['muscle', 'building muscle'],
+  'fat-loss': ['muscle', 'keeping muscle while you lose fat'],
+  fitness: ['health', 'feeling fitter and healthier'],
+}
+
 export function isCareful(profile: UserProfile): boolean {
   return !!profile.goal?.health.conservative
 }
@@ -53,11 +61,12 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
   const age = ageFromBirthDate(profile.birthDate, opts.now ?? new Date())
   const conservative = isCareful(profile)
   const careful = conservative || (age ?? 0) >= PROGRAM_FIT.carefulAge
+  const wants = GOAL_FOCUS[basicsFromProfile(profile, opts.now ?? new Date()).goal ?? 'all-round']
   const F = PROGRAM_FIT
 
   return PROGRAM_LIBRARY
-    .filter((p) => kits.includes(p.kit))
     .map((program) => {
+      if (!kits.includes(program.kit)) return { program, score: 0, reasons: [KIT_NEED[program.kit]], available: false }
       let score = 0
       const reasons: string[] = []
       const gap = Math.min(...program.activity.map((a) => Math.abs(ACTIVITY_ORDER.indexOf(a) - ACTIVITY_ORDER.indexOf(activity))))
@@ -72,15 +81,22 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
       if (program.minutes > setup.sessionMinutes + F.tooLongBy) score += F.tooLong
       if (program.maxEffort && careful) score += F.allOutWhenCareful
       if (!program.maxEffort && conservative) reasons.push('No all-out sets while your medical flag is on')
+      if (wants && program.focus.includes(wants[0])) { score += F.goalMatch; reasons.unshift(`Built for your goal: ${wants[1]}`) }
       if (program.balanced) { score += F.balanced; reasons.push('Trains every major muscle group') }
       if (program.kit === kits[0]) { score += F.bestKit; reasons.push(KIT_REASON[program.kit]) }
       if (program.olderAdults) {
         if (conservative || (age ?? 0) >= F.olderAdultsMinAge) { score += F.olderAdultsFit; reasons.push('Built and tested for older adults') }
         else if (age != null && age < F.olderAdultsYoungAge) score += F.olderAdultsTooYoung
       }
-      return { program, score, reasons }
+      return { program, score, reasons, available: true }
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => Number(b.available) - Number(a.available) || b.score - a.score)
+}
+
+const KIT_NEED: Record<ProgramKit, string> = {
+  barbell: 'Needs a gym',
+  dumbbells: 'Needs dumbbells',
+  bodyweight: 'Needs no weights',
 }
 
 const KIT_REASON: Record<ProgramKit, string> = {
@@ -285,4 +301,35 @@ export function programBrief(program: ProgramTemplate, week: WeekPlan): string {
     ...lines,
     `Progression: ${program.progression}`,
   ].join('\n')
+}
+
+export type DayFilter = 'any' | '2-3' | '4' | '5-6'
+
+const DAY_BUCKET: Record<Exclude<DayFilter, 'any'>, [number, number]> = { '2-3': [2, 3], '4': [4, 4], '5-6': [5, 6] }
+
+export function filterPrograms(fits: ProgramFit[], f: { kit: ProgramKit | 'all'; days: DayFilter }): ProgramFit[] {
+  return fits.filter(({ program: p }) => {
+    if (f.kit !== 'all' && p.kit !== f.kit) return false
+    if (f.days === 'any') return true
+    const [lo, hi] = DAY_BUCKET[f.days]
+    return p.days.min <= hi && p.days.max >= lo
+  })
+}
+
+const SPREAD: Record<number, DayOfWeek[]> = {
+  1: ['Wed'],
+  2: ['Mon', 'Thu'],
+  3: ['Mon', 'Wed', 'Fri'],
+  4: ['Mon', 'Tue', 'Thu', 'Fri'],
+  5: ['Mon', 'Tue', 'Wed', 'Fri', 'Sat'],
+  6: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+}
+
+export function suggestedDays(n: number): DayOfWeek[] {
+  return SPREAD[n] ?? WEEK_DAYS_MON
+}
+
+export function setsLabel(e: TemplateExercise): string {
+  if (e.wave) return '5/3/1 wave, then 5 × 5'
+  return e.sets.split(',').map((chunk) => chunk.trim().replace('x', ' × ')).join(', ')
 }

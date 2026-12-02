@@ -281,10 +281,11 @@ things are the way they are.
   when the page opens so iOS opens the share sheet straight from the tap.
 - **Beta features** (Settings): `autoSetTimer` in the settings store turns
   auto-finish off.
-- **Planning methods:** `lib/planMethods` (generate / repeat / modify /
-  convert / program; the last used is remembered in the settings store and
-  offered first). Repeat copies the newest plan in the app; modify uses
-  `buildModifyPlanPrompt`.
+- **Planning methods:** `lib/planMethods` (generate / repeat / convert /
+  program, a 2 × 2 grid; the last used is remembered in the settings store
+  and offered first, and an old remembered `modify` reads as `repeat`).
+  "Last week" (`repeat`) copies the newest plan in the app with one tap; typing
+  changes under it switches to `buildModifyPlanPrompt`.
 - **Proven programs (ADR 0017):** `lib/programLibrary` is the data: ten free,
   published programs with their source, who they suit and their workouts in
   a short notation (`'4x5,1x5+'`: the `+` marks the all-out last set;
@@ -293,8 +294,10 @@ things are the way they are.
   `coachingConfig`), builds the week in the app (`buildProgramWeek`) and
   writes the "Tailor with Claude" notes (`programBrief`). Sessions it builds
   have ids `tpl-<program>-<workout>-<n>`, which is how the next week carries
-  on the rotation; no extra state is saved. `components/plan/ProgramPicker`
-  is the list.
+  on the rotation; no extra state is saved. `components/plan/ProgramCards`
+  is the filterable, sideways-scrolling row (`filterPrograms`); tapping a
+  card opens `ProgramSheet`, which lists every workout and asks for the days
+  last (prefilled by `suggestedDays`, next week if some have passed).
 - `src/components/shared/` & `components/layout/` — reusable primitives
   (`Button`, `Card`, `Badge`, `PageHeader`, `ConfirmDialog`, `BottomSheet`, …). Reuse these instead of
   hand-rolling new ones. Since v1.1.2 (see `WEB-AUDIT.md`, third pass):

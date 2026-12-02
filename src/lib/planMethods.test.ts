@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestPlan, orderMethods, repeatPlan, repeatTargetMonday } from './planMethods'
+import { latestPlan, normalizeMethod, orderMethods, repeatPlan, repeatTargetMonday } from './planMethods'
 import { scopeSessionIds } from './planIds'
 import { toLocalISODate } from './weekUtils'
 import type { WeekPlan } from '../types'
@@ -18,8 +18,14 @@ const plan = (week: string, sessions: { date: string; day: 'Mon' | 'Wed' | 'Fri'
 
 describe('orderMethods', () => {
   it('puts the last method used first', () => {
-    expect(orderMethods('convert')).toEqual(['convert', 'generate', 'repeat', 'modify', 'program'])
-    expect(orderMethods(null)).toEqual(['generate', 'repeat', 'modify', 'convert', 'program'])
+    expect(orderMethods('convert')).toEqual(['convert', 'generate', 'repeat', 'program'])
+    expect(orderMethods(null)).toEqual(['generate', 'repeat', 'convert', 'program'])
+  })
+
+  it('treats a remembered "modify" as last week, which now covers repeat and modify', () => {
+    expect(normalizeMethod('modify')).toBe('repeat')
+    expect(normalizeMethod('nonsense')).toBeNull()
+    expect(orderMethods('modify')).toEqual(['repeat', 'generate', 'convert', 'program'])
   })
 })
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { profileFromBasics, type BasicAnswers } from './basicOnboarding'
 import { DEFAULT_PROFILE } from './profileData'
 import { PROGRAM_LIBRARY, programById } from './programLibrary'
-import { buildProgramWeek, currentProgramId, programBrief, recommendPrograms } from './programTemplates'
+import { buildProgramWeek, currentProgramId, filterPrograms, programBrief, recommendPrograms, setsLabel, suggestedDays } from './programTemplates'
 import { scopeSessionIds } from './planIds'
 import type { DayOfWeek, LoggedSession, UserProfile, WeekPlan } from '../types'
 
@@ -62,10 +62,13 @@ describe('recommendPrograms', () => {
     expect(top(athlete({ where: ['bodyweight'] }))).toBe('bwfrr')
   })
 
-  it('leaves out programs that need equipment the athlete does not have', () => {
-    const kits = recommendPrograms(athlete({ where: ['home'] }), { now }).map((f) => f.program.kit)
-    expect(kits).not.toContain('barbell')
-    expect(kits).toContain('bodyweight')
+  it('lists programs that need missing equipment last, marked unavailable', () => {
+    const fits = recommendPrograms(athlete({ where: ['home'] }), { now })
+    expect(fits).toHaveLength(PROGRAM_LIBRARY.length)
+    const firstGym = fits.findIndex((f) => f.program.kit === 'barbell')
+    expect(fits.slice(firstGym).every((f) => f.program.kit === 'barbell' && !f.available)).toBe(true)
+    expect(fits.slice(0, firstGym).every((f) => f.available)).toBe(true)
+    expect(fits[firstGym].reasons).toEqual(['Needs a gym'])
   })
 
   it('steers an athlete with an uncleared medical flag away from all-out sets', () => {
@@ -86,6 +89,15 @@ describe('recommendPrograms', () => {
     expect(p.program?.daysPerWeek).toBe(4)
     expect(top(p)).toBe('gbr')
     expect(top(p, 3)).toBe('wendler531')
+  })
+
+  it('leans towards the main goal picked at onboarding', () => {
+    expect(top(athlete({ goal: 'muscle' }))).toBe('fierce5')
+    expect(top(athlete({ goal: 'strength' }))).toBe('gzclp')
+    expect(top(athlete({ goal: 'muscle', activity: '3x+' }), 4)).toBe('gbr')
+    expect(top(athlete({ goal: 'strength', activity: '3x+' }), 4)).toBe('gzclp')
+    const [best] = recommendPrograms(athlete({ goal: 'fat-loss' }), { now })
+    expect(best.reasons).toContain('Built for your goal: keeping muscle while you lose fat')
   })
 
   it('explains each recommendation in plain words', () => {
@@ -216,5 +228,40 @@ describe('programBrief', () => {
     expect(brief).toContain('Mon — Workout A: Barbell Row 2 × 5, 1 × 5+; Barbell Bench Press 2 × 5, 1 × 5+; Barbell Squat 2 × 5, 1 × 5+')
     expect(brief).toContain('Progression: Add 1.25kg')
     expect(brief).toMatch(/change only an exercise that provokes a niggle/)
+  })
+})
+
+describe('filterPrograms', () => {
+  const fits = recommendPrograms(athlete(), { now })
+
+  it('keeps only programs for the chosen equipment', () => {
+    expect(filterPrograms(fits, { kit: 'dumbbells', days: 'any' }).map((f) => f.program.id)).toEqual(['dbstopgap'])
+    expect(filterPrograms(fits, { kit: 'all', days: 'any' })).toHaveLength(PROGRAM_LIBRARY.length)
+  })
+
+  it('keeps programs that can run on the chosen number of days, in ranked order', () => {
+    const four = filterPrograms(fits, { kit: 'barbell', days: '4' }).map((f) => f.program.id)
+    expect(four).toEqual(expect.arrayContaining(['gzclp', 'gbr', 'phul', 'ppl', 'bbr', 'fierce5']))
+    expect(four).not.toContain('wendler531')
+    expect(filterPrograms(fits, { kit: 'all', days: '5-6' }).map((f) => f.program.id)).toEqual(['ppl'])
+  })
+})
+
+describe('suggestedDays', () => {
+  it('spreads sessions through the week with rest days between where it can', () => {
+    expect(suggestedDays(2)).toEqual(['Mon', 'Thu'])
+    expect(suggestedDays(3)).toEqual(['Mon', 'Wed', 'Fri'])
+    expect(suggestedDays(4)).toEqual(['Mon', 'Tue', 'Thu', 'Fri'])
+    expect(suggestedDays(6)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+  })
+})
+
+describe('setsLabel', () => {
+  it("writes a template's sets the way a lifter reads them", () => {
+    const [bench, , , , , lateral] = program('ppl').workouts[1].exercises
+    expect(setsLabel(bench)).toBe('4 × 5, 1 × 5+')
+    expect(setsLabel(lateral)).toBe('3 × 15-20')
+    expect(setsLabel(program('dbstopgap').workouts[0].exercises[3])).toBe('3 × 30s')
+    expect(setsLabel(program('wendler531').workouts[0].exercises[0])).toBe('5/3/1 wave, then 5 × 5')
   })
 })
