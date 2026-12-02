@@ -1,0 +1,18 @@
+Open this link to change your Coach Clawde email from {{ .Email }} to {{ .NewEmail }}:
+
+{{ .ConfirmationURL }}
+
+If you didn't ask for this, you can ignore this email and nothing will change.
+
+        ██      ██
+        ██      ██
+    ██████████████████
+  ██████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+██████████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+  ██████  ██████  ██████
+  ██████████████████████
+  ██████████████████████
+  ██  ██  ██  ██  ██  ██
+  ██                  ██

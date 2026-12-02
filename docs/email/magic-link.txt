@@ -1,13 +1,18 @@
-Coach Clawde — secure sign-in
-
-Let's get you back to training. Use the link below to sign in to your
-account. For your security, it works once and expires in 60 minutes.
+Open this link to sign in to Coach Clawde. It works once and expires in 60 minutes:
 
 {{ .ConfirmationURL }}
 
-Didn't request this? You can safely ignore this email — your account
-stays locked without the link above.
+If you didn't ask to sign in, you can ignore this email.
 
-—
-Coach Clawde
-Your AI strength & conditioning coach.
+        ██      ██
+        ██      ██
+    ██████████████████
+  ██████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+██████████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+  ██████  ██████  ██████
+  ██████████████████████
+  ██████████████████████
+  ██  ██  ██  ██  ██  ██
+  ██                  ██

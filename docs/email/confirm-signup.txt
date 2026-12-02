@@ -1,18 +1,18 @@
-Coach Clawde — confirm your email
-
-Welcome aboard! Confirm your email to activate your account. Here's what's
-waiting for you:
-
-  - Personalised weekly plans built around your goals and schedule
-  - Log every set, rep and PR with a clean, gym-ready interface
-  - Trains around your injuries so every session is safe
-
-Confirm your email:
+Open this link to activate your Coach Clawde account:
 
 {{ .ConfirmationURL }}
 
-If you didn't create a Coach Clawde account, you can safely ignore this email.
+If you didn't create a Coach Clawde account, you can ignore this email.
 
-—
-Coach Clawde
-Your AI strength & conditioning coach.
+        ██      ██
+        ██      ██
+    ██████████████████
+  ██████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+██████████████████████████
+░░░░░░░░░░░░░░░░░░░░░░░░░░
+  ██████  ██████  ██████
+  ██████████████████████
+  ██████████████████████
+  ██  ██  ██  ██  ██  ██
+  ██                  ██
