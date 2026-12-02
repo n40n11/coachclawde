@@ -47,6 +47,21 @@ describe('profileFromBasics', () => {
     expect(basicsFromProfile(p, now)).toMatchObject({ name: 'Sam', activity: '1-2x', where: ['gym'], injuries: 'Left knee: sore on deep squats' })
   })
 
+  it('saves height, weight and press-ups and reads them back', () => {
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, heightCm: 168, weightKg: 62, pushUps: '6-15' }, now) } as UserProfile
+    expect(p.heightCm).toBe(168)
+    expect(p.weightKg).toBe(62)
+    expect(p.goal?.starting.pushUps).toBe('6-15')
+    expect(basicsFromProfile(p, now)).toMatchObject({ heightCm: 168, weightKg: 62, pushUps: '6-15' })
+  })
+
+  it('leaves height and weight unknown when a new athlete skips them', () => {
+    const p = profileFromBasics(basics, now)
+    expect(p.heightCm).toBe(0)
+    expect(p.weightKg).toBe(0)
+    expect(basicsFromProfile({ ...DEFAULT_PROFILE, ...p } as UserProfile, now)).toMatchObject({ heightCm: undefined, weightKg: undefined })
+  })
+
   it('produces a prompt with no cardio and the athlete\'s equipment', () => {
     const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, where: ['bodyweight'] }, now) } as UserProfile
     const prompt = buildWeekPlanPrompt(['Mon', 'Thu'], '', 45, undefined, new Date('2026-11-23T00:00:00'), p, [])

@@ -8,9 +8,12 @@ import { ChoiceChip, ChoiceGroup } from '../components/shared/Choice'
 import { chipLook } from '../components/shared/chipLook'
 import { FixedLayer } from '../components/layout/FixedLayer'
 import {
-  ACTIVITY_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
+  ACTIVITY_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
   type ActivityLevel, type BasicAnswers, type TrainWhere,
 } from '../lib/basicOnboarding'
+import { useSettingsStore } from '../store/useSettingsStore'
+import { fromWeight, toWeight } from '../lib/units'
+import type { PushUpBand } from '../types'
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronUp, Check, Share, Smartphone, MoreVertical, Sparkles,
 } from 'lucide-react'
@@ -157,6 +160,8 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
   returning: boolean
 }) {
   const [more, setMore] = useState(!!a.notes)
+  const weightUnit = useSettingsStore((s) => s.units.weight)
+  const [weightText, setWeightText] = useState(a.weightKg ? String(toWeight(a.weightKg, weightUnit)) : '')
   return (
     <div>
       <div className="flex items-center gap-3 mb-6">
@@ -189,6 +194,40 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
             />
           </div>
         </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <FieldLabel htmlFor="ob-height">Height (cm)</FieldLabel>
+            <TextInput
+              id="ob-height"
+              inputMode="numeric"
+              value={a.heightCm ? String(a.heightCm) : ''}
+              onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '').slice(0, 3)); set({ heightCm: n || undefined }) }}
+              placeholder="170"
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ob-weight">Weight ({weightUnit})</FieldLabel>
+            <TextInput
+              id="ob-weight"
+              inputMode="decimal"
+              value={weightText}
+              onChange={(e) => {
+                const text = e.target.value.replace(/[^\d.]/g, '').slice(0, 5)
+                setWeightText(text)
+                const n = Number(text)
+                set({ weightKg: n ? fromWeight(n, weightUnit) : undefined })
+              }}
+              placeholder={weightUnit === 'lb' ? '160' : '70'}
+            />
+          </div>
+        </div>
+
+        <ChoiceGroup legend="How many press-ups can you do in one go?" legendClassName={GROUP_LEGEND} className="grid grid-cols-5 gap-1.5">
+          {(Object.keys(PUSH_UP_LABEL) as PushUpBand[]).map((v) => (
+            <Chip key={v} name="ob-push-ups" value={v} on={a.pushUps === v} onClick={() => set({ pushUps: v })}>{PUSH_UP_LABEL[v]}</Chip>
+          ))}
+        </ChoiceGroup>
 
         <div>
           <ChoiceGroup legend={<>How active are you right now? <span aria-hidden>*</span><span className="sr-only">(required)</span></>} legendClassName={GROUP_LEGEND} className="grid grid-cols-2 gap-2">

@@ -8,6 +8,7 @@ export type ProgramGoal = 'get-fit' | 'get-strong' | 'look-great';
 export type ProgramExerciseType = 'weights' | 'cardio' | 'mobility';
 export type ProgramFacility = 'yoga-mat' | 'weights-at-home' | 'full-gym';
 export type CoachingStyle = 'supportive' | 'balanced' | 'intense';
+export type PushUpBand = '0' | '1-5' | '6-15' | '16-30' | '30+';
 export type ExperienceLevel = 'beginner' | 'returning' | 'intermediate' | 'advanced';
 
 export interface ProgramConfig {
@@ -65,6 +66,7 @@ export interface GoalProfile {
     runKmPerWeek?: [number, number];
     trainingHoursPerWeek?: [number, number];
     lifting?: 'none' | 'on-off' | 'under-1y' | '1y+';
+    pushUps?: PushUpBand;
     recentResult?: RecentResult;
   };
   constraints: {

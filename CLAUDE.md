@@ -5,7 +5,9 @@ This repo is a workout tracking PWA. Claude generates personalised weekly workou
 ## Onboarding
 
 Onboarding happens entirely in the app, as one short form
-(`src/lib/basicOnboarding.ts`): name, gender, age, how active they are now,
+(`src/lib/basicOnboarding.ts`): name, gender, age, height, weight, how many
+press-ups they can do in one go (a rough strength estimate until lifts are
+logged), how active they are now,
 where they train (gym, home weights, bodyweight), injuries (plus one
 "medical/heart condition or pregnant" checkbox that keeps plans moderate until
 cleared) and free-text notes. It builds a `GoalProfile` (always all-round
@@ -28,17 +30,20 @@ When the user pastes a prompt from the app (generated via Home → Plan → Gene
 
 The app is **multi-user** and each athlete's data lives in a per-user database (not in this repo), so the pasted prompt is **self-contained**: it embeds the athlete's profile, injuries, goals, program preferences and a *summarised* recent training history. Read those straight from the pasted prompt:
 
-- **What they're training for, block phases, starting point** → the prompt's "Goal" section (when present)
-- **Athlete profile, injuries, goals, program preferences** → the prompt's "Athlete profile" section
-- **Pace zones and what they can measure with** → the prompt's "Cardio: paces & what I can measure" section
-- **Recent training history, notes, swaps and working weights** → the prompt's "Training history (summary)" section
-- **Programming rules & the WeekPlan schema** → this file (`CLAUDE.md`)
+- **What they're training for, block phases, starting point (activity, press-ups)** → the prompt's "Goal" section (when present)
+- **Body (sex, age, height, weight), niggles, coaching style, their own words** → the prompt's "About me" section
+- **Recent training history, notes, swaps and working weights** → the prompt's "Training history" section; with no lifts logged yet, it says to estimate starting loads from press-ups, body weight and experience
+- **Programming rules & the WeekPlan schema** → the prompt's "Rules" and "Output" sections, a compact version of this file
+
+The prompt is deliberately short: it carries only what Claude can't infer (no
+name, dietary notes or raw preference enums), so this file is the fuller
+reference.
 
 Always apply the Critical Programming Rules below and progressive overload against the current working weights given in the prompt.
 
 The app **tailors each prompt** to the athlete: it only includes the rules,
 session types, schema fields and examples that fit what they set up (training
-types, equipment, goal, dietary needs). A gym-only lifter's prompt never
+types, equipment, goal). A gym-only lifter's prompt never
 mentions cardio (no prompt asks for cardio any more), and a
 home athlete's equipment is a hard rule. This file is the full, general
 reference; when the prompt is narrower, follow the prompt (e.g. only use the
@@ -179,8 +184,9 @@ their injuries or working weights.
 
 ### Program preferences (`profile.program`)
 
-The athlete sets standing preferences in-app (Progress → 12-Week Program tile).
-They arrive under `program` in the pasted prompt and should shape every plan:
+The athlete sets standing preferences in-app (Program setup). The prompt
+doesn't list them raw: it turns them into its session types, equipment rule,
+focus rule and coaching style line. For reference, they are:
 
 - `goals` — any of `get-fit`, `get-strong`, `look-great`. Bias the week's
   emphasis accordingly (conditioning vs. heavy strength vs. hypertrophy/aesthetics).
@@ -211,7 +217,7 @@ and `dietaryNotes`), so apply them per-athlete using your own coaching judgement
 rather than assuming any particular injury.
 
 1. **TRAIN AROUND NIGGLES, PROPORTIONATELY**: The prompt lists each niggle once, with its saved status. Change only the exercises that provoke it (a different variation, range of motion or load) and train everything else normally; say what you changed once, in that exercise's `coachNotes`. For one marked "worse this week", go lighter on the movements that load it. Don't add rehab or "protective" moves unless asked, and don't give medical or referral advice: the app does that itself, on specific triggers (an uncleared medical flag, a niggle getting worse). With no niggles listed, don't mention injuries at all. An uncleared medical flag (in the Goal section) means moderate intensity and no maximal efforts, whatever the coaching style.
-2. **Respect dietary needs**: Note any dietary restrictions the athlete lists when making nutrition suggestions; they don't otherwise change the programming.
+2. **Dietary needs**: they don't change the programming, so the prompt leaves them out. If an athlete mentions one, respect it in any nutrition suggestion.
 3. **Progressive overload**: Keep last week's exercises, with the same names, unless the athlete swapped one or a new block starts (working weights are matched by name), and slightly increase volume or intensity vs the previous week's logged data.
 4. **BALANCED, FULL-BODY DEVELOPMENT (default goal)**: Unless the athlete says otherwise, program for a balanced physique. Across the week, hit every major muscle group with roughly even volume — push (chest/triceps), pull (back/biceps), legs (quads/hamstrings/glutes/calves), shoulders and core. Don't let any one area dominate. Each individual session should also state its `focus` honestly and cover a coherent group of muscles rather than a random mix. Session shape: 3–6 exercises (up to 7 past beginner), main compound exercise first, most sets 1–3 reps short of failure (RPE 7–9), rest 2–3 min on compound exercises and 60–90 s on isolation work; where the days allow, train each major muscle group at least twice a week.
 5. **SUPERSETS ARE OPTIONAL**: Use straight sets by default. Only superset when the session wouldn't fit the time otherwise, and then only opposing muscles at one station (e.g. Dumbbell Bench Press + One-Arm Dumbbell Row on one bench, or Cable Curl + Cable Pushdown on one stack), never the main heavy lift:

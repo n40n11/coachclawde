@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildConvertPlanPrompt, buildWeekPlanPrompt, promptScope } from './promptBuilder'
 import { LEGACY_GOAL_PATCHES as athletes } from './legacyGoalProfiles.testdata'
 import { DEFAULT_PROFILE } from './profileData'
+import { profileFromBasics } from './basicOnboarding'
 import type { UserProfile } from '../types'
 
 const monday = new Date('2026-10-05T00:00:00')
@@ -51,15 +52,9 @@ describe('the plan prompt is tailored to the athlete', () => {
     expect(rugby).toMatch(/Strength for my sport:\*\* Emphasise power/)
   })
 
-  it('only mentions diet when there are dietary needs', () => {
-    expect(gymLifter).not.toMatch(/dietary/i)
-    const withDiet = promptFor(athletes.gymAllRound, { dietaryNotes: ['Vegan'] })
-    expect(withDiet).toMatch(/Respect my dietary needs\*\* \(Vegan\)/)
-  })
-
   it('numbers the rules it includes without gaps', () => {
     for (const p of [gymLifter, runnerNoStrength, homeBodyweight, rugby]) {
-      const nums = [...p.split('## Programming rules')[1].split('## Warm-up')[0].matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]))
+      const nums = [...p.split('## Rules')[1].split('## Output')[0].matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]))
       expect(nums).toEqual(nums.map((_, i) => i + 1))
     }
   })
@@ -72,7 +67,7 @@ describe('the plan prompt is tailored to the athlete', () => {
     const p = promptFor(athletes.kneeLifter, { goal: { ...goal, health: { ...goal.health, injuryStatus: { 'Left knee aches on stairs': 'worse' } } } })
     expect(p.match(/Left knee aches on stairs/g)).toHaveLength(1)
     expect(p).toMatch(/Niggles to train around:\*\* Left knee aches on stairs \(worse this week\)/)
-    expect(p).toMatch(/change only the\s+exercises that provoke it/)
+    expect(p).toMatch(/change only the exercises that provoke one/)
     expect(p).not.toMatch(/safety|assess|prehab/i)
   })
 
@@ -112,5 +107,35 @@ describe('the plan prompt matches the current app', () => {
     const p = buildConvertPlanPrompt('Mon: 5 km easy', ['Mon'], monday, { ...DEFAULT_PROFILE, ...athletes.gymLifter } as UserProfile)
     expect(p).not.toMatch(/Run Mode|press LAP/)
     expect(p).toMatch(/log(ged)? .*by hand/)
+  })
+})
+
+describe('the plan prompt is stripped back to what Claude needs', () => {
+  const newLifter = { ...DEFAULT_PROFILE, ...profileFromBasics({
+    name: 'Sam', sex: 'female', age: 34, heightCm: 168, weightKg: 62, pushUps: '6-15', activity: '1-2x',
+    where: ['gym'], injuries: '', medical: false, cleared: false, notes: 'Want a bigger deadlift',
+  }, monday), dietaryNotes: ['Vegan'] } as UserProfile
+  const p = buildWeekPlanPrompt(['Mon', 'Wed', 'Fri'], '', 60, undefined, monday, newLifter, [])
+
+  it('estimates starting loads from press-ups and body size before any lifts are logged', () => {
+    expect(p).toMatch(/female, 34y, 168cm, 62kg/)
+    expect(p).toMatch(/6–15 press-ups in one go/)
+    expect(p).toMatch(/No lifts logged yet: estimate starting loads from my press-ups, body weight and experience/)
+    expect(p).toMatch(/Want a bigger deadlift/)
+  })
+
+  it('states height and weight only when the athlete gave them', () => {
+    const unknown = buildWeekPlanPrompt(['Mon'], '', 60, undefined, monday, { ...newLifter, heightCm: 0, weightKg: 0 }, [])
+    expect(unknown).not.toMatch(/\b0cm|\b0kg|height/)
+    expect(unknown).toMatch(/female, 34y/)
+  })
+
+  it('leaves out what the plan cannot use or Claude can infer: name, diet, raw preferences and repeats', () => {
+    expect(p).not.toMatch(/Sam|Vegan|dietary|Program preferences|Preferred frequency|get-strong|Wants about/)
+    expect(p.match(/Get stronger and build a balanced physique/g)).toHaveLength(1)
+  })
+
+  it('keeps the week prompt under 6,000 characters for a new athlete', () => {
+    expect(p.length).toBeLessThan(6000)
   })
 })
