@@ -9,6 +9,7 @@ import { Button } from '../components/shared/Button'
 import { FriendsSheet } from '../components/feed/FriendsSheet'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
+import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
 
 const example: WorkoutPost = {
   author_id: 'demo',
@@ -45,8 +46,11 @@ export function Feed() {
 }
 
 function FriendsFeed({ userId }: { userId: string }) {
-  const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<{ revision: number; posts: WorkoutPost[] | null }>()
+  const [cached] = useState(() => readFeedCache(userId))
+  const [revision, setRevision] = useState(() => (feedNeedsRefresh(cached, Date.now()) ? 1 : 0))
+  const [result, setResult] = useState<{ revision: number; posts: WorkoutPost[] | null; failed: boolean } | undefined>(
+    () => cached ? { revision: 0, posts: cached.posts, failed: false } : undefined,
+  )
   const [friendsOpen, setFriendsOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<WorkoutPost>()
   const [removeError, setRemoveError] = useState('')
@@ -58,18 +62,32 @@ function FriendsFeed({ userId }: { userId: string }) {
 
   useEffect(() => {
     const refreshPosts = () => setRevision((n) => n + 1)
+    const refreshIfStale = () => {
+      if (document.visibilityState === 'visible' && feedNeedsRefresh(readFeedCache(userId), Date.now())) refreshPosts()
+    }
     window.addEventListener(WORKOUT_POSTS_CHANGED, refreshPosts)
-    return () => window.removeEventListener(WORKOUT_POSTS_CHANGED, refreshPosts)
-  }, [])
+    document.addEventListener('visibilitychange', refreshIfStale)
+    return () => {
+      window.removeEventListener(WORKOUT_POSTS_CHANGED, refreshPosts)
+      document.removeEventListener('visibilitychange', refreshIfStale)
+    }
+  }, [userId])
 
   useEffect(() => {
+    if (revision === 0) return
     const request = new AbortController()
     void loadWorkoutPosts(request.signal).then(
-      (posts) => { if (!request.signal.aborted) setResult({ revision, posts }) },
-      () => { if (!request.signal.aborted) setResult({ revision, posts: null }) },
+      (posts) => {
+        if (request.signal.aborted) return
+        saveFeedCache({ userId, fetchedAt: Date.now(), posts })
+        setResult({ revision, posts, failed: false })
+      },
+      () => {
+        if (!request.signal.aborted) setResult((prev) => ({ revision, posts: prev?.posts ?? null, failed: true }))
+      },
     )
     return () => request.abort()
-  }, [revision])
+  }, [revision, userId])
 
   async function remove(post: WorkoutPost) {
     setSelectedPost(undefined)
@@ -100,6 +118,11 @@ function FriendsFeed({ userId }: { userId: string }) {
         <p role="alert" className="px-4 pt-3 text-sm text-red-400 empty:hidden">{removeError}</p>
         <section aria-label="Workout posts" aria-busy={loading}>
           {!result && <p role="status" className="px-4 pt-4 text-sm text-[#949494]">Loading workouts…</p>}
+          {result?.failed && result.posts && (
+            <p role="alert" className="px-4 pt-3 text-xs text-[#a8a29e]">
+              Could not refresh. Showing the workouts saved on this device.
+            </p>
+          )}
           {result?.posts === null && (
             <FeedNotice>
               <p role="alert">Could not load workouts.</p>
