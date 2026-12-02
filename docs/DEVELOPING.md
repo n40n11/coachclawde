@@ -365,6 +365,12 @@ things are the way they are.
   - `lib/coachingConfig` — **every coaching number** (min weeks, ambition
     thresholds, zones, tapers, deloads). Must be reviewed by a qualified coach.
   - `lib/quickLog` — "Did something else?" and "Log a session".
+- **Strength engine (ADR 0019):** `lib/strengthEngine` recommends each
+  set's weight from the athlete's own logged sets (no model call);
+  `lib/exerciseLoad` maps exercise names to load semantics and equipment
+  grids; `lib/loadEnrichment` turns logs into observations and applies the
+  result to the plan the Session page shows (never to the stored plan).
+  `VITE_STRENGTH_ENGINE` = `off` | `assist` (default) | `full`.
 - **Rest alerts (v1.0.6)** — a push notification when a rest ends with the app
   in the background (setup: `docs/DEPLOYMENT.md` §7):
   - `lib/restAlerts` — device support, turning alerts on (permission + push
