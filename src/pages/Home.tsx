@@ -14,7 +14,6 @@ import { weekStatus } from '../lib/weekStatus'
 import { Calendar, ChevronRight, CheckCircle, CalendarPlus, Trophy, Sparkles, Plus } from 'lucide-react'
 import { QuickLogSheet } from '../components/session/QuickLogSheet'
 import { buildQuickLog, type QuickLogInput } from '../lib/quickLog'
-import { useAutoSync } from '../hooks/useAutoSync'
 import { getWeekday, formatDuration } from '../lib/dateUtils'
 import { format } from 'date-fns'
 import type { Intensity, LoggedSession, PlannedSession } from '../types'
@@ -30,7 +29,6 @@ export function Home() {
   const tracker = profile.goal?.tracker
   const plan = getCurrentWeekPlan()
   const { bump } = useScrollDirection()
-  const { sync, syncSession } = useAutoSync()
   // Minutes are all Home shows, so a slow tick is enough.
   const now = useNow(true, 15_000)
   const current = useCurrentWorkout(now)
@@ -41,14 +39,12 @@ export function Home() {
     const program = nextBlockProgram(profile)
     if (!program) return
     setProfile({ program })
-    void sync('profile')
   }
 
   function handleQuickLog(input: QuickLogInput) {
     const log = buildQuickLog(input)
     addLoggedSession(log)
     setShowLog(false)
-    void syncSession(log.id)
   }
 
   const today = toLocalISODate(new Date())

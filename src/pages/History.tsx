@@ -5,7 +5,6 @@ import { Card, CardSection } from '../components/shared/Card'
 import { Badge } from '../components/shared/Badge'
 import { Check, ChevronRight, Dumbbell, Waves, Star, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
-import { useAutoSync } from '../hooks/useAutoSync'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { formatSessionDate, formatDuration } from '../lib/dateUtils'
 import type { Intensity } from '../types'
@@ -15,8 +14,7 @@ import { format, parseISO, isSameWeek } from 'date-fns'
 import { logWeekStart } from '../lib/weekStatus'
 
 export function History() {
-  const { loggedSessions, weekPlans } = useAppStore()
-  const { removeSession } = useAutoSync()
+  const { loggedSessions, weekPlans, removeLoggedSession } = useAppStore()
   // Edit mode: tap tiles to select them, then delete them all at once.
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -49,7 +47,7 @@ export function History() {
   }
 
   function deleteSelected() {
-    for (const id of selected) void removeSession(id)
+    for (const id of selected) removeLoggedSession(id)
     setConfirmDelete(false)
     stopEditing()
   }

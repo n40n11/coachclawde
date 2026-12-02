@@ -306,13 +306,17 @@ things are the way they are.
   history so the prompt isn't overloaded), `supabase` (client) + `supabaseSync`
   (push/pull rows), `weekUtils`/`dateUtils`, `cardioUtils`, `units` (kg/lb and km/mi display conversion; data stays metric), `export`, `nanoid`, `programOptions`
   (shared labels for the program preference enums).
-  `useAutoSync` (in `src/hooks/`) is the push/pull facade used by pages.
+  `useAutoSync` (in `src/hooks/`) is the push/pull facade (`RequireAuth` and
+  Settings' "Sync now"); pages never call it after a change.
 - **Offline sync (#27):** `lib/outbox` is the rule: a change made on this
   device and not yet pushed beats the database; everything else follows the
   database, deletions included. The store's own writes (`setProfile`, plan and
   log add/update/remove) record an outbox entry; `restoreFromRemote` and demo
-  seeding record nothing. `sync()` / `syncSession()` push every pending entry
-  (`flushOutbox`), and an entry leaves the outbox only once its push succeeds.
+  seeding record nothing. Pages only call those store actions (#37):
+  `lib/pushOnChange` (started in `RequireAuth`) pushes about a second after
+  each new entry, so a burst of taps goes as one push. A push sends every
+  pending entry (`flushOutbox`), one flush at a time, and an entry leaves the
+  outbox only once its push succeeds.
   Every pull merges through it (`mergeRemote`); the first pull after the outbox
   shipped seeds it with the local records the database doesn't have
   (`seedOutbox`). It's persisted with the store and cleared on sign-out, which

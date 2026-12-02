@@ -5,14 +5,16 @@ import { useAuth } from './AuthProvider'
 import { useAutoSync } from '../hooks/useAutoSync'
 import { useAppStore } from '../store/useAppStore'
 import { retryPendingOnReturn } from '../lib/retryPending'
+import { pushOnChange } from '../lib/pushOnChange'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 
 /**
  * Gates the app behind authentication and keeps the local store scoped to the
  * signed-in user:
  *   • On sign-in (the user changes) it pulls that user's data from Supabase.
- *   • While signed in it retries changes that failed to push, when the device
- *     comes back online or the app returns to the foreground.
+ *   • While signed in it pushes each change shortly after it's made, and retries
+ *     changes that failed to push when the device comes back online or the app
+ *     returns to the foreground.
  *   • On sign-out it resets the store so one account's data can't leak into the
  *     next on a shared device.
  *
@@ -21,7 +23,7 @@ import { ClawdeMark } from '../components/shared/ClawdeMark'
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, configured } = useAuth()
-  const { pull, sync } = useAutoSync()
+  const { pull, syncNow } = useAutoSync()
   const reset = useAppStore((s) => s.reset)
   // This device already holds the athlete's data (the persisted store is
   // cleared on sign-out, so it belongs to whoever is signed in).
@@ -57,9 +59,17 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       doc: document,
       isOnline: () => navigator.onLine,
       hasPending: () => useAppStore.getState().outbox.length > 0,
-      push: () => sync(),
+      push: syncNow,
     })
-  }, [configured, identity, sync])
+  }, [configured, identity, syncNow])
+
+  useEffect(() => {
+    if (!configured || !identity) return
+    return pushOnChange({
+      subscribe: (onChange) => useAppStore.subscribe((s, prev) => onChange(s.outbox, prev.outbox)),
+      push: syncNow,
+    })
+  }, [configured, identity, syncNow])
 
   if (!configured) return <>{children}</>
 

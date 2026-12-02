@@ -24,7 +24,7 @@ export function Settings() {
   const { user, configured, signOut } = useAuth()
   const { syncStatus, syncError, units, setUnits } = useSettingsStore()
   const { profile, setProfile } = useAppStore()
-  const { sync } = useAutoSync()
+  const { syncNow } = useAutoSync()
 
   const [name, setName] = useState(profile.name ?? '')
   const [weight, setWeight] = useState(String(toWeight(profile.weightKg, units.weight)))
@@ -48,7 +48,6 @@ export function Settings() {
     if (!profile.goal) return
     const flags = profile.injuries.length ? (['injury'] as const) : []
     setProfile({ goal: { ...profile.goal, health: { ...profile.goal.health, flags: [...flags], conservative: undefined, cleared: undefined }, updatedAt: new Date().toISOString() } })
-    void sync('profile')
     setConfirmHealth(false)
   }
 
@@ -72,8 +71,6 @@ export function Settings() {
     })
     setProfileSaved(true)
     setTimeout(() => setProfileSaved(false), 2500)
-    // Push the freshly-saved profile so details survive a future restore.
-    void sync('profile')
   }
 
   return (
@@ -105,7 +102,7 @@ export function Settings() {
                     <p>Workouts and plans save to the cloud automatically, and load each time you open the app. Sign in on any device to pick up where you left off.</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="secondary" size="sm" onClick={() => sync('all')} fullWidth>
+                    <Button variant="secondary" size="sm" onClick={() => void syncNow()} fullWidth>
                       <RefreshCw size={14} />
                       Sync now
                     </Button>
