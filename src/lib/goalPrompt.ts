@@ -4,8 +4,7 @@ import { getProgramProgress } from './programProgress'
 import { predictSeconds, vdot, describeDistance } from './zones'
 import { formatClock } from './cardioUtils'
 import { EVENT_LABEL, weeksUntil } from './goalFlow'
-import { daysPerWeekLabel } from './programOptions'
-import { trainingSetup } from './trainingSetup'
+import { ACTIVITY_LABEL, PUSH_UP_LABEL } from './basicOnboarding'
 
 
 export interface Phase {
@@ -100,17 +99,15 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
   )
 
   const s = goal.starting
-  const facts: string[] = [`experience ${s.level} (derived from what they told us, not self-rated)`]
+  const facts: string[] = [`experience ${s.level}`]
+  if (s.activity) facts.push(ACTIVITY_LABEL[s.activity].toLowerCase())
+  if (s.pushUps) facts.push(s.pushUps === '0' ? 'can’t do a press-up yet' : `${PUSH_UP_LABEL[s.pushUps]} press-ups in one go`)
   if (s.runKmPerWeek) facts.push(s.runKmPerWeek[1] === 0 ? 'not running yet' : `running ${s.runKmPerWeek[0]}–${s.runKmPerWeek[1]} km/week`)
   if (s.trainingHoursPerWeek) facts.push(`training ${s.trainingHoursPerWeek[0]}–${s.trainingHoursPerWeek[1]} h/week`)
   if (s.lifting) facts.push(`lifting ${s.lifting}`)
   if (s.recentResult) facts.push(`recent ${describeDistance(s.recentResult.meters)} ${formatClock(s.recentResult.seconds)}`)
   if (goal.strength?.lifts?.length) facts.push(`best lifts ${goal.strength.lifts.map((l) => `${l.name} ${l.kg}kg × ${l.reps}`).join(', ')}`)
   lines.push(`Starting point: ${facts.join(', ')}.`)
-
-  if (progress.week === 1 && !goal.strength?.lifts?.length) {
-    lines.push('Week 1: find working weights with ramp-up sets to a hard set of 5 on the main lifts.')
-  }
 
   if (goal.physique) {
     const [lo, hi] = FAT_LOSS_PCT_PER_WEEK
@@ -124,11 +121,8 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
     lines.push(`${goal.sport.name}, ${goal.sport.season}-season. Days already taken: ${fixed} — don't plan on them${goal.sport.fixed.some((f) => f.kind === 'match') ? ', and never put heavy lower-body work within 48 h before a match' : ''}. Wants from extra training: ${goal.sport.wants.join(', ') || '—'}.`)
   }
 
-  const setup = trainingSetup(profile)
-  lines.push(`Wants about ${daysPerWeekLabel(setup.daysPerWeek)} sessions a week of ~${setup.sessionMinutes} min (this week's days and length above take precedence).`)
-
   if (goal.health.conservative) {
-    lines.push('Medical flag on the pre-exercise screen, not yet cleared by a GP or physio: keep everything at moderate intensity with no maximal efforts, whatever their coaching style.')
+    lines.push('Medical flag, not yet cleared by a GP or physio: moderate intensity only, no maximal efforts, whatever the coaching style.')
   }
 
   return lines.map((l) => `- ${l}`).join('\n')

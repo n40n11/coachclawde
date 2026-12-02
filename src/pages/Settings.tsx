@@ -27,8 +27,8 @@ export function Settings() {
   const { syncNow } = useAutoSync()
 
   const [name, setName] = useState(profile.name ?? '')
-  const [weight, setWeight] = useState(String(toWeight(profile.weightKg, units.weight)))
-  const [height, setHeight] = useState(String(profile.heightCm))
+  const [weight, setWeight] = useState(profile.weightKg ? String(toWeight(profile.weightKg, units.weight)) : '')
+  const [height, setHeight] = useState(profile.heightCm ? String(profile.heightCm) : '')
   const [sex, setSex] = useState<UserProfile['sex']>(profile.sex)
   const [birthDate, setBirthDate] = useState(profile.birthDate ?? '')
   const age = ageFromBirthDate(birthDate)

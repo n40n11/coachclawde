@@ -1,4 +1,4 @@
-import type { ExperienceLevel, GoalProfile, HealthFlag, ProgramFacility, UserProfile } from '../types'
+import type { ExperienceLevel, GoalProfile, HealthFlag, ProgramFacility, PushUpBand, UserProfile } from '../types'
 import { blockLengthWeeks } from './goalFlow'
 import { getMonday, toLocalISODate } from './weekUtils'
 
@@ -10,6 +10,9 @@ export interface BasicAnswers {
   name: string
   sex?: 'male' | 'female' | 'other'
   age?: number
+  heightCm?: number
+  weightKg?: number
+  pushUps?: PushUpBand
   activity: ActivityLevel
   where: TrainWhere[]
   injuries: string
@@ -31,6 +34,14 @@ export const WHERE_LABEL: Record<TrainWhere, string> = {
   bodyweight: 'Bodyweight only',
 }
 
+export const PUSH_UP_LABEL: Record<PushUpBand, string> = {
+  '0': '0',
+  '1-5': '1–5',
+  '6-15': '6–15',
+  '16-30': '16–30',
+  '30+': '30+',
+}
+
 const LEVEL: Record<ActivityLevel, ExperienceLevel> = { sitting: 'beginner', light: 'beginner', '1-2x': 'returning', '3x+': 'intermediate' }
 const DAYS: Record<ActivityLevel, number> = { sitting: 3, light: 3, '1-2x': 3, '3x+': 4 }
 const FACILITY: Record<TrainWhere, ProgramFacility> = { gym: 'full-gym', home: 'weights-at-home', bodyweight: 'yoga-mat' }
@@ -49,13 +60,16 @@ export const injuryLines = (text: string) => text.split(/\n+/).map((l) => l.trim
 
 export function basicsFromProfile(p: UserProfile, now: Date): BasicAnswers {
   const stored = (p.goal?.answers as { basic?: BasicAnswers } | undefined)?.basic
-  if (stored) return { ...stored, sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
+  const body = { heightCm: p.heightCm || undefined, weightKg: p.weightKg || undefined }
+  if (stored) return { ...stored, ...body, sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
   const born = p.birthDate ? Number(p.birthDate.slice(0, 4)) : undefined
   const f = p.program?.facilities ?? []
   return {
     name: p.name,
     sex: p.sex,
     age: born ? now.getFullYear() - born : undefined,
+    ...body,
+    pushUps: p.goal?.starting.pushUps,
     activity: p.goal?.starting.activity ?? '1-2x',
     where: [
       ...(f.includes('full-gym') ? ['gym' as const] : []),
@@ -84,7 +98,7 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
     pursuit: 'strength',
     statement: STATEMENT,
     strength: { kind: 'all-round' },
-    starting: { level: LEVEL[a.activity], activity: a.activity },
+    starting: { level: LEVEL[a.activity], activity: a.activity, ...(a.pushUps ? { pushUps: a.pushUps } : {}) },
     constraints: {
       daysPerWeek: prev?.program?.daysPerWeek ?? DAYS[a.activity],
       sessionMinutes: prev?.goal?.constraints.sessionMinutes ?? 60,
@@ -115,6 +129,8 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
   return {
     name: a.name.trim() || prev?.name || 'Athlete',
     ...(a.sex ? { sex: a.sex } : {}),
+    heightCm: a.heightCm ?? prev?.heightCm ?? 0,
+    weightKg: a.weightKg ?? prev?.weightKg ?? 0,
     birthDate: a.age && a.age > 0 && a.age < 120 ? birthDateFromAge(a.age, now) : prev?.birthDate,
     goal,
     goals: [STATEMENT],
