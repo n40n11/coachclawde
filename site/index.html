@@ -5,20 +5,20 @@
 <title>Coach Clawde</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A training app that plans your week around your goal, your free days and your injuries, then coaches you through every session. Invite-only beta.">
+<meta name="description" content="A training app that plans your week around your goal, your free days and your injuries, then coaches you through every session.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Coach Clawde">
-<meta property="og:description" content="Plans your week. Runs your sessions. Learns from both. An invite-only training app.">
+<meta property="og:description" content="Plans your week. Runs your sessions. Learns from both.">
 <meta property="og:url" content="https://n40n11.github.io/coachclawde/">
 <meta property="og:image" content="https://n40n11.github.io/coachclawde/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
-<!-- The app's sign-in page. Every "Log in" link below points here. -->
+<!-- The app: Sign up opens its /signup page, Log in its /login page. -->
 <link rel="preconnect" href="https://coachclawde.almostprint.com">
 <style id="fonts">
 @font-face { font-family: "Tiny5"; src: url("assets/fonts/tiny5.woff2") format("woff2"); font-weight: 400; font-display: swap; }
@@ -27,10 +27,7 @@
 @font-face { font-family: "Space Mono"; src: url("assets/fonts/space-mono-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 </style>
 <style>
-/* Layout: a Nothing-style product page. Sticky pill nav; a pixel-type hero with
-   the app on three phones; a spec strip; six rounded "stage" panels that walk
-   one training week in order; a small-things grid; a dark invite-only band;
-   FAQ; black footer with the wordmark. Light by default, dark follows the OS. */
+/* Layout: one centred screen. The crab, the pixel-type title, a tagline and two buttons. */
 :root {
   --bg: #ffffff;
   --panel: #f3f2f0;
@@ -81,33 +78,22 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 16px); -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  display: grid; place-items: center;
+  padding: max(2rem, env(safe-area-inset-top, 0px)) var(--gutter-r) max(2rem, env(safe-area-inset-bottom, 0px)) var(--gutter);
   background: radial-gradient(ellipse min(900px, 140vw) 620px at 50% 0, rgba(217, 119, 86, 0.3), transparent 70%) no-repeat, var(--bg);
   color: var(--ink);
   font: 400 1.0625rem/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
-body::before {
-  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
-  z-index: 10; background: var(--bg);
-}
-img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; }
+h1 { margin: 0; font-weight: 600; text-wrap: balance; }
 p { margin: 0; }
 
-.wrap {
-  width: 100%; max-width: 1240px; margin-inline: auto;
-  padding-left: var(--gutter); padding-right: var(--gutter-r);
-}
-.label {
-  font: 700 0.75rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink-2); display: inline-flex; align-items: center; gap: 0.6em;
-}
 /* Pixel lettering, drawn on the same square grid as the app icon. */
 .pixelface {
   font-family: var(--font-pixel); font-weight: 400; font-synthesis: none;
@@ -126,36 +112,9 @@ p { margin: 0; }
 .btn.ghost { background: transparent; color: var(--ink); }
 .btn.ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn svg { width: 1em; height: 1em; flex: none; }
-.btn.small { min-height: 40px; padding: 0 1.1rem; font-size: 0.92rem; }
-
-/* --- nav --- */
-.nav {
-  position: fixed; inset: env(safe-area-inset-top, 0px) 0 auto; z-index: 20;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  /* Headroom.js-style reveal: glide in on a long ease-out, fade alongside. */
-  transition: transform var(--motion-300) var(--ease-out), opacity var(--motion-200) var(--ease-out), visibility 0s;
-}
-/* Hidden over the hero; the script below reveals it once the hero's buttons scroll away. */
-.nav.tucked {
-  transform: translateY(calc(-100% - env(safe-area-inset-top, 0px))); opacity: 0; visibility: hidden;
-  transition: transform var(--motion-200) var(--ease-in), opacity var(--motion-200) var(--ease-in), visibility 0s var(--motion-200);
-}
-.nav .wrap { height: var(--nav-h); display: flex; align-items: center; gap: 1.5rem; }
-.brand { display: inline-flex; align-items: center; gap: 0.65rem; text-decoration: none; margin-right: auto; }
-.brand img { width: 30px; height: 30px; animation: breathe 3.2s ease-in-out infinite; }
-.brand span { font: 700 0.95rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.nav-links { display: flex; gap: 1.6rem; }
-.nav-links a {
-  font: 700 0.74rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink-2); text-decoration: none; padding: 0.6rem 0;
-}
-.nav-links a:hover { color: var(--ink); }
-@media (max-width: 760px) { .nav-links { display: none; } }
 
 /* --- hero --- */
-.hero { padding-block: clamp(2rem, 4.5vw, 3.25rem) 0; text-align: center; }
-.hero .wrap { display: flex; flex-direction: column; align-items: center; }
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
 /* The crab turns to face the pointer. The script sets --mx/--my (-1..1), stacks
    dark copies of the pixels behind it for depth, and lights it from the top
    right through a white copy on top. */
@@ -193,550 +152,177 @@ p { margin: 0; }
 }
 .hero h1 { margin-top: 1.6rem; font-size: clamp(3.2rem, 10.5vw, 8.75rem); animation: glitch-in 0.9s steps(1, end) 0.35s both; }
 .hero .tagline { margin-top: 1.15rem; font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
-.hero .lead { margin-top: 0.85rem; max-width: 44rem; color: var(--ink-2); font-size: 1.08rem; }
 .hero .ctas { margin-top: 1.6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
-.stage {
-  margin-top: clamp(2.25rem, 4vw, 3rem); width: 100%;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background-color: var(--panel);
-  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.4px);
-  background-size: 16px 16px;
-  padding: clamp(2rem, 5vw, 3.5rem) 0 0;
-  display: flex; justify-content: center; align-items: flex-start;
-  height: clamp(390px, 62vw, 640px); overflow: hidden;
-}
-.stage .phone { flex: none; }
-.stage .phone.side { margin-top: 7%; }
-.stage .phone.left { transform: rotate(-7deg) translateX(18%); z-index: 0; }
-.stage .phone.right { transform: rotate(7deg) translateX(-18%); z-index: 0; }
-.stage .phone.mid { z-index: 1; }
-
-/* --- phones --- */
-.phone {
-  /* Bezel is a share of the phone's own width; a % padding would follow the container's. */
-  --w: clamp(190px, 24vw, 290px);
-  width: var(--w); aspect-ratio: 393 / 852; padding: calc(var(--w) * 0.026);
-  border-radius: 15.5% / 7.2%; background: #0e0e0e;
-  box-shadow: 0 0 0 1px var(--line), inset 0 0 0 1.5px #2e2d2c, 0 34px 60px -26px var(--shadow);
-}
-.phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 13.4% / 6.2%; background: #0a0a0a; }
-
-/* --- spec strip --- */
-.specs { padding-block: clamp(3rem, 7vw, 5.5rem) 0; }
-.specs .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.spec { background: var(--panel); border-radius: 22px; padding: 1.5rem 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 0.9rem; }
-.spec b { font-size: clamp(2.6rem, 5vw, 3.6rem); color: var(--ink); }
-.spec span { color: var(--ink-2); font-size: 0.98rem; line-height: 1.45; }
-@media (max-width: 900px) { .specs .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* --- section heads --- */
-.section { padding-block: clamp(4rem, 9vw, 7.5rem) 0; }
-.head { display: flex; flex-direction: column; gap: 1rem; max-width: 46rem; }
-.head h2 { font-size: clamp(2.6rem, 7vw, 5.4rem); }
-.head p { color: var(--ink-2); font-size: 1.12rem; max-width: 38rem; }
-
-/* --- feature panels: one week, in order --- */
-.panels { margin-top: clamp(2rem, 5vw, 3.5rem); display: flex; flex-direction: column; gap: 14px; }
-.panel {
-  background: var(--panel); border-radius: var(--radius); overflow: hidden;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
-  gap: clamp(1.5rem, 4vw, 4rem); padding: clamp(1.75rem, 5vw, 4rem);
-}
-.panel.flip .copy { order: 2; }
-.copy { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
-.copy h3 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.05; letter-spacing: -0.02em; }
-.copy p { color: var(--ink-2); max-width: 34rem; }
-.shots { display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
-.shots .phone { --w: clamp(170px, 22vw, 270px); }
-.shots.pair .phone:nth-child(2) { margin-left: -9%; margin-top: 14%; }
-.shots.pair .phone:nth-child(1) { z-index: 1; }
-@media (max-width: 860px) {
-  .panel { grid-template-columns: minmax(0, 1fr); }
-  .panel.flip .copy { order: 0; }
-  .shots .phone { --w: clamp(150px, 42vw, 240px); }
-}
-
-/* --- small things --- */
-.things { margin-top: clamp(2rem, 5vw, 3rem); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.thing { border: 1px solid var(--line); border-radius: 22px; padding: 1.4rem; display: flex; flex-direction: column; gap: 0.55rem; }
-.thing svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 0.5rem; }
-.thing h3 { font-size: 1.06rem; letter-spacing: -0.01em; }
-.thing p { color: var(--ink-2); font-size: 0.95rem; line-height: 1.5; }
-@media (max-width: 1000px) { .things { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .things { grid-template-columns: minmax(0, 1fr); } .specs .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-
-/* --- invite-only band --- */
-.beta { margin-top: clamp(4rem, 9vw, 7.5rem); }
-.beta .card {
-  background: var(--band); color: var(--band-ink); border-radius: var(--radius);
-  border: 1px solid var(--band-line); padding: clamp(2rem, 6vw, 5rem);
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: end;
-  background-image: radial-gradient(rgba(245, 245, 240, 0.08) 1.1px, transparent 1.4px); background-size: 16px 16px;
-}
-.beta .label { color: var(--band-ink-2); }
-.beta h2 { margin-top: 1rem; font-size: clamp(3rem, 9vw, 7rem); color: var(--band-ink); }
-.beta p { color: var(--band-ink-2); }
-.beta p + p { margin-top: 0.9rem; }
-.beta strong { color: var(--band-ink); font-weight: 600; }
-.beta .ctas { margin-top: 1.8rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.beta .btn { background: var(--band-ink); color: #0c0c0c; border-color: var(--band-ink); }
-.beta .btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-.beta .btn.ghost { background: transparent; color: var(--band-ink); border-color: rgba(245, 245, 240, 0.4); }
-.beta .btn.ghost:hover { border-color: var(--band-ink); background: rgba(245, 245, 240, 0.08); }
-@media (max-width: 860px) { .beta .card { grid-template-columns: minmax(0, 1fr); } }
-
-/* --- FAQ --- */
-.faq { margin-top: clamp(2rem, 5vw, 3rem); border-top: 1px solid var(--line); }
-.faq details { border-bottom: 1px solid var(--line); }
-.faq summary {
-  list-style: none; cursor: pointer; padding: 1.4rem 0; display: flex; justify-content: space-between; gap: 1rem;
-  font-size: clamp(1.1rem, 2vw, 1.35rem); font-weight: 500; letter-spacing: -0.01em;
-}
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; font: 400 1.6rem/1 var(--font-mono); color: var(--ink-2); transition: transform var(--motion-200) var(--ease-out); }
-.faq details[open] summary::after { transform: rotate(45deg); }
-.faq details p { padding: 0 0 1.5rem; max-width: 44rem; color: var(--ink-2); }
-
-/* --- footer --- */
-.footer { margin-top: clamp(4rem, 9vw, 7.5rem); background: #0c0c0c; color: #f5f5f0; padding-block: clamp(3rem, 7vw, 5rem) max(2rem, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--band-line); }
-.footer .cols { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem 3rem; }
-.footer .blurb { max-width: 24rem; color: #a8a29e; font-size: 0.95rem; }
-.footer .blurb .label { color: #a8a29e; margin-bottom: 0.9rem; }
-.footer nav { display: flex; gap: 3rem; flex-wrap: wrap; }
-.footer nav div { display: flex; flex-direction: column; gap: 0.7rem; }
-.footer nav b { font: 700 0.72rem/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #77726d; margin-bottom: 0.3rem; }
-.footer nav a { text-decoration: none; color: #f5f5f0; font-size: 0.98rem; }
-.footer nav a:hover { color: #e58a6b; }
-.wordmark { margin-top: clamp(2.5rem, 6vw, 4rem); font-size: clamp(2rem, 10.2vw, 9.4rem); color: #f5f5f0; white-space: nowrap; overflow: hidden; }
-.wordmark span { color: #d97756; }
-.fine { margin-top: 1.6rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; color: #77726d; font: 400 0.78rem/1.6 var(--font-mono); }
-
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .glyph, .glyph svg, .glyph .bead, .brand img, .hero h1 { animation: none; }
+  .glyph, .glyph svg, .glyph .bead, .hero h1 { animation: none; }
   .glyph .bead { opacity: 0; }
-  .btn, .nav { transition: none; }
+  .btn { transition: none; }
 }
 </style>
 </head>
 <body>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Coach Clawde, back to top">
-      <img src="assets/favicon.svg" alt="" width="30" height="30">
-      <span>Coach Clawde</span>
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#week">Features</a>
-      <a href="#beta">Beta</a>
-      <a href="#faq">FAQ</a>
-      <a href="https://github.com/n40n11/coachclawde">GitHub</a>
-    </nav>
-    <a class="btn small" href="https://coachclawde.almostprint.com">Log in
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>
-    </a>
-  </div>
-</header>
-<script>
-  // Without JS the nav simply stays visible.
-  (() => {
-    const nav = document.querySelector('.nav');
-    nav.classList.add('tucked');
-    addEventListener('DOMContentLoaded', () => {
-      new IntersectionObserver(([e]) => nav.classList.toggle('tucked', e.isIntersecting || e.boundingClientRect.top > 0))
-        .observe(document.querySelector('.hero .ctas'));
-    });
-  })();
-</script>
-
-<main id="top">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap">
-      <div class="glyph" role="img" aria-label="Clawde the crab in a sweatband, in pixels"><div class="tilt">
-        <svg viewBox="-0.3 -0.3 13.6 12.6" aria-hidden="true">
-          <g class="lit">
-            <rect class="c" x="4" y="0" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="0" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="1" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="1" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="2" width="1.04" height="1.04"/>
-            <rect class="c" x="1" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="3" width="1.04" height="1.04"/>
-            <rect class="c" x="11" y="3" width="1.04" height="1.04"/>
-            <rect class="b" x="0" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="1" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="2" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="3" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="4" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="5" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="6" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="7" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="8" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="9" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="10" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="11" y="4" width="1.04" height="1.04"/>
-            <rect class="b" x="12" y="4" width="1.04" height="1.04"/>
-            <rect class="c" x="0" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="1" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="11" y="5" width="1.04" height="1.04"/>
-            <rect class="c" x="12" y="5" width="1.04" height="1.04"/>
-            <rect class="b" x="0" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="1" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="2" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="3" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="4" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="5" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="6" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="7" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="8" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="9" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="10" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="11" y="6" width="1.04" height="1.04"/>
-            <rect class="b" x="12" y="6" width="1.04" height="1.04"/>
-            <rect class="c" x="1" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="7" width="1.04" height="1.04"/>
-            <rect class="e" x="4" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="7" width="1.04" height="1.04"/>
-            <rect class="e" x="8" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="11" y="7" width="1.04" height="1.04"/>
-            <rect class="c" x="1" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="11" y="8" width="1.04" height="1.04"/>
-            <rect class="c" x="1" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="2" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="3" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="4" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="5" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="6" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="7" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="8" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="9" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="10" y="9" width="1.04" height="1.04"/>
-            <rect class="c" x="11" y="9" width="1.04" height="1.04"/>
-            <rect class="d" x="1" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="3" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="5" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="7" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="9" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="11" y="10" width="1.04" height="1.04"/>
-            <rect class="d" x="1" y="11" width="1.04" height="1.04"/>
-            <rect class="d" x="11" y="11" width="1.04" height="1.04"/>
-          </g>
-          <rect class="bead" x="12" y="6.1" width="1" height="1.1"/>
-        </svg>
-      </div></div>
-      <script>
-        (() => {
-          const glyph = document.querySelector('.glyph');
-          const lit = glyph.querySelector('.lit');
-          for (let i = 3; i > 0; i--) {
-            const layer = lit.cloneNode(true);
-            layer.setAttribute('class', 'depth');
-            layer.style.setProperty('--i', i);
-            lit.before(layer);
-          }
-          const sheen = lit.cloneNode(true);
-          sheen.setAttribute('class', 'sheen');
-          lit.after(sheen);
-          const cells = [...sheen.children].map(r => [r, +r.getAttribute('x') + 0.5, +r.getAttribute('y') + 0.5]);
-          const clamp = v => Math.max(-1, Math.min(1, v));
-          const still = matchMedia('(prefers-reduced-motion: reduce)');
-          // Resting pose: turned up towards the light, so the depth falls bottom left.
-          const cur = { x: 0.35, y: -0.5 }, target = { ...cur };
-          let raf = 0;
-          function draw() {
-            cur.x += (target.x - cur.x) * 0.1;
-            cur.y += (target.y - cur.y) * 0.1;
-            glyph.style.setProperty('--mx', cur.x.toFixed(3));
-            glyph.style.setProperty('--my', cur.y.toFixed(3));
-            // Fixed light at the top right; it drifts a little across the pixels as the crab turns under it.
-            const lx = 11 - cur.x * 2.5, ly = 1 - cur.y * 2.5;
-            for (const [r, x, y] of cells) r.style.opacity = (Math.max(0, 1 - Math.hypot(x - lx, y - ly) / 6) ** 2 * 0.5).toFixed(3);
-            raf = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.002 ? requestAnimationFrame(draw) : 0;
-          }
-          addEventListener('pointermove', e => {
-            if (still.matches) return;
-            const b = glyph.getBoundingClientRect();
-            target.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth / 2));
-            target.y = clamp((e.clientY - b.top - b.height / 2) / (innerHeight / 2));
-            raf ||= requestAnimationFrame(draw);
-          }, { passive: true });
-          draw();
-        })();
-      </script>
-      <h1 id="hero-title" class="pixelface">Coach Clawde</h1>
-      <p class="tagline">Plans your week. Runs your sessions. Learns from both.</p>
-      <p class="lead">Tell Clawde your goal, your free days and what hurts. You get next week's plan and a coach for every set, rep and interval.</p>
-      <div class="ctas">
-        <a class="btn" href="https://coachclawde.almostprint.com">Log in
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>
-        </a>
-        <a class="btn ghost" href="#week">See how it works</a>
-      </div>
+<main class="hero" aria-labelledby="hero-title">
+    <div class="glyph" role="img" aria-label="Clawde the crab in a sweatband, in pixels"><div class="tilt">
+      <svg viewBox="-0.3 -0.3 13.6 12.6" aria-hidden="true">
+        <g class="lit">
+          <rect class="c" x="4" y="0" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="0" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="1" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="1" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="2" width="1.04" height="1.04"/>
+          <rect class="c" x="1" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="3" width="1.04" height="1.04"/>
+          <rect class="c" x="11" y="3" width="1.04" height="1.04"/>
+          <rect class="b" x="0" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="1" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="2" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="3" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="4" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="5" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="6" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="7" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="8" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="9" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="10" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="11" y="4" width="1.04" height="1.04"/>
+          <rect class="b" x="12" y="4" width="1.04" height="1.04"/>
+          <rect class="c" x="0" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="1" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="11" y="5" width="1.04" height="1.04"/>
+          <rect class="c" x="12" y="5" width="1.04" height="1.04"/>
+          <rect class="b" x="0" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="1" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="2" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="3" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="4" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="5" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="6" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="7" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="8" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="9" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="10" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="11" y="6" width="1.04" height="1.04"/>
+          <rect class="b" x="12" y="6" width="1.04" height="1.04"/>
+          <rect class="c" x="1" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="7" width="1.04" height="1.04"/>
+          <rect class="e" x="4" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="7" width="1.04" height="1.04"/>
+          <rect class="e" x="8" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="11" y="7" width="1.04" height="1.04"/>
+          <rect class="c" x="1" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="11" y="8" width="1.04" height="1.04"/>
+          <rect class="c" x="1" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="2" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="3" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="4" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="5" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="6" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="7" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="8" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="9" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="10" y="9" width="1.04" height="1.04"/>
+          <rect class="c" x="11" y="9" width="1.04" height="1.04"/>
+          <rect class="d" x="1" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="3" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="5" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="7" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="9" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="11" y="10" width="1.04" height="1.04"/>
+          <rect class="d" x="1" y="11" width="1.04" height="1.04"/>
+          <rect class="d" x="11" y="11" width="1.04" height="1.04"/>
+        </g>
+        <rect class="bead" x="12" y="6.1" width="1" height="1.1"/>
+      </svg>
+    </div></div>
+    <script>
+      (() => {
+        const glyph = document.querySelector('.glyph');
+        const lit = glyph.querySelector('.lit');
+        for (let i = 3; i > 0; i--) {
+          const layer = lit.cloneNode(true);
+          layer.setAttribute('class', 'depth');
+          layer.style.setProperty('--i', i);
+          lit.before(layer);
+        }
+        const sheen = lit.cloneNode(true);
+        sheen.setAttribute('class', 'sheen');
+        lit.after(sheen);
+        const cells = [...sheen.children].map(r => [r, +r.getAttribute('x') + 0.5, +r.getAttribute('y') + 0.5]);
+        const clamp = v => Math.max(-1, Math.min(1, v));
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        // Resting pose: turned up towards the light, so the depth falls bottom left.
+        const cur = { x: 0.35, y: -0.5 }, target = { ...cur };
+        let raf = 0;
+        function draw() {
+          cur.x += (target.x - cur.x) * 0.1;
+          cur.y += (target.y - cur.y) * 0.1;
+          glyph.style.setProperty('--mx', cur.x.toFixed(3));
+          glyph.style.setProperty('--my', cur.y.toFixed(3));
+          // Fixed light at the top right; it drifts a little across the pixels as the crab turns under it.
+          const lx = 11 - cur.x * 2.5, ly = 1 - cur.y * 2.5;
+          for (const [r, x, y] of cells) r.style.opacity = (Math.max(0, 1 - Math.hypot(x - lx, y - ly) / 6) ** 2 * 0.5).toFixed(3);
+          raf = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.002 ? requestAnimationFrame(draw) : 0;
+        }
+        addEventListener('pointermove', e => {
+          if (still.matches) return;
+          const b = glyph.getBoundingClientRect();
+          target.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth / 2));
+          target.y = clamp((e.clientY - b.top - b.height / 2) / (innerHeight / 2));
+          raf ||= requestAnimationFrame(draw);
+        }, { passive: true });
+        draw();
+      })();
+    </script>
+    <h1 id="hero-title" class="pixelface">Coach Clawde</h1>
+    <p class="tagline">Plans your week. Runs your sessions. Learns from both.</p>
+    <div class="ctas">
+      <a class="btn" href="https://coachclawde.almostprint.com/signup">Sign up
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>
+      </a>
+      <a class="btn ghost" href="https://coachclawde.almostprint.com/login">Log in</a>
     </div>
-    <div class="wrap">
-      <div class="stage">
-        <div class="phone side left"><img src="assets/screens/run-mode.webp" width="786" height="1704" alt="Run Mode during a 1 km threshold rep: a big clock, the target pace and a LAP button."></div>
-        <div class="phone mid"><img src="assets/screens/home.webp" fetchpriority="high" width="786" height="1704" alt="Home screen: Clawde the crab says hello, with today's Threshold Intervals and the rest of the week."></div>
-        <div class="phone side right"><img src="assets/screens/chat.webp" width="786" height="1704" alt="Onboarding chat: Clawde asks which event and when, and works out it is 22 weeks away."></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="specs" aria-label="At a glance">
-    <div class="wrap grid">
-      <div class="spec"><b class="pixelface">10</b><span>questions at most to set up. Every answer shapes your plan.</span></div>
-      <div class="spec"><b class="pixelface">9</b><span>recent sessions, plus working weights and PRs, go into every new plan.</span></div>
-      <div class="spec"><b class="pixelface">1 min</b><span>weekly check-in. Skip it whenever you like.</span></div>
-      <div class="spec"><b class="pixelface">0</b><span>extra stopwatches. Run Mode times every rep for you.</span></div>
-    </div>
-  </section>
-
-  <section class="section" id="week" aria-labelledby="week-title">
-    <div class="wrap">
-      <div class="head">
-        <span class="label">Features</span>
-        <h2 id="week-title" class="pixelface">A week with Clawde</h2>
-        <p>Six steps that repeat every week. Each one feeds the next plan, so the longer you train, the better it fits.</p>
-      </div>
-
-      <div class="panels">
-        <article class="panel">
-          <div class="copy">
-            <h3>Start with a chat</h3>
-            <p>Clawde asks what you're training for, how much time you have and what kit you've got. Ten questions at most, then a summary you can correct.</p>
-          </div>
-          <div class="shots"><div class="phone"><img loading="lazy" src="assets/screens/chat.webp" width="786" height="1704" alt="Onboarding chat with Clawde: training for a half marathon on 14 March, 22 weeks away."></div></div>
-        </article>
-
-        <article class="panel flip">
-          <div class="copy">
-            <h3>Your week in one tap</h3>
-            <p>Pick your days and session length. Coach Clawde writes a prompt for your AI chat with your goal, injuries and recent training. Paste the reply back and the week is set.</p>
-          </div>
-          <div class="shots pair">
-            <div class="phone"><img loading="lazy" src="assets/screens/planner.webp" width="786" height="1704" alt="Plan Your Week: Monday, Tuesday, Thursday and Saturday picked, 60 minutes a session, a note about Saturday's parkrun."></div>
-            <div class="phone"><img loading="lazy" src="assets/screens/prompt.webp" width="786" height="1704" alt="The generated prompt, ready to open in the Claude app."></div>
-          </div>
-        </article>
-
-        <article class="panel">
-          <div class="copy">
-            <h3>Log every set as you go</h3>
-            <p>Log reps and weight against each target. The rest timer starts itself and beeps when it's time to go, and every exercise has a how-to guide.</p>
-          </div>
-          <div class="shots pair">
-            <div class="phone"><img loading="lazy" src="assets/screens/lift.webp" width="786" height="1704" alt="Upper Body Strength in progress: dumbbell bench press sets with target reps and weights."></div>
-            <div class="phone"><img loading="lazy" src="assets/screens/rest.webp" width="786" height="1704" alt="Rest timer counting down one minute before the next set."></div>
-          </div>
-        </article>
-
-        <article class="panel flip">
-          <div class="copy">
-            <h3>Run Mode times every rep</h3>
-            <p>Press Start and run. A tone marks every change, and paces come from a recent race time. When you finish, the log has filled itself in.</p>
-          </div>
-          <div class="shots pair">
-            <div class="phone"><img loading="lazy" src="assets/screens/run-mode.webp" width="786" height="1704" alt="Run Mode: rep 1 of 6, 1 km at threshold pace, with a LAP button."></div>
-            <div class="phone"><img loading="lazy" src="assets/screens/workout.webp" width="786" height="1704" alt="Threshold Intervals: the workout as a coloured strip, six 1 km reps with 90 second jogs."></div>
-          </div>
-        </article>
-
-        <article class="panel">
-          <div class="copy">
-            <h3>A minute at the end of the week</h3>
-            <p>How did the week go? Is the knee better or worse? Your answers shape the next plan, and you can always skip.</p>
-          </div>
-          <div class="shots"><div class="phone"><img loading="lazy" src="assets/screens/check-in.webp" width="786" height="1704" alt="Weekly check-in: Clawde asks how the week went, with answers from Rough to Great."></div></div>
-        </article>
-
-        <article class="panel flip">
-          <div class="copy">
-            <h3>Watch it add up</h3>
-            <p>See where you are in the block, your last four weeks and your best set for every lift.</p>
-          </div>
-          <div class="shots pair">
-            <div class="phone"><img loading="lazy" src="assets/screens/progress.webp" width="786" height="1704" alt="Progress: week 5 of a 26-week program and a grid of the last four weeks."></div>
-            <div class="phone"><img loading="lazy" src="assets/screens/best-efforts.webp" width="786" height="1704" alt="Best efforts: the heaviest set for each lift, from Romanian deadlift down."></div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="things-title">
-    <div class="wrap">
-      <div class="head">
-        <span class="label">And the small things</span>
-        <h2 id="things-title" class="pixelface">Built for the gym floor</h2>
-      </div>
-      <div class="things">
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>
-          <h3>Install it like an app</h3>
-          <p>Add it to your home screen: full-screen, offline-ready, no app store.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></svg>
-          <h3>Pick up anywhere</h3>
-          <p>Sign in on your phone, tablet or laptop and your plans and history are there.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/><path d="M3 3l18 18"/></svg>
-          <h3>Patchy gym signal</h3>
-          <p>A workout logged without signal stays on your phone until it can sync.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3h8l4 4v14H4V3h4z"/><path d="M8 11h8M8 15h6"/></svg>
-          <h3>Bring your own plan</h3>
-          <p>Paste a plan from your coach or a book and Clawde converts it. Or just log as you go.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg>
-          <h3>Plans change</h3>
-          <p>Swapped the run for a bike ride? Log what you did and it still counts.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
-          <h3>Private by design</h3>
-          <p>Your data lives in your own account. Health answers are stored as ticked boxes, never details.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19 9.5 5h1L16 19M6.2 14h7.6M16.5 19l2.7-7h.6l2.7 7M17.4 16.5h4"/></svg>
-          <h3>Big text, small screens</h3>
-          <p>Made for iPhone and iPad, and it follows your text-size setting.</p>
-        </div>
-        <div class="thing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
-          <h3>Updates itself</h3>
-          <p>New versions arrive on their own and never interrupt a workout.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="beta" id="beta" aria-labelledby="beta-title">
-    <div class="wrap">
-      <div class="card">
-        <div>
-          <span class="label">Beta</span>
-          <h2 id="beta-title" class="pixelface">Invite only</h2>
-        </div>
-        <div>
-          <p>Coach Clawde is in a closed beta while it's tested with a small group of athletes. There's no sign-up form: <strong>accounts are set up by hand</strong>, and you'll be sent an email and password to sign in with.</p>
-          <p>Want to join? Email <a href="mailto:n473.cl0@gmail.com"><strong>n473.cl0@gmail.com</strong></a>. Got an invite? Log in below. Plans are written by an AI chat you already use, such as Claude, ChatGPT or Gemini.</p>
-          <div class="ctas">
-            <a class="btn" href="https://coachclawde.almostprint.com">Log in to the beta
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>
-            </a>
-            <a class="btn ghost" href="https://github.com/n40n11/coachclawde">Read the code</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-title">
-    <div class="wrap">
-      <div class="head">
-        <span class="label">FAQ</span>
-        <h2 id="faq-title" class="pixelface">Questions</h2>
-      </div>
-      <div class="faq">
-        <details>
-          <summary>Who writes the plans?</summary>
-          <p>The AI chat you already pay for: Claude, ChatGPT, Gemini or any other. There's no extra subscription. Coach Clawde writes one prompt from your goal, injuries, recent training and a set of coaching rules, and copies it for you. One tap opens it in Claude, or you can paste it into any other chat. Paste the reply back and the app turns it into your sessions.</p>
-        </details>
-        <details>
-          <summary>Where does my data go?</summary>
-          <p>Into your own private account, and only you can see it. Your plans, workouts and answers aren't shared with anyone. They only leave the app when you send a prompt to your AI chat yourself.</p>
-        </details>
-        <details>
-          <summary>How do I get an invite?</summary>
-          <p>Invites go out by hand while the app is tested. If you'd like to join, email <a href="mailto:n473.cl0@gmail.com">n473.cl0@gmail.com</a>. The code is public too: the repo includes a setup guide if you'd like to run your own copy.</p>
-        </details>
-        <details>
-          <summary>Is this made by Anthropic?</summary>
-          <p>No. Coach Clawde is an independent project. Clawde the crab is a nod to the Claude Code mascot, now wearing a sweatband.</p>
-        </details>
-        <details>
-          <summary>Is it medical advice?</summary>
-          <p>No. It programs around the injuries you describe and keeps things conservative until you're cleared, but it isn't medical advice. If an injury is serious, recent or getting worse, see a GP or physio before you train, and stop if anything causes sharp pain.</p>
-        </details>
-      </div>
-    </div>
-  </section>
 </main>
-
-<footer class="footer">
-  <div class="wrap">
-    <div class="cols">
-      <div class="blurb">
-        <span class="label">Coach Clawde</span>
-        <p>A training app that plans your week around you and coaches you through every session. In invite-only beta.</p>
-      </div>
-      <nav aria-label="Footer">
-        <div>
-          <b>App</b>
-          <a href="https://coachclawde.almostprint.com">Log in</a>
-          <a href="#week">Features</a>
-          <a href="#faq">FAQ</a>
-        </div>
-        <div>
-          <b>Project</b>
-          <a href="https://github.com/n40n11/coachclawde">GitHub</a>
-          <a href="https://github.com/n40n11/coachclawde/blob/main/docs/DEPLOYMENT.md">Run your own</a>
-          <a href="https://github.com/n473CL0">Made by @n473CL0</a>
-        </div>
-      </nav>
-    </div>
-    <p class="wordmark pixelface" aria-hidden="true">Coach Clawde<span>.</span></p>
-    <div class="fine">
-      <span>Not medical advice. Not affiliated with Anthropic.</span>
-      <span>Claude is a trademark of Anthropic, PBC.</span>
-    </div>
-  </div>
-</footer>
 
 </body>
 </html>
