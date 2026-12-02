@@ -90,7 +90,7 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
       }
       return { program, score, reasons, available: true }
     })
-    .sort((a, b) => Number(b.available) - Number(a.available) || b.score - a.score)
+    .sort((a, b) => Number(b.available) - Number(a.available) || Number(!!a.program.custom) - Number(!!b.program.custom) || b.score - a.score)
 }
 
 const KIT_NEED: Record<ProgramKit, string> = {
@@ -199,7 +199,7 @@ function plannedSets(e: TemplateExercise, ctx: Ctx): PlannedSet[] {
   if (hold) return Array.from({ length: Number(hold[1]) }, () => ({ reps: '', restSeconds: e.rest, durationSeconds: Number(hold[2]) }))
   const reps = parseSets(e.sets)
   const kg = e.step != null ? nextWeight(e.name, reps[0], e.step, ctx.logs) ?? startingWeight(e.name, reps[0], ctx.logs, ctx.now) : undefined
-  return reps.map((r) => ({ reps: r, restSeconds: e.rest, ...(kg ? { suggestedWeightKg: kg } : {}) }))
+  return reps.map((r) => ({ reps: r, ...(e.rpe ? { rpe: e.rpe } : {}), restSeconds: e.rest, ...(kg ? { suggestedWeightKg: kg } : {}) }))
 }
 
 function plannedExercise(e: TemplateExercise, id: string, ctx: Ctx): PlannedExercise {
@@ -216,7 +216,7 @@ function plannedExercise(e: TemplateExercise, id: string, ctx: Ctx): PlannedExer
 function rampFor(ex: PlannedExercise | undefined, kit: ProgramKit): RoutineItem | null {
   if (!ex || kit === 'bodyweight' || ex.sets[0].durationSeconds) return null
   const kg = ex.sets[0].suggestedWeightKg
-  if (kit === 'dumbbells') {
+  if (kit === 'dumbbells' || /dumbbell/i.test(ex.name)) {
     return { name: ex.name, prescription: kg ? `10 × ${round25(kg / 2)}kg` : '10 × a light pair', notes: 'One easy set to groove the movement' }
   }
   const steps = kg ? WARMUP_RAMP.map(([r, f]) => [r, round25(kg * f)] as const).filter(([, w]) => w > 20) : []
@@ -263,7 +263,7 @@ export function buildProgramWeek(program: ProgramTemplate, opts: ProgramWeekOpti
       date: toLocalISODate(addDays(opts.weekStart, WEEK_DAYS_MON.indexOf(day))),
       dayOfWeek: day,
       type: 'weights',
-      title: w.title,
+      title: `${w.emoji} ${w.title}`,
       focus: w.focus,
       estimatedMinutes: w.minutes,
       intensity: careful || !program.maxEffort ? 'moderate' : 'hard',
@@ -297,7 +297,7 @@ function describeSets(sets: PlannedSet[]): string {
 export function programBrief(program: ProgramTemplate, week: WeekPlan): string {
   const lines = week.sessions.map((s) => `- ${s.dayOfWeek} — ${s.title}: ${(s.exercises ?? []).map((e) => `${e.name} ${describeSets(e.sets)}`).join('; ')}`)
   return [
-    `Follow the program "${program.name}" (${program.author}, ${program.source}) this week. Keep its exercises, sets, reps, order and loads; change only an exercise that provokes a niggle, and say what you changed in its coachNotes.`,
+    `Follow the program "${program.name}" (${[program.author, program.source].filter(Boolean).join(', ')}) this week. Keep its exercises, sets, reps, order and loads; change only an exercise that provokes a niggle, and say what you changed in its coachNotes.`,
     ...lines,
     `Progression: ${program.progression}`,
   ].join('\n')
@@ -307,8 +307,9 @@ export type DayFilter = 'any' | '2-3' | '4' | '5-6'
 
 const DAY_BUCKET: Record<Exclude<DayFilter, 'any'>, [number, number]> = { '2-3': [2, 3], '4': [4, 4], '5-6': [5, 6] }
 
-export function filterPrograms(fits: ProgramFit[], f: { kit: ProgramKit | 'all'; days: DayFilter }): ProgramFit[] {
-  return fits.filter(({ program: p }) => {
+export function filterPrograms(fits: ProgramFit[], f: { kit: ProgramKit | 'all'; days: DayFilter; current?: string }): ProgramFit[] {
+  const ordered = [...fits].sort((a, b) => Number(b.program.id === f.current) - Number(a.program.id === f.current))
+  return ordered.filter(({ program: p }) => {
     if (f.kit !== 'all' && p.kit !== f.kit) return false
     if (f.days === 'any') return true
     const [lo, hi] = DAY_BUCKET[f.days]

@@ -100,6 +100,16 @@ describe('recommendPrograms', () => {
     expect(best.reasons).toContain('Built for your goal: keeping muscle while you lose fat')
   })
 
+  it('never picks a custom split over a proven program', () => {
+    const variants = [athlete(), athlete({ activity: '3x+', goal: 'muscle' }), athlete({ activity: '3x+', goal: 'strength' }), athlete({ goal: 'all-round', activity: '3x+' })]
+    for (const p of variants) {
+      const fits = recommendPrograms(p, { now })
+      const custom = fits.findIndex((f) => f.program.custom)
+      expect(custom).toBeGreaterThan(0)
+      expect(fits.slice(custom).filter((f) => f.available).every((f) => f.program.custom)).toBe(true)
+    }
+  })
+
   it('explains each recommendation in plain words', () => {
     const [best] = recommendPrograms(athlete({ activity: 'sitting' }), { now })
     expect(best.reasons).toContain('Made for people starting out or coming back')
@@ -112,9 +122,9 @@ describe('buildProgramWeek', () => {
     const plan = week('bbr')
     expect(plan.weekStartDate).toBe('2026-12-07')
     expect(plan.sessions.map((s) => [s.date, s.dayOfWeek, s.title])).toEqual([
-      ['2026-12-07', 'Mon', 'Workout A'],
-      ['2026-12-09', 'Wed', 'Workout B'],
-      ['2026-12-11', 'Fri', 'Workout A'],
+      ['2026-12-07', 'Mon', '🦵 Workout A'],
+      ['2026-12-09', 'Wed', '🏋️ Workout B'],
+      ['2026-12-11', 'Fri', '🦵 Workout A'],
     ])
     expect(new Set(plan.sessions.map((s) => s.id)).size).toBe(3)
     expect(plan.sessions.every((s) => s.type === 'weights' && s.warmupExercises!.length >= 2)).toBe(true)
@@ -122,7 +132,7 @@ describe('buildProgramWeek', () => {
 
   it('carries on the rotation from where last week left off', () => {
     const last = scopeSessionIds(week('bbr', { start: new Date('2026-11-30T00:00:00') }))
-    expect(week('bbr', { plans: [last] }).sessions.map((s) => s.title)).toEqual(['Workout B', 'Workout A', 'Workout B'])
+    expect(week('bbr', { plans: [last] }).sessions.map((s) => s.title)).toEqual(['🏋️ Workout B', '🦵 Workout A', '🏋️ Workout B'])
   })
 
   it('adds weight after a session where every rep was hit, and repeats it after a miss', () => {
@@ -144,7 +154,7 @@ describe('buildProgramWeek', () => {
     const plan = week('gzclp', { days: ['Mon', 'Wed', 'Fri'], logs: [
       log('2026-11-30', 'Barbell Squat', [[100, 3, '3'], [100, 3, '3'], [100, 3, '3'], [100, 3, '3'], [100, 6, '3+']]),
     ] })
-    expect(plan.sessions.map((s) => s.title)).toEqual(['Day 1: Squat', 'Day 2: Overhead Press', 'Day 3: Bench Press'])
+    expect(plan.sessions.map((s) => s.title)).toEqual(['🦵 Day 1: Squat', '🙌 Day 2: Overhead Press', '💪 Day 3: Bench Press'])
     expect(plan.sessions[0].exercises![0].sets[0].suggestedWeightKg).toBe(105)
     expect(plan.sessions[2].exercises!.find((e) => e.name === 'Barbell Squat')!.sets[0].suggestedWeightKg).not.toBe(105)
   })
@@ -194,8 +204,47 @@ describe('buildProgramWeek', () => {
   it('moves Growing Stronger on to its next part after two weeks', () => {
     const w1 = scopeSessionIds(week('growingstronger', { start: new Date('2026-11-23T00:00:00') }))
     const w2 = scopeSessionIds(week('growingstronger', { start: new Date('2026-11-30T00:00:00'), plans: [w1] }))
-    expect(w2.sessions[0].title).toBe('Getting Started')
-    expect(week('growingstronger', { plans: [w1, w2] }).sessions.map((s) => s.title)).toEqual(['Stepping Up', 'Stepping Up', 'Stepping Up'])
+    expect(w2.sessions[0].title).toBe('🌱 Getting Started')
+    expect(week('growingstronger', { plans: [w1, w2] }).sessions.map((s) => s.title)).toEqual(['🪜 Stepping Up', '🪜 Stepping Up', '🪜 Stepping Up'])
+  })
+
+  it('starts each session title with its workout’s emoji', () => {
+    for (const p of PROGRAM_LIBRARY) {
+      for (const w of p.workouts) expect(w.emoji).toMatch(/^\p{Extended_Pictographic}/u)
+      const plan = week(p.id, { days: ['Mon'] })
+      const w = p.workouts.find((x) => plan.sessions[0].title.endsWith(x.title))!
+      expect(plan.sessions[0].title).toBe(`${w.emoji} ${w.title}`)
+    }
+  })
+
+  it('follows the Bond Split: Upper A, Lower and Upper B', () => {
+    const plan = week('bondsplit')
+    expect(plan.sessions.map((s) => [s.dayOfWeek, s.title, s.focus])).toEqual([
+      ['Mon', '💪 Upper A', 'Chest, back, shoulders, arms'],
+      ['Wed', '🦵 Lower', 'Quads, hamstrings, glutes, calves'],
+      ['Fri', '🦾 Upper B', 'Chest, back, shoulders, rear delts, arms'],
+    ])
+    expect(plan.sessions.map((s) => s.exercises!.map((e) => e.name))).toEqual([
+      ['Dumbbell Bench Press', 'Lat Pulldown', 'Cable Fly', 'Seated Lateral Raise', 'Standing Lateral Raise', 'Cable Bicep Curl', 'Tricep Pushdown'],
+      ['Barbell Squat', 'Romanian Deadlift', 'Kettlebell Split Squat', 'Kettlebell Single-Leg Romanian Deadlift', 'Single-Leg Glute Bridge Hold', 'Calf Raise Isohold'],
+      ['Barbell Bench Press', 'Incline Dumbbell Press', 'Pull-Up', 'Cable Fly', 'Seated Lateral Raise', 'Standing Lateral Raise', 'Rear Delt Fly', 'Cable Bicep Curl', 'Tricep Pushdown'],
+    ])
+    expect(exercise(plan, 'Barbell Squat').sets).toEqual(Array(3).fill({ reps: '2-4', rpe: 7, restSeconds: 180 }))
+    expect(exercise(plan, 'Seated Lateral Raise').coachNotes).toMatch(/^Superset with the next exercise/)
+    expect(exercise(plan, 'Calf Raise Isohold').sets[0]).toEqual({ reps: '', restSeconds: 45, durationSeconds: 20 })
+  })
+
+  it('adds weight once every set reaches the top of its rep range', () => {
+    const logs = [log('2026-11-30', 'Dumbbell Bench Press', [[30, 8, '6-8'], [30, 8, '6-8'], [30, 8, '6-8']])]
+    expect(exercise(week('bondsplit', { logs }), 'Dumbbell Bench Press').sets[0].suggestedWeightKg).toBe(32)
+    const short = [log('2026-11-30', 'Dumbbell Bench Press', [[30, 8, '6-8'], [30, 7, '6-8'], [30, 6, '6-8']])]
+    expect(exercise(week('bondsplit', { logs: short }), 'Dumbbell Bench Press').sets[0].suggestedWeightKg).toBe(30)
+  })
+
+  it('warms up a dumbbell first lift with a light pair, not an empty bar', () => {
+    const logs = [log('2026-11-30', 'Dumbbell Bench Press', [[30, 8, '6-8'], [30, 8, '6-8'], [30, 8, '6-8']])]
+    expect(week('bondsplit', { logs }).sessions[0].warmupExercises!.at(-1)).toMatchObject({ name: 'Dumbbell Bench Press', prescription: '10 × 15kg' })
+    expect(week('bondsplit').sessions[0].warmupExercises!.at(-1)!.prescription).toBe('10 × a light pair')
   })
 
   it('builds a valid week from every program in the library', () => {
@@ -225,9 +274,17 @@ describe('programBrief', () => {
   it('lists each session with its exercises and the progression rule for Claude', () => {
     const brief = programBrief(program('bbr'), week('bbr'))
     expect(brief).toContain('r/Fitness Basic Beginner Routine')
-    expect(brief).toContain('Mon — Workout A: Barbell Row 2 × 5, 1 × 5+; Barbell Bench Press 2 × 5, 1 × 5+; Barbell Squat 2 × 5, 1 × 5+')
+    expect(brief).toContain('Mon — 🦵 Workout A: Barbell Row 2 × 5, 1 × 5+; Barbell Bench Press 2 × 5, 1 × 5+; Barbell Squat 2 × 5, 1 × 5+')
     expect(brief).toContain('Progression: Add 1.25kg')
     expect(brief).toMatch(/change only an exercise that provokes a niggle/)
+  })
+})
+
+describe('programBrief for a custom split', () => {
+  it('leaves out the source link when there is none', () => {
+    const brief = programBrief(program('bondsplit'), week('bondsplit'))
+    expect(brief).toContain('Follow the program "Bond Split" (Custom split) this week.')
+    expect(brief).toContain('Mon — 💪 Upper A: Dumbbell Bench Press 3 × 6-8;')
   })
 })
 
@@ -244,6 +301,13 @@ describe('filterPrograms', () => {
     expect(four).toEqual(expect.arrayContaining(['gzclp', 'gbr', 'phul', 'ppl', 'bbr', 'fierce5']))
     expect(four).not.toContain('wendler531')
     expect(filterPrograms(fits, { kit: 'all', days: '5-6' }).map((f) => f.program.id)).toEqual(['ppl'])
+  })
+
+  it('moves the program you are following to the front', () => {
+    const ids = filterPrograms(fits, { kit: 'all', days: 'any', current: 'bondsplit' }).map((f) => f.program.id)
+    expect(ids[0]).toBe('bondsplit')
+    expect(ids.slice(1)).toEqual(fits.map((f) => f.program.id).filter((id) => id !== 'bondsplit'))
+    expect(filterPrograms(fits, { kit: 'dumbbells', days: 'any', current: 'bondsplit' }).map((f) => f.program.id)).toEqual(['dbstopgap'])
   })
 })
 

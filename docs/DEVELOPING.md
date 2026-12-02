@@ -295,13 +295,17 @@ things are the way they are.
 - **Proven programs (ADR 0017):** `lib/programLibrary` is the data: ten free,
   published programs with their source, who they suit and their workouts in
   a short notation (`'4x5,1x5+'`: the `+` marks the all-out last set;
-  `'3x30s'` is a timed hold). `lib/programTemplates` scores them against the
+  `'3x30s'` is a timed hold; `rpe` sets an effort target), plus custom
+  splits (`custom: true`, no `source`, e.g. the Bond Split) that are listed
+  but never ranked above a published program. Each workout has an `emoji`
+  that starts its session title. `lib/programTemplates` scores them against the
   profile (`recommendPrograms`, weights in `PROGRAM_FIT` in
   `coachingConfig`), builds the week in the app (`buildProgramWeek`) and
   writes the "Tailor with Claude" notes (`programBrief`). Sessions it builds
   have ids `tpl-<program>-<workout>-<n>`, which is how the next week carries
   on the rotation; no extra state is saved. `components/plan/ProgramCards`
-  is the filterable, sideways-scrolling row (`filterPrograms`); tapping a
+  is the filterable, sideways-scrolling row (`filterPrograms`, with the
+  program being followed first); tapping a
   card opens `ProgramSheet`, which lists every workout and asks for the days
   last (prefilled by `suggestedDays`, next week if some have passed).
 - `src/components/shared/` & `components/layout/` — reusable primitives

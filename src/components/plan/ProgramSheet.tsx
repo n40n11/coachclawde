@@ -62,7 +62,7 @@ export function ProgramSheet({
           {p.workouts.map((w) => (
             <div key={w.key} className="rounded-2xl bg-[#1a1a1a] border border-[#2a2a2a] px-4 py-3">
               <p className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-semibold text-[#f5f5f0]">{w.title}</span>
+                <span className="text-sm font-semibold text-[#f5f5f0]"><span aria-hidden className="mr-1.5">{w.emoji}</span>{w.title}</span>
                 <span className="text-xs text-[#949494] shrink-0">~{w.minutes} min</span>
               </p>
               <p className="text-xs text-[#858585] mt-0.5">{w.focus}</p>
@@ -79,9 +79,11 @@ export function ProgramSheet({
         </section>
 
         <p className="text-xs text-[#949494]"><span className="text-[#a8a29e] font-medium">Progression: </span>{p.progression}</p>
-        <a href={p.source} target="_blank" rel="noreferrer" className="self-start flex items-center gap-1.5 text-xs font-medium text-[#d97756] hover:underline">
-          Read the original <ExternalLink size={12} aria-hidden />
-        </a>
+        {p.source && (
+          <a href={p.source} target="_blank" rel="noreferrer" className="self-start flex items-center gap-1.5 text-xs font-medium text-[#d97756] hover:underline">
+            Read the original <ExternalLink size={12} aria-hidden />
+          </a>
+        )}
 
         <div className="rounded-3xl bg-[#161616] border border-[#2a2a2a] px-4 py-4">
           {dayPicker}

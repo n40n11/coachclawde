@@ -175,7 +175,9 @@ make only those changes, keep everything else, exercise names included, and
 move it onto the new dates), **"Convert my
 training plan"** and a **proven program** (a free, published program such as
 GZCLP or 5/3/1 for Beginners, recommended from the athlete's onboarding and
-built in the app with weights from their logs). A proven program can be
+built in the app with weights from their logs; the library also holds a few
+custom splits such as the Bond Split, which are never the recommendation).
+Its session titles start with an emoji: keep them. A proven program can be
 "tailored with Claude": that arrives as a normal week prompt whose notes say
 "Follow the program …" and list each session. Keep its exercises, sets, reps,
 order and loads, and change only an exercise that provokes a niggle (rule 1).
