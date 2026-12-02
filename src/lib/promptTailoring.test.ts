@@ -27,7 +27,7 @@ describe('the plan prompt is tailored to the athlete', () => {
     for (const word of [/run mode/i, /pace zone/i, /WorkoutItem/, /strides/i, /workout\?:/, /\bruns?\b/i]) {
       expect(gymLifter).not.toMatch(word)
     }
-    expect(gymLifter).toMatch(/Every session is `type: "weights"`; never cardio/)
+    expect(gymLifter).toMatch(/type: "weights", title/)
     expect(gymLifter).not.toMatch(/active-recovery/)
     expect(profileJson(gymLifter).equipment).toBe('full gym')
   })
@@ -40,7 +40,6 @@ describe('the plan prompt is tailored to the athlete', () => {
   it('holds home athletes to their equipment', () => {
     expect(profileJson(homeBodyweight).equipment).toMatch(/^bodyweight only/)
     expect(profileJson(homeWeights).equipment).toMatch(/^home: dumbbells/)
-    expect(gymLifter).toMatch(/Use only the equipment in the profile/)
   })
 
   it('carries a sport athlete’s fixed days and wants', () => {
@@ -55,21 +54,19 @@ describe('the plan prompt is tailored to the athlete', () => {
     const p = promptFor(athletes.kneeLifter, { goal: { ...goal, health: { ...goal.health, injuryStatus: { 'Left knee aches on stairs': 'worse' } } } })
     expect(p.match(/Left knee aches on stairs/g)).toHaveLength(1)
     expect(profileJson(p).injuries).toEqual(['Left knee aches on stairs (worse this week)'])
-    expect(p).toMatch(/change only the exercises that aggravate one/)
-    expect(p).toMatch(/No rehab moves or medical advice/)
   })
 
   it('keeps an uncleared medical flag to moderate work with no maximal efforts', () => {
     const goal = athletes.gymLifter.goal!
     const p = promptFor(athletes.gymLifter, { goal: { ...goal, health: { ...goal.health, conservative: true } } })
     expect(p).toMatch(/moderate intensity only, no maximal efforts/)
-    expect(profileJson(p).medicalFlag).toBe('not yet cleared by a GP or physio')
+    expect(profileJson(p).medicalFlag).toBe('not yet cleared by a GP or physio: moderate intensity only, no maximal efforts')
     expect(gymLifter).not.toMatch(/maximal efforts/)
   })
 
   it('offers mobility sessions only to athletes who asked for them', () => {
     const mobile = promptFor(athletes.gymLifter, { program: { ...athletes.gymLifter.program!, exerciseTypes: ['weights', 'mobility'] } })
-    expect(mobile).toMatch(/`type: "weights"`, or `"active-recovery"` for mobility; never cardio/)
+    expect(mobile).toMatch(/type: "weights" \| "active-recovery"/)
     expect(gymLifter).not.toMatch(/mobility/)
   })
 
@@ -99,13 +96,15 @@ describe('the plan prompt carries only what Claude cannot infer', () => {
   }, monday), dietaryNotes: ['Vegan'] } as UserProfile
   const p = buildWeekPlanPrompt(['Mon', 'Wed', 'Fri'], '', 60, undefined, monday, newLifter, [], monday)
 
-  it('gives the starting point and asks for effort targets instead of invented weights', () => {
+  it('gives the starting point in the profile', () => {
     expect(profileJson(p)).toMatchObject({
       goal: 'Get stronger and build a balanced physique', sex: 'female', age: 34, heightCm: 168, weightKg: 62,
       pushUpsInOneGo: '6–15', notes: 'Want a bigger deadlift',
     })
-    expect(p).toMatch(/Where performance data is unavailable, prescribe effort targets \(rpe\) rather than inventing weights/)
-    expect(p).not.toMatch(/estimate starting loads/)
+  })
+
+  it('has no constraints section and names no exercises', () => {
+    expect(p).not.toMatch(/# Constraints|Respect|Romanian Deadlift|\bplanks?\b|\bhangs?\b/i)
   })
 
   it('states height and weight only when the athlete gave them', () => {

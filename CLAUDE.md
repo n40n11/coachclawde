@@ -35,15 +35,16 @@ The app is **multi-user** and each athlete's data lives in a per-user database (
 
 - **Goal, body (sex, age, height, weight), starting point (activity, press-ups), equipment, injuries, coaching style, block week/phase/deload, their own words** → the `<user_profile>` JSON
 - **Recent training history** → the `<recent_training_history>` JSON: the last two weeks' sessions with every completed set (kg × reps, or seconds), session RPE, feeling, pain and notes, skips and swaps, plus working weights for lifts not done lately
-- **Constraints, this week's dates & the WeekPlan schema** → the prompt's "Constraints", "This week" and "Output" sections
+- **This week's dates & the WeekPlan schema** → the prompt's "This week" and "Output" sections
 
-The prompt is a short coach brief: it states only what Claude can't infer
-(the app's rules and the athlete's data, no name, dietary notes or raw
-preference enums) and leaves general coaching knowledge (deloads, rest
-periods, RPE ranges, warm-up content, supersets) to Claude. It asks for the
-JSON alone, with no written summary. This file is the fuller reference. With
-no performance data for an exercise, prescribe effort targets (`rpe`) rather
-than inventing weights.
+The prompt is a short coach brief with no rules list and no named exercises:
+a role, this week's dates, the output schema and the athlete's data (no name,
+dietary notes or raw preference enums). Session types are limited by the
+schema, equipment and injuries are in the profile, and an uncleared medical
+flag carries its own limit in the profile ("moderate intensity only, no
+maximal efforts"). Everything else is left to Claude's coaching judgement,
+guided by the rules in this file. It asks for the JSON alone, with no written
+summary.
 
 Always apply the Critical Programming Rules below and progressive overload against the current working weights given in the prompt.
 

@@ -67,7 +67,7 @@ describe('profileFromBasics', () => {
     const prompt = buildWeekPlanPrompt(['Mon', 'Thu'], '', 45, undefined, new Date('2026-11-23T00:00:00'), p, [])
     expect(prompt).toMatch(/"equipment": "bodyweight only/)
     expect(prompt).not.toMatch(/"cardio"|WorkoutItem/)
-    expect(prompt).toMatch(/never cardio/)
+    expect(prompt).toMatch(/type: "weights", title/)
   })
 })
 

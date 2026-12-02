@@ -19,7 +19,7 @@ describe('buildWeekPlanPrompt', () => {
   it('follows the coach brief: role, constraints, output, then the data in tags', () => {
     const p = prompt(DEFAULT_PROFILE)
     expect(p).toMatch(/^You are Clawde, an evidence-based personal fitness coach\./)
-    const order = ['# Constraints', '# This week', '# Output', '<user_profile>', '<recent_training_history>'].map((h) => p.indexOf(h))
+    const order = ['# This week', '# Output', '<user_profile>', '<recent_training_history>'].map((h) => p.indexOf(h))
     expect(order.every((i) => i >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
