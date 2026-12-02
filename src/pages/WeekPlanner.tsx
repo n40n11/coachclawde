@@ -20,6 +20,7 @@ import {
 import type { DayOfWeek } from '../types'
 import { Copy, Check, Download, AlertCircle, CalendarClock, ExternalLink, Repeat, ClipboardPaste, Wand2, Dumbbell } from 'lucide-react'
 import { OpenClaudeButton } from '../components/shared/OpenClaudeButton'
+import { track } from '../lib/track'
 import { openClaudeApp } from '../lib/openClaude'
 import { format } from 'date-fns'
 import { latestPlan, normalizeMethod, orderMethods, repeatPlan, repeatTargetMonday, type PlanMethod } from '../lib/planMethods'
@@ -152,6 +153,7 @@ export function WeekPlanner() {
   async function copyPrompt(prompt: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(prompt)
+      track('plan_prompt_copied')
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
       return true
@@ -186,11 +188,13 @@ export function WeekPlanner() {
 
   async function handleCopy() {
     await navigator.clipboard.writeText(promptText)
+    track('plan_prompt_copied')
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
 
   function flashCopied() {
+    track('plan_prompt_copied')
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -219,8 +223,10 @@ export function WeekPlanner() {
       }
       setShowImport(false)
       setLastMethod(method)
+      track('plan_imported')
       savePlaced(placed)
     } catch (e: unknown) {
+      track('plan_import_failed')
       setImportError(e instanceof Error ? e.message : 'Invalid JSON')
     } finally {
       setImporting(false)

@@ -8,7 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Button } from '../components/shared/Button'
 import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
-import { UserCircle, CheckCircle, AlertCircle, RefreshCw, LogOut, Sparkles, ChevronRight, Info, ShieldCheck, Bell, Timer } from 'lucide-react'
+import { UserCircle, CheckCircle, AlertCircle, RefreshCw, LogOut, Sparkles, ChevronRight, Info, ShieldCheck, Bell, Timer, FlaskConical } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Switch } from '../components/shared/Switch'
 import { ChoiceChip, ChoiceGroup } from '../components/shared/Choice'
@@ -18,6 +18,7 @@ import { ageFromBirthDate, isValidBirthDate } from '../lib/dateUtils'
 import { toLocalISODate } from '../lib/weekUtils'
 import { fromWeight, toWeight, type DistanceUnit, type WeightUnit } from '../lib/units'
 import { checkRestAlerts, disableRestAlerts, enableRestAlerts, prepareRestAlerts, restAlertSupport, sendTestAlert } from '../lib/restAlerts'
+import { PILOT_STUDY_TEXT } from '../components/onboarding/PilotConsent'
 import type { UserProfile } from '../types'
 
 export function Settings() {
@@ -210,6 +211,8 @@ export function Settings() {
         <RestAlertsSetting />
 
         <BetaFeatures />
+
+        {configured && <PilotStudy />}
 
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Privacy</h2>
@@ -455,6 +458,27 @@ function BetaFeatures() {
             <p id="auto-finish-desc" className="text-xs text-[#949494] mt-0.5">After a rest and a 15-second grace period, your next tap finishes the set (orange tick) and starts the next rest. Fix reps or weight, then tap the tick to confirm.</p>
           </div>
           <Switch checked={autoSetTimer} onChange={setAutoSetTimer} labelledBy="auto-finish-title" describedBy="auto-finish-desc" />
+        </CardSection>
+      </Card>
+    </div>
+  )
+}
+
+function PilotStudy() {
+  const joined = useAppStore((s) => !!s.profile.pilotParticipantId)
+  if (!joined) return null
+  return (
+    <div>
+      <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Pilot study</h2>
+      <Card>
+        <CardSection className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-[#d97756]/15 flex items-center justify-center shrink-0">
+            <FlaskConical size={18} className="text-[#d97756]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-[#f5f5f0]">You’re taking part</p>
+            <p className="text-xs text-[#949494] mt-0.5 leading-relaxed">{PILOT_STUDY_TEXT}</p>
+          </div>
         </CardSection>
       </Card>
     </div>

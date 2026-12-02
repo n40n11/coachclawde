@@ -3,6 +3,7 @@ import { useAppStore } from '../store/useAppStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useAuth } from '../auth/AuthProvider'
 import { pushWeekPlans, pushLoggedSession, pushProfile, pullAll, deleteLoggedSession } from '../lib/supabaseSync'
+import { analytics } from '../lib/track'
 import { flushOutbox, mergeRemote, oneAtATime, seedOutbox, type Pusher } from '../lib/outbox'
 
 const flushInOrder = oneAtATime(async (userId: string): Promise<boolean> => {
@@ -39,8 +40,12 @@ export function useAutoSync() {
     if (!user) return
     setSyncStatus('syncing')
     try {
-      if (await flush()) markSynced()
-      else setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
+      if (await flush()) {
+        markSynced()
+        void analytics.flush()
+      } else {
+        setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
+      }
     } catch (e: unknown) {
       fail(e, 'Sync failed')
     }
@@ -56,8 +61,12 @@ export function useAutoSync() {
       if (!state.outboxSeeded) state.setOutbox([...seedOutbox(state, remote), ...state.outbox], true)
       const now = useAppStore.getState()
       now.restoreFromRemote(mergeRemote(now, now.outbox, remote))
-      if (await flush()) markSynced()
-      else setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
+      if (await flush()) {
+        markSynced()
+        void analytics.flush()
+      } else {
+        setSyncStatus('error', "Some changes haven't reached your account yet. They'll be sent when you're back online.")
+      }
     } catch (e: unknown) {
       fail(e, 'Restore failed')
     }

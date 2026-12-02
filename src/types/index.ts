@@ -110,6 +110,7 @@ export interface UserProfile {
   experienceLevel?: ExperienceLevel;
   goal?: GoalProfile;
   onboarded?: boolean;
+  pilotParticipantId?: string;
   updatedAt: string;
 }
 

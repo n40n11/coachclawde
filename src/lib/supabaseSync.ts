@@ -25,6 +25,7 @@ export interface ProfileRow {
   experience_level: ExperienceLevel | null
   onboarded: boolean | null
   goal_profile?: GoalProfile | null
+  pilot_participant_id?: string | null
   updated_at: string
 }
 
@@ -45,6 +46,7 @@ export function rowToProfile(row: ProfileRow): UserProfile {
     experienceLevel: row.experience_level ?? undefined,
     goal: row.goal_profile ?? undefined,
     onboarded: row.onboarded ?? true,
+    pilotParticipantId: row.pilot_participant_id ?? undefined,
     updatedAt: row.updated_at,
   }
 }
@@ -67,6 +69,7 @@ export function profileToRow(userId: string, profile: UserProfile): ProfileRow &
     experience_level: profile.experienceLevel ?? null,
     onboarded: profile.onboarded ?? false,
     goal_profile: profile.goal ?? null,
+    pilot_participant_id: profile.pilotParticipantId ?? null,
     updated_at: profile.updatedAt,
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
+import { track } from '../lib/track'
 import { WorkoutSheet } from '../components/session/WorkoutSheet'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Badge } from '../components/shared/Badge'
@@ -209,7 +210,9 @@ export function Session() {
   }
 
   function handleSessionSave(data: SessionCompleteData) {
-    if (!currentLog()) return
+    const log = currentLog()
+    if (!log) return
+    if (log.status !== 'complete') track('workout_completed')
     run({
       kind: 'finish',
       finishedAt: summary?.finishedAt ?? new Date().toISOString(),
