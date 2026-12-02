@@ -161,7 +161,7 @@ always seen, and caches the hashed `/assets/*` forever.
 ## Where things live
 
 **Graphify** (the claude.ai connector) has this repo indexed as
-`n40tech/coachclawde`, rebuilt on every merge to `main`. For questions about
+`n40n11/coachclawde`, rebuilt on every merge to `main`. For questions about
 the code's structure (where a symbol is defined, who calls it, what a change
 would affect, which tests cover it) use its tools (`graphify_find`,
 `graphify_callers`, `graphify_impact`, `graphify_tests_for`) before grepping.
