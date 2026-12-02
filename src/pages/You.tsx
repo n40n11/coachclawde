@@ -1,7 +1,6 @@
 import { Activity, Clock, Settings, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
-import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
 import { useAppStore } from '../store/useAppStore'
 
@@ -42,22 +41,6 @@ export function You() {
         }
       />
       <Outlet />
-    </div>
-  )
-}
-
-export function Recovery() {
-  return (
-    <div className="px-4 pt-4 pb-tabbar">
-      <Card>
-        <CardSection className="flex items-center gap-3">
-          <Activity size={20} className="shrink-0 text-[#d97756]" aria-hidden />
-          <div>
-            <h2 className="font-semibold text-[#f5f5f0]">Recovery</h2>
-            <p className="text-sm text-[#949494]">Coming soon.</p>
-          </div>
-        </CardSection>
-      </Card>
     </div>
   )
 }
