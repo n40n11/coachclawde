@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
-import { useAutoSync } from '../hooks/useAutoSync'
 import { Button } from '../components/shared/Button'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -34,7 +33,6 @@ export function Onboarding() {
   const navigate = useNavigate()
   const profile = useAppStore((s) => s.profile)
   const setProfile = useAppStore((s) => s.setProfile)
-  const { sync } = useAutoSync()
   const returning = !!profile.onboarded
   // An athlete from an older build is sent here once: there's nowhere to cancel back to.
   const [required] = useState(() => needsBasicsForm(profile))
@@ -52,7 +50,6 @@ export function Onboarding() {
 
   function save() {
     setProfile(profileFromBasics(a, now, profile))
-    void sync('profile')
   }
 
   function handleNext() {

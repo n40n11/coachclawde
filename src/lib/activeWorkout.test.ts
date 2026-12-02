@@ -41,7 +41,6 @@ describe('workoutStep', () => {
     ])
     expect(r[1].rest).toEqual({ seconds: 120, label: 'Up next: Bench Press · set 2', nextExerciseId: 'bench' })
     expect(r[2].rest).toEqual({ seconds: 120, label: 'Up next: Barbell Row', nextExerciseId: 'row' })
-    expect(r[2].push).toBe(true)
   })
 
   it('starts no rest when a set is ticked again in a finished workout', () => {

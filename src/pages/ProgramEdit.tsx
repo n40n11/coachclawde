@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '../store/useAppStore'
-import { useAutoSync } from '../hooks/useAutoSync'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
@@ -20,34 +18,8 @@ function toggle<T>(list: T[], value: T): T[] {
 
 export function ProgramEdit() {
   const { profile, setProfile } = useAppStore()
-  const { sync } = useAutoSync()
-
+  // Each change saves to the store at once and reaches the account on its own (lib/pushOnChange).
   const program = profile.program ?? DEFAULT_PROFILE.program!
-
-  // Changes save to the store immediately; the cloud push is debounced so a
-  // burst of taps results in a single write. A pending push is flushed when
-  // leaving the page.
-  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const pushProgram = useCallback(() => {
-    void sync('profile')
-  }, [sync])
-
-  const scheduleSync = useCallback(() => {
-    if (syncTimer.current) clearTimeout(syncTimer.current)
-    syncTimer.current = setTimeout(() => {
-      syncTimer.current = null
-      pushProgram()
-    }, 1200)
-  }, [pushProgram])
-
-  useEffect(() => () => {
-    if (syncTimer.current) {
-      clearTimeout(syncTimer.current)
-      syncTimer.current = null
-      pushProgram()
-    }
-  }, [pushProgram])
 
   function update(patch: Partial<ProgramConfig>) {
     // Facilities and days a week also live in the goal: lib/trainingSetup keeps both copies in step.
@@ -56,7 +28,6 @@ export function ProgramEdit() {
       ...(facilities ? { facilities } : {}),
       ...(daysPerWeek ? { daysPerWeek } : {}),
     }))
-    scheduleSync()
   }
 
   return (

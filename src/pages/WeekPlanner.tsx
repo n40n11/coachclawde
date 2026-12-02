@@ -9,7 +9,6 @@ import { Card, CardSection } from '../components/shared/Card'
 import { ChoiceChip, ChoiceGroup } from '../components/shared/Choice'
 import { buildConvertPlanPrompt, buildModifyPlanPrompt, buildWeekPlanPrompt } from '../lib/promptBuilder'
 import { importPlan, placePlan, type PlacedPlan } from '../lib/planImport'
-import { useAutoSync } from '../hooks/useAutoSync'
 import {
   WEEK_DAYS_MON,
   addDays,
@@ -81,7 +80,6 @@ export function WeekPlanner() {
   const [launching, setLaunching] = useState(false)
   const [appMissing, setAppMissing] = useState(false)
   const [awaitingImport, setAwaitingImport] = useState(false)
-  const { sync } = useAutoSync()
 
   // Coming back from the Claude app with a plan to paste: open the import
   // sheet straight away so it's one tap to paste.
@@ -211,8 +209,6 @@ export function WeekPlanner() {
   function savePlaced({ plan, replaces }: PlacedPlan) {
     if (replaces) updateWeekPlan(replaces, plan)
     else addWeekPlan(plan)
-    // Sync plans in background after saving
-    sync('plans')
     navigate('/')
   }
 

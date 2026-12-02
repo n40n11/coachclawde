@@ -37,8 +37,6 @@ export interface WorkoutResult {
   clock?: 'start' | 'stop'
   /** The exercise to make active. */
   activeExerciseId?: string
-  /** Push the log to the account now (a ticked set, a finish). */
-  push?: boolean
 }
 
 /** The planned exercise behind a logged one (by id; older logs by name, then position). */
@@ -95,7 +93,7 @@ function tick(ctx: WorkoutContext, log: LoggedSession, exerciseIdx: number, setI
   const next = withSet(promoteStarted(list, exerciseIdx), exerciseId, setIndex, {
     completed: true, ...(workSeconds ? { workSeconds } : {}), ...payload,
   })
-  const result: WorkoutResult = { log: { ...log, loggedExercises: next }, activeExerciseId: exerciseId, push: true, clock }
+  const result: WorkoutResult = { log: { ...log, loggedExercises: next }, activeExerciseId: exerciseId, clock }
 
   // Re-ticking a corrected set on an already-finished workout starts no rest.
   if (log.status === 'complete') return result
@@ -129,9 +127,9 @@ export function workoutStep(ctx: WorkoutContext, event: WorkoutEvent): WorkoutRe
       return tick(ctx, log, event.exerciseIdx, event.setIndex, event.payload)
     case 'untick':
       // Reopens a completed set so a mistyped rep count or weight can be fixed.
-      return { log: setAt(event.exerciseIdx, event.setIndex, { completed: false, actualSeconds: undefined }), push: true }
+      return { log: setAt(event.exerciseIdx, event.setIndex, { completed: false, actualSeconds: undefined }) }
     case 'confirm':
-      return { log: setAt(event.exerciseIdx, event.setIndex, { unconfirmed: undefined }), push: true }
+      return { log: setAt(event.exerciseIdx, event.setIndex, { unconfirmed: undefined }) }
     case 'finish': {
       // Saving confirms any auto-finished sets as logged.
       const confirmed = log.loggedExercises?.map((ex) => ({
@@ -141,7 +139,6 @@ export function workoutStep(ctx: WorkoutContext, event: WorkoutEvent): WorkoutRe
       return {
         log: { ...log, ...event.updates, completedAt: event.finishedAt, ...(confirmed ? { loggedExercises: confirmed } : {}) },
         clock: ownClock(ctx) ? 'stop' : undefined,
-        push: true,
       }
     }
     case 'delete':

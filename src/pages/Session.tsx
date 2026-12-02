@@ -17,7 +17,6 @@ import { describeSubstitute } from '../lib/historySummary'
 import { formatSessionDate } from '../lib/dateUtils'
 import { RoutineCard } from '../components/session/RoutineCard'
 import { useRestTimer } from '../hooks/useRestTimer'
-import { useAutoSync } from '../hooks/useAutoSync'
 import { formatDuration, formatRestTime } from '../lib/dateUtils'
 import { warmExerciseDb } from '../lib/exerciseGuide'
 import { nextOpenSet, reorderByIds } from '../lib/exerciseOrder'
@@ -60,14 +59,13 @@ export function Session() {
       ? afterPopstate(() => navigate(-1))
       : navigate('/', { replace: true }))
   const {
-    weekPlans, loggedSessions, addLoggedSession, updateLoggedSession, setActiveSession,
+    weekPlans, loggedSessions, addLoggedSession, updateLoggedSession, removeLoggedSession, setActiveSession,
     setClock, startSetClock,
   } = useAppStore()
   const { startTimer, skipTimer, isActive: resting, label: restLabel } = useRestTimer()
   const restEndsAt = useAppStore((s) => s.timer.endTime)
   const restBarShowing = useSettingsStore((s) => s.restTimerMinimised) && resting
   const units = useUnits()
-  const { syncSession, removeSession } = useAutoSync()
   const [activeExerciseId, setActiveExerciseId] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const [summary, setSummary] = useState<WorkoutSummary | null>(null)
@@ -179,11 +177,10 @@ export function Session() {
     return r
   }
 
-  /** Runs a set event (pushed when it says so: each completed set, so a closed browser loses nothing). */
+  /** Runs a set event on the workout's log (each change reaches the account on its own: lib/pushOnChange). */
   function runOnLog(event: WorkoutEvent) {
     if (!currentLog()) return
-    const r = run(event)
-    if (r.log && r.push) syncSession(r.log.id)
+    run(event)
   }
 
   function startSession(): LoggedSession | null {
@@ -247,7 +244,7 @@ export function Session() {
 
   function handleSessionSave(data: SessionCompleteData) {
     if (!currentLog()) return
-    const { log } = run({
+    run({
       kind: 'finish',
       // When Complete Session was tapped, so the log matches the elapsed time shown.
       finishedAt: summary?.finishedAt ?? new Date().toISOString(),
@@ -259,9 +256,6 @@ export function Session() {
         outcome: data.outcome,
       },
     })
-    if (!log) return
-    // Push just the finished session in the background so navigation is instant.
-    syncSession(log.id)
   }
 
   /** "Delete workout": every logged set goes, and the session is back to not started. */
@@ -269,7 +263,7 @@ export function Session() {
     const log = currentLog()
     if (!log) return
     run({ kind: 'delete' })
-    void removeSession(log.id)
+    removeLoggedSession(log.id)
     setSummary(null)
     setReordering(false)
   }
@@ -293,7 +287,6 @@ export function Session() {
     else addLoggedSession(log)
     setShowQuickLog(false)
     stopSetTimer()
-    syncSession(log.id)
     navigate('/')
   }
 
