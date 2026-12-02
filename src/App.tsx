@@ -3,7 +3,7 @@ import { isAcceptedAlertUrl } from './lib/alertLink'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { applyPendingUpdate } from './lib/appUpdate'
 import type { ReactNode } from 'react'
-import { AuthProvider } from './auth/AuthProvider'
+import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { BottomNav } from './components/layout/BottomNav'
 import { SideNav } from './components/layout/SideNav'
@@ -20,6 +20,7 @@ import { resetDocumentTitle } from './hooks/useDocumentTitle'
 import { needsBasicsForm } from './lib/basicOnboarding'
 
 const Login = lazyPage(() => import('./pages/Login'), 'Login')
+const SetPassword = lazyPage(() => import('./pages/SetPassword'), 'SetPassword')
 const Onboarding = lazyPage(() => import('./pages/Onboarding'), 'Onboarding')
 const WeekPlanner = lazyPage(() => import('./pages/WeekPlanner'), 'WeekPlanner')
 const History = lazyPage(() => import('./pages/History'), 'History')
@@ -48,18 +49,20 @@ function App() {
               path="/*"
               element={
                 <RequireAuth>
-                  <Routes>
-                    <Route path="/onboarding" element={<PhoneColumn><Onboarding /></PhoneColumn>} />
-                    <Route path="/check-in" element={<Navigate to="/" replace />} />
-                    <Route
-                      path="/*"
-                      element={
-                        <RequireOnboarded>
-                          <MainApp />
-                        </RequireOnboarded>
-                      }
-                    />
-                  </Routes>
+                  <PasswordGate>
+                    <Routes>
+                      <Route path="/onboarding" element={<PhoneColumn><Onboarding /></PhoneColumn>} />
+                      <Route path="/check-in" element={<Navigate to="/" replace />} />
+                      <Route
+                        path="/*"
+                        element={
+                          <RequireOnboarded>
+                            <MainApp />
+                          </RequireOnboarded>
+                        }
+                      />
+                    </Routes>
+                  </PasswordGate>
                 </RequireAuth>
               }
             />
@@ -68,6 +71,12 @@ function App() {
       </BrowserRouter>
     </AuthProvider>
   )
+}
+
+function PasswordGate({ children }: { children: ReactNode }) {
+  const { user, settingPassword } = useAuth()
+  if (user && settingPassword) return <PhoneColumn><SetPassword /></PhoneColumn>
+  return <>{children}</>
 }
 
 function RequireOnboarded({ children }: { children: ReactNode }) {

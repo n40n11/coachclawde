@@ -109,6 +109,12 @@ The login screen uses Supabase's **Email** provider (enabled by default):
   an hour, so turn it on only after configuring custom SMTP under **Project
   Settings → Auth → SMTP Settings** (Brevo, Resend, Postmark…). Custom SMTP
   needs a sending domain you own.
+- **Sign up and forgot password**: the login screen always offers "Create an
+  account" and "Forgot password?" (ADR 0016). Both send email, so they need
+  the same custom SMTP, plus **Authentication → Sign In / Providers → Allow new
+  users to sign up** on for sign-up. Leave that off to keep accounts
+  operator-made only: the button then shows Supabase's "Signups not allowed"
+  error.
 
 ### Branded email templates
 
