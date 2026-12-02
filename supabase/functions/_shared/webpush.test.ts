@@ -26,7 +26,6 @@ function concat(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out
 }
 
-/** The browser's side of RFC 8291: decrypts one aes128gcm record. */
 async function decrypt(message: Uint8Array<ArrayBuffer>, ua: CryptoKeyPair, authSecret: Uint8Array<ArrayBuffer>) {
   const salt = message.slice(0, 16)
   const rs = new DataView(message.buffer, message.byteOffset).getUint32(16)
@@ -41,7 +40,6 @@ async function decrypt(message: Uint8Array<ArrayBuffer>, ua: CryptoKeyPair, auth
   const nonce = await hkdf(salt, ikm, utf8.encode('Content-Encoding: nonce\0'), 12)
   const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt'])
   const padded = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ciphertext))
-  // Strip the delimiter (0x02 = last record) and any zero padding after it.
   let end = padded.length - 1
   while (end >= 0 && padded[end] === 0) end--
   expect(padded[end]).toBe(2)

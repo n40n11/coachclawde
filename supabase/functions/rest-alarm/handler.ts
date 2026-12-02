@@ -1,50 +1,16 @@
-/**
- * Rest-timer alerts: a Web Push notification when a rest ends while the app is
- * in the background (phone locked, another app open).
- *
- * The app arms an alarm when it goes into the background mid-rest and cancels
- * it when it comes back. Alarms are rows in `public.rest_alarms` (one per
- * athlete, service-role only, see supabase/migrations/0007_rest_alarms.sql).
- * While any exist, a once-a-second pg_cron job calls this function with
- * `{ action: 'tick' }`, and it sends the alarms that are due. Nothing waits in
- * here, so the free plan's 150 s worker limit doesn't matter.
- *
- * Requests:
- *   GET                         → { publicKey } (the VAPID key to subscribe with),
- *                                 plus `problem` when the VAPID secrets are wrong
- *   POST { action: 'arm', … }   → store/replace the athlete's alarm
- *   POST { action: 'cancel' }   → drop it
- *   POST { action: 'tick' }     → send due alarms (pg_cron, with the tick secret)
- *
- * The app sends `arm` with navigator.sendBeacon as the page is hidden, so the
- * body is text/plain JSON and carries the athlete's access token itself
- * (beacons can't set headers). `verify_jwt` is off for this function; every
- * athlete action checks the token against Supabase Auth here instead.
- *
- * Plain web APIs only (no Deno globals), so the tests run it in Node.
- */
 import { isP256PublicKey, b64urlDecode, sendWebPush, vapidProblem, type PushResult, type PushSubscriptionJSON, type VapidKeys } from '../_shared/webpush.ts'
 
 export interface Config {
   supabaseUrl: string
-  /** Service-role key: the table has no client policies. */
   serviceKey: string
-  /** Null until the VAPID secrets are set. */
   vapid: VapidKeys | null
-  /** Shared with the pg_cron ticker through Vault. */
   tickSecret: string
   now?: () => number
   fetchImpl?: typeof fetch
 }
 
-/** The longest rest an alarm can be armed for. */
 export const MAX_DELAY_MS = 15 * 60 * 1000
-/**
- * Claim alarms due within this lead, so the tick interval and push delivery
- * land the notification on time rather than a second or two late.
- */
 export const LEAD_MS = 1000
-/** A rest alert is worthless once the next set has started. */
 const PUSH_TTL_SECONDS = 60
 
 const CORS: Record<string, string> = {
@@ -53,7 +19,6 @@ const CORS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 }
 
-/** Push services a subscription may point at; anything else is refused. */
 const PUSH_HOSTS = [
   /^fcm\.googleapis\.com$/,
   /^android\.googleapis\.com$/,
@@ -122,8 +87,6 @@ function safeEqual(a: string, b: string): boolean {
 
 function serviceHeaders(cfg: Config, extra: Record<string, string> = {}): Record<string, string> {
   const headers: Record<string, string> = { apikey: cfg.serviceKey, ...extra }
-  // Legacy service_role keys are JWTs and go in Authorization too; the newer
-  // sb_secret_ keys only go in `apikey`.
   if (cfg.serviceKey.split('.').length === 3) headers.Authorization = `Bearer ${cfg.serviceKey}`
   return headers
 }
@@ -154,8 +117,6 @@ export async function handle(req: Request, cfg: Config): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (!cfg.vapid) return json({ error: 'Rest alerts are not set up on this server yet.' }, 503)
   if (req.method === 'GET') {
-    // A bad key pair or subject only shows up as push services refusing every
-    // alert (Apple: 403 BadJwtToken), so say so where it can be checked.
     const problem = await vapidProblem(cfg.vapid)
     return json({ publicKey: cfg.vapid.publicKey, ...(problem ? { problem } : {}) })
   }
@@ -175,8 +136,6 @@ export async function handle(req: Request, cfg: Config): Promise<Response> {
       if (!safeEqual(req.headers.get('x-rest-alarm-secret') ?? '', cfg.tickSecret)) {
         return json({ error: 'Forbidden' }, 403)
       }
-      // Deleting with return=representation claims the due rows atomically, so
-      // overlapping ticks never send the same alert twice.
       const cutoff = new Date(now() + LEAD_MS).toISOString()
       const res = await f(`${table}?fire_at=lte.${encodeURIComponent(cutoff)}`, {
         method: 'DELETE',
@@ -194,8 +153,6 @@ export async function handle(req: Request, cfg: Config): Promise<Response> {
           }).catch((err): PushResult => ({ status: 0, ok: false, gone: false, detail: String(err).slice(0, 200) })),
         ),
       )
-      // Why sends failed, for the logs and net._http_response (status and the
-      // push service's reason only, never the subscription).
       const errors = results.filter((r) => !r.ok && !r.gone).map((r) => ({ status: r.status, detail: r.detail ?? '' }))
       for (const e of errors) console.error('rest-alarm push failed', e.status, e.detail)
       const problem = errors.length ? await vapidProblem(vapid) : null
@@ -236,8 +193,6 @@ export async function handle(req: Request, cfg: Config): Promise<Response> {
       const subscription = parseSubscription(body.subscription)
       if (!subscription) return json({ error: 'Bad push subscription' }, 400)
 
-      // The server clock times the alarm: the app sends a delay, not a time,
-      // so a phone whose clock is off still gets the alert on time.
       const fireAt = new Date(now() + delayMs).toISOString()
       const row: AlarmRow = { user_id: userId, alarm_id: alarmId, fire_at: fireAt, subscription, payload: parsePayload(body) }
       const res = await f(`${table}?on_conflict=user_id`, {

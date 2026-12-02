@@ -32,9 +32,24 @@ device because web apps can't schedule local notifications on iOS.
   only accepts URLs of word characters, `-`, `.` and `/`.
 - **Web Push has no dependencies**: VAPID (RFC 8292) and aes128gcm (RFC 8291)
   on WebCrypto alone, so the same code runs in Deno and in the Node tests.
+  `handler.ts` uses no Deno globals either; only `index.ts` (which reads the
+  secrets) is Deno-specific. Keys are base64url, as browsers and the
+  `web-push` tools write them. WebCrypto's ECDSA signature is already the raw
+  `r||s` form JWS ES256 wants, so it needs no DER conversion.
+- **Sending.** A push lives 60 s (`TTL`) at high urgency: a rest alert is
+  worthless once the next set has started. The function reads every push
+  service response body, so the connection can be reused and a failure
+  carries its reason (Apple's `{"reason":"BadJwtToken"}`). Failures are logged
+  with status and reason only, never the subscription. Subscriptions may only
+  point at the known push services (FCM, Mozilla, Apple, Windows) over
+  `https`, so the function can't be made to post anywhere else.
 - **VAPID pitfalls.** Apple answers a mismatched key pair and a subject that
   isn't `mailto:`/`https:` alike, with 403 `BadJwtToken`, so the function
-  reports either as `problem`. Secrets are trimmed when read (a VAPID subject
+  reports either as `problem` (signing only uses the private half, so a
+  mismatched pair seems to work until a push service checks it). Node refuses
+  to import a private key that doesn't match the public one, rather than
+  signing with it, so that import error is reported as the same mismatch.
+  Secrets are trimmed when read (a VAPID subject
   with stray whitespace broke alerts in 1.0.7), except the tick secret, which
   must equal its Vault copy exactly. Legacy JWT service-role keys also go in
   `Authorization`; `sb_secret_` keys only in `apikey`. A subscription made

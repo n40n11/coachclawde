@@ -13,7 +13,6 @@ interface Call {
   body?: string
 }
 
-/** A fake Supabase (Auth + PostgREST) and push service. */
 function fakeBackend(opts: { rows?: unknown[]; pushStatus?: number } = {}) {
   const calls: Call[] = []
   const impl = (async (input: string | URL | Request, init: RequestInit = {}) => {
@@ -54,7 +53,6 @@ function config(fetchImpl: typeof fetch, overrides: Partial<Config> = {}): Confi
 }
 
 function post(body: unknown, headers: Record<string, string> = {}) {
-  // text/plain, like navigator.sendBeacon sends it.
   return new Request('https://ref.supabase.co/functions/v1/rest-alarm', {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=UTF-8', ...headers },

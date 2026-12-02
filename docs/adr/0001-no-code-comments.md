@@ -19,10 +19,11 @@ Only tool directives stay: `eslint-disable…`, `@ts-expect-error`,
   above its count, and once a file drops below it, lint asks for the baseline to
   be tightened (`npm run lint:comments-baseline`), so the numbers only go down.
   New files start at zero.
-- **Deferred:** `supabase/functions/` kept its comments in the first pass:
-  changing those files makes the next Release wait for an Edge Function deploy.
-  Their decisions are already recorded in [0004](0004-rest-alerts.md). SQL
-  migrations keep theirs (applied migrations are never edited). CSS, YAML,
+- `supabase/functions/` kept its comments in the first pass, since changing
+  those files makes the next Release wait for an Edge Function deploy; a
+  second pass cleared them, recording their decisions in
+  [0004](0004-rest-alerts.md). SQL migrations keep theirs (applied migrations
+  are never edited). CSS, YAML,
   shell and HTML comments aren't linted yet.
 - `/delete-comment` (`.claude/skills/delete-comment`) repeats the sort:
   tautology and stale comments are deleted, excuses become issues, decisions
