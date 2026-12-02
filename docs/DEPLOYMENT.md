@@ -116,18 +116,25 @@ The login screen uses Supabase's **Email** provider (enabled by default):
   operator-made only: the button then shows Supabase's "Signups not allowed"
   error.
 
-### Branded email templates
+### Email templates
 
-For magic links or sign-up confirmation emails, paste the templates in
-[`docs/email/`](email/) into Supabase → **Authentication → Email Templates**:
+Paste the templates in [`docs/email/`](email/) into Supabase →
+**Authentication → Email Templates**, leaving out the comment at the top of
+each file (it names the template and the subject line to use). They are plain
+text with one link, plus a small block-character Clawde at the end.
 
 | Supabase template | File |
 | --- | --- |
-| **Magic Link** | `docs/email/magic-link.html` |
-| **Confirm signup** | `docs/email/confirm-signup.html` |
+| **Confirm sign up** | `docs/email/confirm-signup.html` |
+| **Invite user** | `docs/email/invite.html` |
+| **Magic link or OTP** | `docs/email/magic-link.html` |
+| **Change email address** | `docs/email/change-email.html` |
+| **Reset password** | `docs/email/reset-password.html` |
+| **Reauthentication** | `docs/email/reauthentication.html` |
 
-Keep the `{{ .ConfirmationURL }}` placeholder intact. The `.txt` versions are
-for providers that take a plain-text part as well.
+Keep the `{{ ... }}` placeholders intact. The app never sends Change email
+address or Reauthentication today; they are ready for when it does. The
+`.txt` versions are for providers that take a plain-text part as well.
 
 ### Social logins (optional)
 
