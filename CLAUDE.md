@@ -219,7 +219,9 @@ focus rule and coaching style line. For reference, they are:
 `program.lengthWeeks` (how many weeks the program runs) and `program.startDate`
 are **app-managed** — the athlete picks the length during onboarding / in Program
 setup, and the app tracks progress and prompts a re-onboard when the block ends.
-Never set them in a plan; leave them to the app.
+Never set them in a plan; leave them to the app. The same goes for
+`program.muscleProfile` (the Recovery tab's body model, recovery speed and
+baseline reset).
 
 The Critical Programming Rules below always override these preferences, and an
 uncleared medical flag's limits override the coaching style.
