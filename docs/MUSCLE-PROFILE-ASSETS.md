@@ -3,7 +3,8 @@
 ## What ships now
 
 `src/lib/anatomyModel.ts` builds a **procedural development model** in code:
-ellipsoid muscles on a neutral mannequin, in male and female proportions.
+multi-head muscles laid on the surface of a lofted neutral mannequin, in
+male and female proportions.
 It contains no third-party geometry, so it carries no licence beyond this
 repository's own. It is clearly labelled in the app as a simplified
 stand-in, not an anatomical illustration and not a replica of the user.

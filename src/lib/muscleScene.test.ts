@@ -48,18 +48,33 @@ describe('muscle scene', () => {
   it('thickens the muscle belly while leaving its attachment ends in place', () => {
     const scene = buildMuscleScene('male')
     const mesh = scene.meshes.get('biceps')![0]
-    const pos = mesh.geometry.attributes.position
+    const along = mesh.geometry.userData.along as Float32Array
     const delta = mesh.geometry.morphAttributes.position![0]
     let endMove = 0
     let bellyMove = 0
-    for (let i = 0; i < pos.count; i++) {
+    for (let i = 0; i < along.length; i++) {
       const move = Math.hypot(delta.getX(i), delta.getY(i), delta.getZ(i))
-      const along = Math.abs(pos.getY(i)) / 0.1
-      if (along > 0.98) endMove = Math.max(endMove, move)
-      if (along < 0.05) bellyMove = Math.max(bellyMove, move)
+      if (along[i] < 0.02 || along[i] > 0.98) endMove = Math.max(endMove, move)
+      if (Math.abs(along[i] - 0.55) < 0.05) bellyMove = Math.max(bellyMove, move)
     }
     expect(endMove).toBeLessThan(0.002)
     expect(bellyMove).toBeGreaterThan(0.01)
+  })
+
+  it('builds each muscle from its anatomical heads, so the abs show eight blocks and the quads three heads', () => {
+    const heads = (id: string) => anatomyFigure('male').muscles.find((m) => m.id === id)!.heads.length
+    expect(heads('rectus_abdominis_left') + heads('rectus_abdominis_right')).toBe(8)
+    expect(heads('quadriceps_left')).toBe(3)
+    expect(heads('gastrocnemius_right')).toBe(2)
+  })
+
+  it('widens the selected muscle\'s outline and lets it shrink back when deselected', () => {
+    const scene = buildMuscleScene('male')
+    const outline = scene.outlines.get(scene.meshes.get('quadriceps')![0])!
+    setSelectedMuscle(scene, 'quadriceps')
+    expect(outline.morphTargetInfluences![1]).toBe(1)
+    setSelectedMuscle(scene, 'biceps')
+    expect(outline.morphTargetInfluences![1]).toBe(0)
   })
 
   it('outlines only the selected muscle in the highlight colour and keeps its own colour underneath', () => {

@@ -72,10 +72,20 @@ zooms it.
 No anatomical model that meets the spec is in the repository: a licence
 cleared for redistribution in a web app, male and female variants,
 separable muscles named by canonical id and authored development morph
-targets. `lib/anatomyModel` therefore builds a procedural figure: one
-ellipsoid per muscle and side, named `<muscleId>_<left|right>`, each with
-its own material and a morph target that thickens the belly while the ends
-stay fixed (no uniform scaling). The UI labels it a simplified development
+targets. `lib/anatomyModel` therefore builds a procedural figure. The body
+is a lofted torso (superellipse cross-sections interpolated by height) plus
+tapered limb tubes with domed ends, hands, feet and a shaped head. Each
+muscle is one or more heads (eight ab blocks, three quad heads, two calf
+heads and so on), each a lens-shaped patch laid on the body surface between
+its origin and insertion edges, with a fibre bump texture. All heads of a
+muscle side are merged into one mesh named `<muscleId>_<left|right>`, with
+its own material and one morph target that thickens the belly along the
+surface normal while the attachment ends stay fixed (no uniform scaling).
+Its outline is a slightly larger patch just under it, so it shows as a
+groove line on the body; a second morph target widens it for the selected
+muscle. Untracked muscles and tendons (neck, rotator cuff, peroneals, IT
+band, Achilles, triceps tendon) are drawn in body tones and can't be picked.
+The UI labels it a simplified development
 model. Replacing it with a GLB needs only a loader that produces the same
 mesh names (checked by `validateMuscleMeshes`) and a morph target per mesh.
 Sources and licence questions are in `docs/MUSCLE-PROFILE-ASSETS.md`.

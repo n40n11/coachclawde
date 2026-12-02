@@ -34,7 +34,7 @@ type View = 'front' | 'back' | 'reset'
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const MIN_POLAR = Math.PI * 0.28
 const MAX_POLAR = Math.PI * 0.68
-const START_DISTANCE = 3.7
+const START_DISTANCE = 3.3
 const TAP_SLOP_PX = 6
 const COLOUR_MS = 400
 const VIEW_MS = 350

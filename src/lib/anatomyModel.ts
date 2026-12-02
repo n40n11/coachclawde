@@ -1,24 +1,29 @@
 import type { AnatomyModel } from '../types'
 import type { MuscleId } from './muscleRegistry'
+import { MUSCLE_MORPH } from './coachingConfig'
 
 export type Vec3 = [number, number, number]
 export type Side = 'left' | 'right'
 
-export interface Ellipsoid {
-  center: Vec3
-  radii: Vec3
-  axis: Vec3
+export interface Grid {
+  cols: number
+  rows: number
+  pos: Vec3[]
+  normal: Vec3[]
+  uv?: [number, number][]
+  along?: number[]
+  morphs?: Vec3[][]
 }
 
-export interface MusclePart extends Ellipsoid {
+export interface MusclePart {
   id: string
   muscle: MuscleId
   side: Side
+  heads: Grid[]
+  outline: Grid[]
 }
 
-export type BodyPart =
-  | { shape: 'ellipsoid'; part: Ellipsoid }
-  | { shape: 'capsule'; from: Vec3; to: Vec3; radius: number }
+export type DetailKind = 'muscle' | 'tendon'
 
 export interface AnatomyFigure {
   variant: AnatomyModel
@@ -26,106 +31,448 @@ export interface AnatomyFigure {
   height: number
   focusY: number
   muscles: MusclePart[]
-  body: BodyPart[]
+  body: Grid[]
+  details: { kind: DetailKind; grids: Grid[] }[]
+}
+
+export const MUSCLE_MORPH_GAIN = 0.6
+const MUSCLE_LIFT = 0.0025
+const OUTLINE_LIFT = 0.0012
+const DETAIL_LIFT = 0.0018
+const OUTLINE_GROW = { w: 0.1, s: 0.035 }
+const SELECTED_GROW = { w: 0.32, s: 0.1 }
+const FIBRE_REPEAT_M = 0.02
+const SUPERELLIPSE = 2.5
+
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const mul = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const length = (a: Vec3) => Math.hypot(a[0], a[1], a[2])
+const unit = (a: Vec3): Vec3 => mul(a, 1 / (length(a) || 1))
+const orth = (v: Vec3, d: Vec3): Vec3 => unit(sub(v, mul(d, dot(v, d))))
+const mirror = (a: Vec3): Vec3 => [-a[0], a[1], a[2]]
+const lerp2 = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const rad = (deg: number) => (deg * Math.PI) / 180
+const se = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / SUPERELLIPSE)
+
+function curve(xs: number[], ys: number[]) {
+  const n = xs.length
+  const slope = ys.map((_, i) => {
+    const a = Math.max(0, i - 1)
+    const b = Math.min(n - 1, i + 1)
+    return (ys[b] - ys[a]) / (xs[b] - xs[a])
+  })
+  return (x: number) => {
+    if (x <= xs[0]) return ys[0]
+    if (x >= xs[n - 1]) return ys[n - 1]
+    let i = 0
+    while (x > xs[i + 1]) i++
+    const h = xs[i + 1] - xs[i]
+    const t = (x - xs[i]) / h
+    const t2 = t * t
+    const t3 = t2 * t
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * slope[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * slope[i + 1]
+  }
+}
+
+interface Surface {
+  point(t: number, deg: number): Vec3
+  centre(t: number): Vec3
+  metres: number
+}
+
+function normalAt(s: Surface, t: number, deg: number): Vec3 {
+  const e = 0.002 / s.metres
+  const radial = sub(s.point(t, deg), s.centre(t))
+  const n = cross(sub(s.point(t, deg + 1), s.point(t, deg - 1)), sub(s.point(t + e, deg), s.point(t - e, deg)))
+  const out = length(n) < 1e-10 ? unit(radial) : unit(n)
+  return dot(out, radial) < 0 ? mul(out, -1) : out
 }
 
 interface Proportions {
   shoulderX: number
   hipX: number
-  ribX: number
-  waistX: number
+  torsoWidth: number[]
   upper: number
   lower: number
   scale: number
 }
 
+const TORSO_WIDTH_Y = [0.8, 0.95, 1.05, 1.2, 1.4, 1.6]
+
 const PROPORTIONS: Record<AnatomyModel, Proportions> = {
-  male: { shoulderX: 0.19, hipX: 0.09, ribX: 0.15, waistX: 0.12, upper: 1, lower: 1, scale: 1 },
-  female: { shoulderX: 0.168, hipX: 0.102, ribX: 0.13, waistX: 0.105, upper: 0.86, lower: 0.97, scale: 0.94 },
+  male: { shoulderX: 0.19, hipX: 0.092, torsoWidth: [1, 1, 1, 1, 1, 1], upper: 1, lower: 1, scale: 1 },
+  female: { shoulderX: 0.168, hipX: 0.1, torsoWidth: [1.08, 1.07, 0.86, 0.88, 0.89, 0.9], upper: 0.84, lower: 0.97, scale: 0.94 },
 }
 
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
-const mirror = (a: Vec3): Vec3 => [-a[0], a[1], a[2]]
+const TORSO_SECTIONS: [number, number, number, number][] = [
+  [0.765, 0.02, 0.012, 0.02],
+  [0.8, 0.085, 0.05, 0.075],
+  [0.84, 0.128, 0.068, 0.1],
+  [0.9, 0.162, 0.086, 0.115],
+  [0.96, 0.152, 0.09, 0.1],
+  [1.02, 0.132, 0.092, 0.085],
+  [1.08, 0.13, 0.095, 0.084],
+  [1.14, 0.138, 0.1, 0.088],
+  [1.2, 0.152, 0.105, 0.095],
+  [1.28, 0.165, 0.108, 0.1],
+  [1.35, 0.172, 0.105, 0.1],
+  [1.41, 0.168, 0.086, 0.092],
+  [1.45, 0.13, 0.066, 0.076],
+  [1.49, 0.082, 0.058, 0.064],
+  [1.53, 0.066, 0.056, 0.058],
+  [1.57, 0.06, 0.054, 0.054],
+  [1.6, 0.04, 0.035, 0.035],
+]
+
+function torsoSurface(p: Proportions): Surface {
+  const ys = TORSO_SECTIONS.map((s) => s[0])
+  const width = curve(TORSO_WIDTH_Y, p.torsoWidth)
+  const a = curve(ys, TORSO_SECTIONS.map((s) => s[1]))
+  const zf = curve(ys, TORSO_SECTIONS.map((s) => s[2]))
+  const zb = curve(ys, TORSO_SECTIONS.map((s) => s[3]))
+  return {
+    metres: 1,
+    centre: (y) => [0, y, 0],
+    point(y, deg) {
+      const c = Math.cos(rad(deg))
+      const s = Math.sin(rad(deg))
+      const hips = clamp((1.02 - y) / 0.2, 0, 1)
+      return [a(y) * width(y) * se(c), y, (s >= 0 ? zf(y) : zb(y) * (1 + 0.6 * (width(y) - 1) * hips)) * se(s)]
+    },
+  }
+}
+
+interface Tube extends Surface {
+  cap0: number
+  cap1: number
+  from: Vec3
+  dir: Vec3
+  lateral: Vec3
+  front: Vec3
+  len: number
+}
+
+function tubeSurface(from: Vec3, to: Vec3, rx: number[], rz: number[], frontRef: Vec3 = [0, 0, 1], latRef: Vec3 = [1, 0, 0]): Tube {
+  const dir = unit(sub(to, from))
+  const len = length(sub(to, from))
+  const lateral = orth(latRef, dir)
+  const front = orth(orth(frontRef, dir), lateral)
+  const knots = rx.map((_, i) => i / (rx.length - 1))
+  const fx = curve(knots, rx)
+  const fz = curve(knots, rz)
+  const cap0 = Math.max(rx[0], rz[0]) / len
+  const cap1 = Math.max(rx[rx.length - 1], rz[rz.length - 1]) / len
+  const dome = (t: number) => t < 0 ? Math.sqrt(Math.max(0, 1 - (t / cap0) ** 2)) : t > 1 ? Math.sqrt(Math.max(0, 1 - ((t - 1) / cap1) ** 2)) : 1
+  const centre = (t: number) => add(from, mul(dir, t * len))
+  return {
+    metres: len, cap0, cap1, from, dir, lateral, front, len, centre,
+    point(t, deg) {
+      const k = dome(t)
+      const tc = clamp(t, 0, 1)
+      return add(centre(t), add(mul(lateral, fx(tc) * k * Math.cos(rad(deg))), mul(front, fz(tc) * k * Math.sin(rad(deg)))))
+    },
+  }
+}
+
+function surfaceGrid(s: Surface, t0: number, t1: number, rows: number, cols: number): Grid {
+  const pos: Vec3[] = []
+  const normal: Vec3[] = []
+  for (let i = 0; i <= rows; i++) {
+    const t = t0 + ((t1 - t0) * i) / rows
+    for (let j = 0; j <= cols; j++) {
+      const deg = (360 * j) / cols
+      pos.push(s.point(t, deg))
+      normal.push(normalAt(s, t, deg))
+    }
+  }
+  return { rows: rows + 1, cols: cols + 1, pos, normal }
+}
+
+function tubeGrid(s: Tube, rows = 36, cols = 32): Grid {
+  return surfaceGrid(s, -s.cap0 * 0.995, 1 + s.cap1 * 0.995, rows, cols)
+}
+
+function ellipsoidGrid(centre: Vec3, radii: Vec3, shape: (u: Vec3) => Vec3 = (u) => u, rows = 20, cols = 28): Grid {
+  const pos: Vec3[] = []
+  const normal: Vec3[] = []
+  for (let i = 0; i <= rows; i++) {
+    const phi = Math.PI * (0.002 + (0.996 * i) / rows)
+    for (let j = 0; j <= cols; j++) {
+      const th = (2 * Math.PI * j) / cols
+      const u: Vec3 = [Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th)]
+      const v = shape(u)
+      pos.push(add(centre, [v[0] * radii[0], v[1] * radii[1], v[2] * radii[2]]))
+      normal.push(unit([v[0] / radii[0], v[1] / radii[1], v[2] / radii[2]]))
+    }
+  }
+  return { rows: rows + 1, cols: cols + 1, pos, normal }
+}
+
+type UV = [number, number]
+
+interface HeadOptions {
+  belly?: number
+  bulge?: number
+  pw?: number
+  ps?: number
+}
+
+type HeadSpec = [SurfaceKey, UV, UV, UV, UV, number, HeadOptions?]
+
+function patch(surf: Surface, spec: HeadSpec, thicknessScale: number, mode: 'muscle' | 'outline' | 'detail', spread = 1): Grid {
+  const [, a0, a1, b0, b1, thick, o = {}] = spec
+  const T = thick * thicknessScale
+  const belly = o.belly ?? 0.45
+  const bulge = o.bulge ?? 0.12
+  const pw = o.pw ?? 0.6
+  const ps = o.ps ?? 0.7
+  const k = Math.log(0.5) / Math.log(belly)
+  const alongShape = (s: number) => s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s ** k) ** ps
+  const shape = (s: number, w: number) => alongShape(s) * Math.max(0, 1 - w * w) ** pw
+  const baseShrink = 1 - MUSCLE_MORPH.baseline * MUSCLE_MORPH_GAIN
+  const NS = 22
+  const NW = 12
+  const at = (s: number, w: number) => {
+    const L = lerp2(a0, b0, s)
+    const R = lerp2(a1, b1, s)
+    const c = lerp2(L, R, 0.5)
+    const widen = 1 + bulge * Math.sin(Math.PI * clamp(s, 0, 1))
+    const tw = lerp2(c, R, w * widen * spread)
+    return { p: surf.point(tw[0], tw[1]), n: normalAt(surf, tw[0], tw[1]) }
+  }
+  const pos: Vec3[] = []
+  const normal: Vec3[] = []
+  const uv: [number, number][] = []
+  const along: number[] = []
+  const dev: Vec3[] = []
+  const sel: Vec3[] = []
+  const place = (sv: number, wv: number, heightFactor: number, lift: number) => {
+    const { p, n } = at(sv, wv)
+    const h = shape(sv, wv) * T
+    return { p: add(p, mul(n, lift + h * heightFactor)), n, h }
+  }
+  for (let i = 0; i <= NS; i++) {
+    const s0 = i / NS
+    const halfWidth = length(sub(at(s0, 1).p, at(s0, -1).p)) / 2
+    for (let j = 0; j <= NW; j++) {
+      const w0 = -1 + (2 * j) / NW
+      if (mode === 'outline') {
+        const grow = (g: { w: number; s: number }) => [-g.s + s0 * (1 + 2 * g.s), w0 * (1 + g.w)] as const
+        const [sn, wn] = grow(OUTLINE_GROW)
+        const [ss, ws] = grow(SELECTED_GROW)
+        const normalPlace = place(sn, wn, 0.7 * baseShrink, OUTLINE_LIFT)
+        const selectedPlace = place(ss, ws, 0.7 * baseShrink, OUTLINE_LIFT)
+        pos.push(normalPlace.p)
+        normal.push(normalPlace.n)
+        dev.push(mul(normalPlace.n, 0.7 * normalPlace.h * MUSCLE_MORPH_GAIN))
+        sel.push(sub(selectedPlace.p, normalPlace.p))
+      } else {
+        const lift = mode === 'detail' ? DETAIL_LIFT : MUSCLE_LIFT
+        const placed = place(s0, w0, mode === 'detail' ? 1 : baseShrink, lift)
+        pos.push(placed.p)
+        normal.push(placed.n)
+        uv.push([(w0 * halfWidth) / FIBRE_REPEAT_M, s0])
+        along.push(s0)
+        dev.push(mul(placed.n, placed.h * MUSCLE_MORPH_GAIN))
+      }
+    }
+  }
+  const grid: Grid = { rows: NS + 1, cols: NW + 1, pos, normal }
+  if (mode === 'outline') grid.morphs = [dev, sel]
+  if (mode === 'muscle') Object.assign(grid, { uv, along, morphs: [dev] })
+  if (mode === 'detail') grid.uv = uv
+  return grid
+}
+
+type SurfaceKey = 'torso' | 'arm' | 'fore' | 'thigh' | 'shin'
+
+const MUSCLE_SPECS: Partial<Record<MuscleId, HeadSpec[]>> = {
+  pectoralis_upper: [['torso', [1.402, 87], [1.436, 46], [1.372, 19], [1.393, 21], 0.018, { belly: 0.45, bulge: 0.05 }]],
+  pectoralis_lower: [['torso', [1.396, 87], [1.238, 80], [1.386, 18], [1.352, 15], 0.025, { belly: 0.4, bulge: 0.06, pw: 0.5 }]],
+  serratus_anterior: [0, 1, 2, 3].map((k): HeadSpec => {
+    const y = 1.29 - 0.03 * k
+    return ['torso', [y + 0.012, 40 - 3 * k], [y - 0.014, 42 - 3 * k], [y + 0.024, 0], [y, 0], 0.007, { belly: 0.4, bulge: 0.1, pw: 0.5, ps: 0.5 }]
+  }),
+  rectus_abdominis: ([[1.236, 1.168, 70], [1.16, 1.092, 70], [1.084, 1.012, 71], [1.004, 0.872, 76]] as const).map(([top, bottom, lateral]): HeadSpec =>
+    ['torso', [top, 88.6], [top, 69.5], [bottom, 88.6], [bottom, lateral], 0.013, { belly: 0.5, bulge: 0.04, pw: 0.45, ps: 0.4 }]),
+  obliques: [['torso', [1.235, 2], [0.98, -22], [1.21, 66], [0.935, 70], 0.011, { belly: 0.45, bulge: 0.04, pw: 0.5, ps: 0.5 }]],
+  latissimus_dorsi: [['torso', [1.222, -75], [0.99, -50], [1.375, -6], [1.335, 2], 0.016, { belly: 0.35, bulge: 0.1, pw: 0.55, ps: 0.6 }]],
+  trapezius_upper: [['torso', [1.555, -88.5], [1.47, -88.5], [1.437, -2], [1.428, -35], 0.013, { belly: 0.4, bulge: 0.08, pw: 0.55, ps: 0.6 }]],
+  trapezius_middle: [['torso', [1.47, -88.5], [1.355, -88.5], [1.428, -35], [1.396, -46], 0.01, { belly: 0.4, bulge: 0.04 }]],
+  trapezius_lower: [['torso', [1.355, -88.5], [1.2, -88.5], [1.396, -46], [1.386, -58], 0.009, { belly: 0.45, bulge: 0.04 }]],
+  erector_spinae: [['torso', [0.9, -87.5], [0.92, -68], [1.19, -87.5], [1.19, -79], 0.016, { belly: 0.4, bulge: 0.1, pw: 0.6, ps: 0.5 }]],
+  gluteus_maximus: [['torso', [0.99, -62], [0.835, -88.5], [0.89, -8], [0.8, -30], 0.03, { belly: 0.45, bulge: 0.1, pw: 0.55, ps: 0.6 }]],
+  gluteus_medius: [['torso', [1.0, -48], [0.99, -5], [0.915, -14], [0.905, -2], 0.016, { belly: 0.4, bulge: 0.05 }]],
+  hip_flexors: [
+    ['torso', [0.965, 44], [0.95, 64], [0.8, 50], [0.81, 72], 0.012, { belly: 0.45, bulge: 0.1 }],
+    ['thigh', [0.02, 100], [0.02, 132], [0.26, 135], [0.27, 148], 0.012, { belly: 0.4, bulge: 0.05 }],
+  ],
+  quadriceps: [
+    ['thigh', [0.07, -30], [0.06, 55], [0.9, 55], [0.93, 80], 0.028, { belly: 0.45, bulge: 0.1 }],
+    ['thigh', [0.03, 80], [0.03, 100], [0.93, 84], [0.93, 98], 0.026, { belly: 0.4, bulge: 0.35 }],
+    ['thigh', [0.42, 110], [0.45, 150], [0.95, 98], [0.88, 165], 0.027, { belly: 0.72, bulge: 0.25 }],
+  ],
+  adductors: [
+    ['thigh', [0.05, 150], [0.03, 205], [0.62, 160], [0.66, 185], 0.022, { belly: 0.35, bulge: 0.1 }],
+    ['thigh', [0.05, 205], [0.05, 225], [0.93, 185], [0.95, 198], 0.012, { belly: 0.35, bulge: 0.2 }],
+  ],
+  hamstrings: [
+    ['thigh', [0.1, -60], [0.1, -95], [0.93, -25], [0.93, -45], 0.026, { belly: 0.5, bulge: 0.15 }],
+    ['thigh', [0.1, -97], [0.1, -135], [0.92, -150], [0.94, -170], 0.026, { belly: 0.5, bulge: 0.15 }],
+  ],
+  gastrocnemius: [
+    ['shin', [-0.04, -45], [-0.04, -92], [0.55, -75], [0.58, -93], 0.032, { belly: 0.3, bulge: 0.3 }],
+    ['shin', [-0.04, -94], [-0.04, -150], [0.6, -95], [0.62, -122], 0.034, { belly: 0.3, bulge: 0.3 }],
+  ],
+  soleus: [['shin', [0.18, -5], [0.18, -178], [0.88, -70], [0.88, -115], 0.02, { belly: 0.5, bulge: 0.05, pw: 0.4 }]],
+  tibialis_anterior: [['shin', [0.04, 45], [0.04, 92], [0.86, 92], [0.83, 108], 0.018, { belly: 0.3, bulge: 0.2 }]],
+  deltoid_anterior: [['arm', [-0.12, 60], [-0.11, 128], [0.43, 15], [0.46, 38], 0.02, { belly: 0.4, bulge: 0.1 }]],
+  deltoid_lateral: [['arm', [-0.15, -28], [-0.15, 58], [0.47, -8], [0.47, 14], 0.022, { belly: 0.4, bulge: 0.15 }]],
+  deltoid_posterior: [['arm', [-0.11, -120], [-0.13, -30], [0.43, -30], [0.46, -10], 0.019, { belly: 0.4, bulge: 0.1 }]],
+  biceps: [
+    ['arm', [0.12, 66], [0.12, 96], [0.9, 90], [0.9, 100], 0.028, { belly: 0.55, bulge: 0.3 }],
+    ['arm', [0.14, 98], [0.14, 130], [0.9, 100], [0.9, 112], 0.027, { belly: 0.55, bulge: 0.3 }],
+  ],
+  brachialis: [
+    ['arm', [0.5, 25], [0.5, 62], [0.98, 70], [0.98, 92], 0.014, { belly: 0.55 }],
+    ['arm', [0.5, 135], [0.5, 165], [0.98, 118], [0.98, 135], 0.012, { belly: 0.55 }],
+  ],
+  triceps: [
+    ['arm', [0.06, -160], [0.06, -118], [0.88, -108], [0.88, -88], 0.026, { belly: 0.42, bulge: 0.15 }],
+    ['arm', [0.08, -100], [0.1, -25], [0.62, -88], [0.6, -50], 0.026, { belly: 0.4, bulge: 0.1 }],
+    ['arm', [0.55, -158], [0.55, -118], [0.95, -112], [0.95, -98], 0.016],
+  ],
+  forearm_extensors: [
+    ['fore', [-0.12, 18], [-0.12, 58], [0.85, 62], [0.85, 78], 0.02, { belly: 0.25, bulge: 0.15 }],
+    ['fore', [-0.02, -12], [-0.02, 18], [0.8, 28], [0.8, 44], 0.016, { belly: 0.3 }],
+    ['fore', [0.02, -85], [0.02, -14], [0.85, -35], [0.85, -5], 0.015, { belly: 0.3 }],
+  ],
+  forearm_flexors: [
+    ['fore', [-0.02, 148], [-0.02, 170], [0.48, 98], [0.5, 112], 0.016, { belly: 0.35 }],
+    ['fore', [0.02, 128], [0.02, 148], [0.82, 95], [0.82, 108], 0.016, { belly: 0.3, bulge: 0.15 }],
+    ['fore', [0.02, 150], [0.02, 215], [0.85, 125], [0.85, 170], 0.018, { belly: 0.3 }],
+  ],
+}
+
+const DETAIL_SPECS: { kind: DetailKind; spec: HeadSpec }[] = [
+  { kind: 'muscle', spec: ['torso', [1.565, -25], [1.56, 5], [1.455, 86], [1.45, 72], 0.009, { belly: 0.45, bulge: 0.1 }] },
+  { kind: 'muscle', spec: ['torso', [1.4, -62], [1.3, -60], [1.39, -20], [1.345, -14], 0.007, { belly: 0.4 }] },
+  { kind: 'muscle', spec: ['torso', [0.985, 12], [0.975, 40], [0.8, 8], [0.8, 34], 0.012, { belly: 0.45, bulge: 0.1 }] },
+  { kind: 'muscle', spec: ['shin', [0.05, 10], [0.05, 42], [0.8, 10], [0.8, 25], 0.012, { belly: 0.35 }] },
+  { kind: 'tendon', spec: ['shin', [0.55, -100], [0.55, -80], [1.05, -96], [1.05, -84], 0.006, { belly: 0.6, pw: 0.4, ps: 0.3 }] },
+  { kind: 'tendon', spec: ['thigh', [0.05, -35], [0.05, -5], [0.98, -10], [0.98, 10], 0.005, { belly: 0.5, pw: 0.4, ps: 0.3 }] },
+  { kind: 'tendon', spec: ['arm', [0.6, -105], [0.6, -70], [1.02, -100], [1.02, -80], 0.006, { belly: 0.6, pw: 0.4, ps: 0.3 }] },
+]
+
+function head(): Grid {
+  const shape = ([x, y, z]: Vec3): Vec3 => {
+    const jaw = y < 0 ? 1 - 0.3 * (-y) ** 1.4 : 1
+    const face = z > 0 && y < 0.3 ? 1 + 0.05 * (1 - Math.abs(y)) : 1
+    const skull = z < 0 && y > -0.3 ? 1.06 : 1
+    return [x * jaw, y, z * face * skull - (y < -0.6 && z < 0 ? 0.15 * (-y - 0.6) : 0)]
+  }
+  return ellipsoidGrid([0, 1.64, 0.012], [0.078, 0.1, 0.095], shape)
+}
+
+function handGrids(wrist: Vec3, along: Vec3, u: number): Grid[] {
+  const palmEnd = add(wrist, mul(along, 0.095))
+  const palm = tubeSurface(wrist, palmEnd, [0.026, 0.04, 0.043, 0.041].map((r) => r * u), [0.017, 0.017, 0.015, 0.013].map((r) => r * u), [0, 0, 1])
+  const fingers: [number, number, number][] = [[0.03, 0.084, 0.0095], [0.01, 0.094, 0.0098], [-0.01, 0.088, 0.0093], [-0.03, 0.07, 0.0082]]
+  const grids = [tubeGrid(palm, 16, 24)]
+  for (const [offset, len, r] of fingers) {
+    const base = add(add(palmEnd, mul(palm.lateral, offset * u)), mul(along, -0.008))
+    const tip = add(add(base, mul(along, len)), mul(palm.front, 0.012))
+    grids.push(tubeGrid(tubeSurface(base, tip, [r, r * 0.95, r * 0.8], [r * 0.9, r * 0.85, r * 0.75], [0, 0, 1]), 12, 12))
+  }
+  const thumbBase = add(add(add(wrist, mul(along, 0.03)), mul(palm.lateral, 0.03 * u)), mul(palm.front, 0.01))
+  const thumbDir = unit(add(add(mul(along, 0.6), mul(palm.lateral, 0.6)), mul(palm.front, 0.45)))
+  grids.push(tubeGrid(tubeSurface(thumbBase, add(thumbBase, mul(thumbDir, 0.068)), [0.013, 0.011, 0.009], [0.012, 0.01, 0.0085], [0, 0, 1]), 12, 12))
+  return grids
+}
+
+function mirrorGrid(g: Grid): Grid {
+  return {
+    ...g,
+    pos: g.pos.map(mirror),
+    normal: g.normal.map(mirror),
+    morphs: g.morphs?.map((m) => m.map(mirror)),
+  }
+}
+
+function scaleGrid(g: Grid, s: number): Grid {
+  return { ...g, pos: g.pos.map((p) => mul(p, s)), morphs: g.morphs?.map((m) => m.map((d) => mul(d, s))) }
+}
 
 export function anatomyFigure(variant: AnatomyModel): AnatomyFigure {
   const p = PROPORTIONS[variant]
-  const S: Vec3 = [p.shoulderX, 1.42, -0.01]
-  const E: Vec3 = [p.shoulderX + 0.06, 1.14, -0.02]
-  const W: Vec3 = [p.shoulderX + 0.1, 0.89, 0.02]
-  const H: Vec3 = [p.shoulderX + 0.115, 0.78, 0.03]
-  const P: Vec3 = [p.hipX, 0.92, 0]
-  const K: Vec3 = [p.hipX + 0.005, 0.5, 0.01]
-  const A: Vec3 = [p.hipX + 0.01, 0.08, -0.01]
-  const T: Vec3 = [p.hipX + 0.02, 0.025, 0.12]
   const u = p.upper
   const l = p.lower
+  const S: Vec3 = [p.shoulderX, 1.405, -0.005]
+  const E = add(S, mul(unit([Math.sin(rad(9)), -Math.cos(rad(9)), -0.06]), 0.285))
+  const forearmDir = unit([Math.sin(rad(16)), -Math.cos(rad(16)), 0.08])
+  const W = add(E, mul(forearmDir, 0.25))
+  const P: Vec3 = [p.hipX, 0.905, 0]
+  const K: Vec3 = [p.hipX + 0.008, 0.49, 0.008]
+  const A: Vec3 = [p.hipX + 0.012, 0.085, -0.02]
 
-  const left: Omit<MusclePart, 'id' | 'side'>[] = [
-    { muscle: 'pectoralis_upper', center: [0.075, 1.37, 0.088], radii: [0.03 * u, 0.072 * u, 0.03 * u], axis: [1, 0.25, 0.1] },
-    { muscle: 'pectoralis_lower', center: [0.075, 1.3, 0.093], radii: [0.048 * u, 0.078 * u, 0.04 * u], axis: [1, 0.08, 0.15] },
-    { muscle: 'serratus_anterior', center: [p.ribX - 0.02, 1.21, 0.055], radii: [0.024, 0.06, 0.028], axis: [0.15, 1, 0.3] },
-    { muscle: 'rectus_abdominis', center: [0.031, 1.08, 0.084], radii: [0.026, 0.105, 0.02], axis: [0, 1, 0.08] },
-    { muscle: 'obliques', center: [p.waistX - 0.015, 1.05, 0.055], radii: [0.036, 0.085, 0.04], axis: [-0.25, 1, 0.1] },
-    { muscle: 'deltoid_anterior', center: add(S, [-0.008, -0.03, 0.04]), radii: [0.032 * u, 0.058 * u, 0.03 * u], axis: [0.2, 1, 0.25] },
-    { muscle: 'deltoid_lateral', center: add(S, [0.034, -0.032, 0]), radii: [0.034 * u, 0.062 * u, 0.04 * u], axis: [0.35, 1, 0] },
-    { muscle: 'deltoid_posterior', center: add(S, [-0.008, -0.03, -0.042]), radii: [0.032 * u, 0.056 * u, 0.03 * u], axis: [0.2, 1, -0.25] },
-    { muscle: 'trapezius_upper', center: lerp([0.025, 1.51, -0.03], add(S, [-0.03, 0.02, -0.01]), 0.5), radii: [0.03 * u, 0.085 * u, 0.03 * u], axis: sub(add(S, [-0.03, 0.02, -0.01]), [0.025, 1.51, -0.03]) },
-    { muscle: 'trapezius_middle', center: [0.075, 1.375, -0.087], radii: [0.034, 0.072, 0.024], axis: [1, 0, -0.15] },
-    { muscle: 'trapezius_lower', center: [0.045, 1.245, -0.09], radii: [0.03, 0.085, 0.02], axis: [-0.35, 1, 0] },
-    { muscle: 'latissimus_dorsi', center: [p.ribX - 0.04, 1.19, -0.07], radii: [0.055 * u, 0.13, 0.035 * u], axis: [-0.4, 1, 0.1] },
-    { muscle: 'erector_spinae', center: [0.028, 1.07, -0.088], radii: [0.022, 0.15, 0.025], axis: [0, 1, 0.05] },
-    { muscle: 'biceps', center: add(lerp(S, E, 0.55), [0, 0, 0.03]), radii: [0.032 * u, 0.1, 0.033 * u], axis: sub(E, S) },
-    { muscle: 'triceps', center: add(lerp(S, E, 0.45), [0, 0, -0.032]), radii: [0.032 * u, 0.12, 0.032 * u], axis: sub(E, S) },
-    { muscle: 'brachialis', center: add(lerp(S, E, 0.8), [0.024, 0, 0.012]), radii: [0.018 * u, 0.045, 0.02 * u], axis: sub(E, S) },
-    { muscle: 'forearm_flexors', center: add(lerp(E, W, 0.32), [-0.01, 0, 0.02]), radii: [0.026 * u, 0.095, 0.024 * u], axis: sub(W, E) },
-    { muscle: 'forearm_extensors', center: add(lerp(E, W, 0.32), [0.012, 0, -0.018]), radii: [0.025 * u, 0.095, 0.024 * u], axis: sub(W, E) },
-    { muscle: 'gluteus_maximus', center: [p.hipX - 0.005, 0.9, -0.075], radii: [0.08 * l, 0.09, 0.055 * l], axis: [0.2, 1, 0] },
-    { muscle: 'gluteus_medius', center: [p.hipX + 0.045, 0.99, -0.02], radii: [0.045 * l, 0.055, 0.045 * l], axis: [0, 1, 0] },
-    { muscle: 'hip_flexors', center: [p.hipX - 0.025, 0.89, 0.068], radii: [0.02 * l, 0.045, 0.016 * l], axis: [-0.3, 1, 0.2] },
-    { muscle: 'quadriceps', center: add(lerp(P, K, 0.45), [0.004, 0, 0.03]), radii: [0.07 * l, 0.2, 0.06 * l], axis: sub(K, P) },
-    { muscle: 'hamstrings', center: add(lerp(P, K, 0.5), [0, 0, -0.035]), radii: [0.058 * l, 0.18, 0.05 * l], axis: sub(K, P) },
-    { muscle: 'adductors', center: add(lerp(P, K, 0.3), [-0.042, 0, 0]), radii: [0.035 * l, 0.14, 0.045 * l], axis: sub(K, P) },
-    { muscle: 'gastrocnemius', center: add(lerp(K, A, 0.28), [0, 0, -0.032]), radii: [0.046 * l, 0.11, 0.043 * l], axis: sub(A, K) },
-    { muscle: 'soleus', center: add(lerp(K, A, 0.55), [0, 0, -0.025]), radii: [0.038 * l, 0.11, 0.032 * l], axis: sub(A, K) },
-    { muscle: 'tibialis_anterior', center: add(lerp(K, A, 0.4), [0.012, 0, 0.03]), radii: [0.02 * l, 0.14, 0.02 * l], axis: sub(A, K) },
+  const surfaces: Record<SurfaceKey, Surface> = {
+    torso: torsoSurface(p),
+    arm: tubeSurface(S, E, [0.05, 0.044, 0.04, 0.036, 0.034].map((r) => r * u), [0.047, 0.043, 0.04, 0.035, 0.033].map((r) => r * u)),
+    fore: tubeSurface(E, W, [0.036, 0.038, 0.033, 0.027, 0.025].map((r) => r * u), [0.033, 0.032, 0.027, 0.02, 0.017].map((r) => r * u)),
+    thigh: tubeSurface(P, K, [0.082, 0.078, 0.068, 0.056, 0.048].map((r) => r * l), [0.08, 0.075, 0.066, 0.054, 0.048].map((r) => r * l)),
+    shin: tubeSurface(K, A, [0.05, 0.05, 0.043, 0.033, 0.03].map((r) => r * l), [0.05, 0.052, 0.045, 0.032, 0.027].map((r) => r * l)),
+  }
+  const spread: Record<SurfaceKey, number> = { torso: 1, arm: 1.2, fore: 1.25, thigh: 1.28, shin: 1.15 }
+  const scaleFor = (k: SurfaceKey) => k === 'arm' || k === 'fore' ? u : k === 'thigh' || k === 'shin' ? l : 1
+
+  const heel: Vec3 = [A[0], 0.042, A[2] - 0.04]
+  const toe: Vec3 = [A[0] + 0.014, 0.02, A[2] + 0.19]
+  const foot = tubeSurface(heel, toe, [0.03, 0.035, 0.041, 0.044, 0.038].map((r) => r * l), [0.036, 0.042, 0.033, 0.021, 0.013].map((r) => r * l), [0, 1, 0])
+
+  const leftBody: Grid[] = [
+    tubeGrid(surfaces.arm as Tube),
+    tubeGrid(surfaces.fore as Tube),
+    tubeGrid(surfaces.thigh as Tube),
+    tubeGrid(surfaces.shin as Tube),
+    tubeGrid(foot, 24, 24),
+    ...handGrids(W, forearmDir, u),
+    ellipsoidGrid(add(K, [0, -0.01, 0.045 * l]), [0.024 * l, 0.03 * l, 0.014 * l], undefined, 12, 16),
+    ellipsoidGrid([0.078, 1.634, 0.0], [0.011, 0.028, 0.017], undefined, 10, 12),
+  ]
+  const body: Grid[] = [
+    surfaceGrid(surfaces.torso, TORSO_SECTIONS[0][0], TORSO_SECTIONS[TORSO_SECTIONS.length - 1][0], 72, 64),
+    head(),
+    ellipsoidGrid([0, 1.628, 0.104], [0.011, 0.02, 0.016], undefined, 10, 12),
+    ...leftBody,
+    ...leftBody.map(mirrorGrid),
   ]
 
-  const muscles: MusclePart[] = left.flatMap((m) => [
-    { ...m, id: `${m.muscle}_left`, side: 'left' as const },
-    { ...m, center: mirror(m.center), axis: mirror(m.axis), id: `${m.muscle}_right`, side: 'right' as const },
-  ])
+  const muscles: MusclePart[] = []
+  for (const [muscle, heads] of Object.entries(MUSCLE_SPECS) as [MuscleId, HeadSpec[]][]) {
+    const grids = heads.map((h) => patch(surfaces[h[0]], h, scaleFor(h[0]), 'muscle', spread[h[0]]))
+    const outline = heads.map((h) => patch(surfaces[h[0]], h, scaleFor(h[0]), 'outline', spread[h[0]]))
+    muscles.push({ id: `${muscle}_left`, muscle, side: 'left', heads: grids, outline })
+    muscles.push({ id: `${muscle}_right`, muscle, side: 'right', heads: grids.map(mirrorGrid), outline: outline.map(mirrorGrid) })
+  }
 
-  const limbs = (from: Vec3, to: Vec3, radius: number): BodyPart[] => [
-    { shape: 'capsule', from, to, radius },
-    { shape: 'capsule', from: mirror(from), to: mirror(to), radius },
-  ]
-  const body: BodyPart[] = [
-    { shape: 'ellipsoid', part: { center: [0, 1.63, 0.01], radii: [0.085, 0.11, 0.1], axis: [0, 1, 0] } },
-    { shape: 'capsule', from: [0, 1.44, -0.01], to: [0, 1.56, 0], radius: 0.05 },
-    { shape: 'ellipsoid', part: { center: [0, 1.28, -0.005], radii: [p.ribX, 0.2, 0.1], axis: [0, 1, 0] } },
-    { shape: 'ellipsoid', part: { center: [0, 1.06, 0], radii: [p.waistX, 0.14, 0.088], axis: [0, 1, 0] } },
-    { shape: 'ellipsoid', part: { center: [0, 0.93, -0.005], radii: [p.hipX + 0.068, 0.1, 0.098], axis: [0, 1, 0] } },
-    ...limbs(S, E, 0.038 * u),
-    ...limbs(E, W, 0.031 * u),
-    ...limbs(W, H, 0.026),
-    ...limbs(P, K, 0.066 * l),
-    ...limbs(K, A, 0.042 * l),
-    ...limbs(A, T, 0.032),
-  ]
+  const details = (['muscle', 'tendon'] as const).map((kind) => {
+    const left = DETAIL_SPECS.filter((d) => d.kind === kind).map((d) => patch(surfaces[d.spec[0]], d.spec, scaleFor(d.spec[0]), 'detail'))
+    return { kind, grids: [...left, ...left.map(mirrorGrid)] }
+  })
 
   const s = p.scale
   return {
     variant,
     developmentAsset: true,
-    height: 1.74 * s,
+    height: 1.75 * s,
     focusY: 0.92 * s,
-    muscles: muscles.map((m) => ({ ...m, center: scale(m.center, s), radii: scale(m.radii, s) })),
-    body: body.map((b) => b.shape === 'capsule'
-      ? { ...b, from: scale(b.from, s), to: scale(b.to, s), radius: b.radius * s }
-      : { ...b, part: { ...b.part, center: scale(b.part.center, s), radii: scale(b.part.radii, s) } }),
+    muscles: muscles.map((m) => ({ ...m, heads: m.heads.map((g) => scaleGrid(g, s)), outline: m.outline.map((g) => scaleGrid(g, s)) })),
+    body: body.map((g) => scaleGrid(g, s)),
+    details: details.map((d) => ({ ...d, grids: d.grids.map((g) => scaleGrid(g, s)) })),
   }
 }
 
