@@ -4,18 +4,6 @@ import { FixedLayer } from './FixedLayer'
 import { WorkoutDockButton } from './WorkoutDock'
 import { useWorkoutDock } from '../../hooks/useWorkoutDock'
 
-/**
- * Floating tab bar for phone widths: a pill that hovers above the home
- * indicator and stays within the phone column. Hidden at sidebar widths
- * (see SideNav), on full-screen routes and on Settings. Geometry lives in the `--tabbar-*`
- * tokens in index.css, which pages clear with `pb-tabbar`.
- *
- * The destinations are links in a list (NavLink marks the current one with
- * `aria-current="page"`), so they're announced and behave as navigation.
- *
- * During a workout the bar squeezes right to make room for a little timer
- * circle on the left (WorkoutDock) that leads back to the workout.
- */
 export function BottomNav() {
   const location = useLocation()
   const dock = useWorkoutDock()

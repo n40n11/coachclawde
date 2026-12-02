@@ -3,7 +3,6 @@ import { buildDemoData, demoAction } from './demoData'
 import { scopePlansAndLogs } from './planIds'
 import { addDays, getMonday, toLocalISODate } from './weekUtils'
 
-// A Thursday, so the current week has sessions both done and still to do.
 const NOW = new Date(2026, 10, 26, 9, 0)
 const thisMonday = toLocalISODate(getMonday(NOW))
 const today = toLocalISODate(NOW)

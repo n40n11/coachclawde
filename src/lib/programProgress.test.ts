@@ -4,7 +4,7 @@ import { DEFAULT_PROFILE } from './profileData'
 import { goalFromLegacyProfile } from './goalProfile'
 import type { UserProfile } from '../types'
 
-const now = new Date('2026-11-25T12:00:00') // a Wednesday
+const now = new Date('2026-11-25T12:00:00')
 
 function finishedAthlete(): UserProfile {
   const base = { ...DEFAULT_PROFILE, goal: goalFromLegacyProfile(DEFAULT_PROFILE) }

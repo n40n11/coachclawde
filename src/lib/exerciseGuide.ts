@@ -1,15 +1,3 @@
-/**
- * Movement guides from free-exercise-db (https://github.com/yuhonas/free-exercise-db,
- * public domain): ~870 exercises with step-by-step instructions and start/end
- * photos. The dataset (~1 MB) is fetched lazily from jsDelivr the first time a
- * session opens and cached by the service worker (see `vite.config.ts`), so
- * guides keep working offline in the gym.
- *
- * Plans are written by Claude, so names won't always match the library
- * exactly — `findExercise` does a forgiving token match and returns null when
- * nothing is close; the UI then falls back to a YouTube search.
- */
-
 export const EXERCISE_DB_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main'
 
 export interface ExerciseDbEntry {
@@ -36,7 +24,6 @@ let dbPromise: Promise<IndexedEntry[]> | null = null
 let dbCache: IndexedEntry[] | null = null
 const matchCache = new Map<string, ExerciseDbEntry | null>()
 
-/** Fetches (once) and indexes the exercise library. Retries after a failure. */
 export function loadExerciseDb(): Promise<IndexedEntry[]> {
   if (!dbPromise) {
     dbPromise = fetch(`${EXERCISE_DB_BASE}/dist/exercises.json`)
@@ -59,12 +46,10 @@ export function loadExerciseDb(): Promise<IndexedEntry[]> {
   return dbPromise
 }
 
-/** Starts the download in the background so guides are ready (and cached) mid-session. */
 export function warmExerciseDb(): void {
-  loadExerciseDb().catch(() => { /* the guide shows its own offline state */ })
+  loadExerciseDb().catch(() => {})
 }
 
-/** True once the library is loaded, so a guide can render without a loading flash. */
 export function isExerciseDbLoaded(): boolean {
   return dbCache !== null
 }
@@ -77,29 +62,21 @@ export function youtubeSearchUrl(name: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} exercise form`)}`
 }
 
-/** Google Images search for the exercise: quick pictures of the positions. */
 export function googleImagesUrl(name: string): string {
   return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${name} exercise`)}`
 }
 
-// --- matching ---------------------------------------------------------------
 
 const ABBREVIATIONS: Record<string, string> = {
   db: 'dumbbell', dbs: 'dumbbell', dumbell: 'dumbbell',
   bb: 'barbell', kb: 'kettlebell',
   rdl: 'romanian deadlift', sldl: 'stiff leg deadlift',
   ohp: 'overhead press', bw: 'bodyweight',
-  // Joined / regional spellings the library writes as separate words
   pushup: 'push up', pullup: 'pull up', chinup: 'chin up', situp: 'sit up',
   pressup: 'push up', stepup: 'step up',
   fly: 'flye',
 }
 
-/**
- * Common plan names → the library's name for that movement. Applied to the
- * planned name only (after tokenising), so e.g. "Lat Pulldown" finds
- * "Wide-Grip Lat Pulldown".
- */
 const PHRASE_ALIASES: [string, string][] = [
   ['lat pulldown', 'wide grip lat pulldown'],
   ['hamstring curl', 'lying leg curl'],
@@ -113,10 +90,8 @@ const PHRASE_ALIASES: [string, string][] = [
   ['pec deck', 'butterfly'],
 ]
 
-/** Words that add nothing to identifying the movement. */
 const STOPWORDS = new Set(['s', 'a', 'an', 'the', 'with', 'on', 'to', 'and', 'of', 'for', 'each', 'x'])
 
-/** Modifiers dropped only on a second, looser pass. */
 const MODIFIERS = new Set([
   'alternating', 'alternate', 'slow', 'tempo', 'paused', 'pause', 'light', 'heavy', 'assisted',
   'banded', 'weighted', 'controlled', 'dynamic', 'bodyweight', 'single', 'double', 'bilateral',
@@ -149,7 +124,6 @@ function tokenize(name: string): string[] {
   return out
 }
 
-/** Tokens for a planned name, with common phrasings mapped to the library's. */
 function queryTokens(name: string): string[] {
   let key = ` ${tokenize(name).join(' ')} `
   for (const [from, to] of PHRASE_ALIASES) {
@@ -164,9 +138,6 @@ function score(query: Set<string>, candidate: Set<string>): number {
   if (shared === 0) return 0
   const union = query.size + candidate.size - shared
   let s = shared / union
-  // The library entry is a more general form of what was asked for
-  // ("Dumbbell Bench Press" for "Flat Dumbbell Bench Press"). One-word
-  // entries don't qualify — "Plank" is not a guide for "Side Plank".
   if (shared === candidate.size && candidate.size >= 2) s += 0.15
   return s
 }
@@ -179,7 +150,6 @@ function bestMatch(db: IndexedEntry[], tokens: string[]): { entry: ExerciseDbEnt
   for (const e of db) {
     if (e.key === key) return { entry: e.entry, score: 2 }
     const s = score(query, e.tokens)
-    // Ties go to the shorter (more canonical) name.
     if (!best || s > best.score || (s === best.score && e.entry.name.length < best.entry.name.length)) {
       best = { entry: e.entry, score: s }
     }
@@ -189,7 +159,6 @@ function bestMatch(db: IndexedEntry[], tokens: string[]): { entry: ExerciseDbEnt
 
 const THRESHOLD = 0.55
 
-/** The library exercise that best matches a planned exercise name, or null. */
 export function findExercise(db: IndexedEntry[], name: string): ExerciseDbEntry | null {
   const cacheKey = name.trim().toLowerCase()
   if (matchCache.has(cacheKey)) return matchCache.get(cacheKey)!

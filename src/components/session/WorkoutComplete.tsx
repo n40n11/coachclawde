@@ -21,24 +21,14 @@ export interface SessionCompleteData {
 
 interface WorkoutCompleteProps {
   summary: WorkoutSummary
-  /** Saves the session. */
   onSave: (data: SessionCompleteData) => void
-  /** Leave after saving (navigates away). */
   onFinish: () => void
-  /** Back to the workout, nothing saved. */
   onCancel: () => void
-  /** Throw the whole workout away. */
   onDelete: () => void
 }
 
 const FEEL = ['', 'Terrible', 'Poor', 'OK', 'Good', 'Great']
 
-/**
- * "Workout complete", full screen, in the website's style: pixel lettering,
- * mono labels and dot-grid panels. Stats beside a big Clawde, any new PBs,
- * three shareable cards, how it felt and notes; then save, go back, or
- * delete the workout.
- */
 export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete }: WorkoutCompleteProps) {
   const panel = useRef<HTMLDivElement>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -55,7 +45,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
       feelings: feelings ?? 4,
       painNotes,
       generalNotes: notes,
-      // Notes saying what changed are what Clawde reads; no separate toggle.
       outcome: 'as-planned' as SessionOutcome,
     })
     onFinish()
@@ -74,7 +63,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
       >
         <div className="w-full max-w-md mx-auto px-5 pt-safe pb-edge flex flex-col gap-6">
           <>
-              {/* Title */}
               <div className="pt-8">
                 <p className="font-mono text-2xs font-bold uppercase tracking-[0.12em] text-[#a39e98]">
                   {summary.title} · {formatSessionDate(summary.date)}
@@ -84,7 +72,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
                 </h2>
               </div>
 
-              {/* Stats as a list beside Clawde */}
               <div className="grid grid-cols-[1fr_auto] items-center gap-5">
                 <dl className="flex flex-col divide-y divide-[#272523] border-y border-[#272523]">
                   <Stat label="Reps" value={String(summary.reps)} />
@@ -98,7 +85,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
                 </div>
               </div>
 
-              {/* New PBs */}
               {summary.pbs.length > 0 && (
                 <section className="rounded-[1.75rem] bg-[#121211] dot-grid border border-[#272523] p-5">
                   <h3 className="text-lg font-bold leading-none text-[#e07f5e]">
@@ -120,7 +106,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
 
               <ShareCards summary={summary} />
 
-              {/* How did it feel */}
               <section>
                 <ChoiceGroup
                   legend="How did it feel?"
@@ -147,7 +132,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
                 <p aria-hidden className="font-mono text-2xs uppercase tracking-[0.12em] text-[#9a948e] text-center mt-2 h-4">{feelings ? FEEL[feelings] : ''}</p>
               </section>
 
-              {/* Notes */}
               <section>
                 <label htmlFor="wc-notes" className="block font-mono text-2xs font-bold uppercase tracking-[0.12em] text-[#a39e98]">Notes</label>
                 <textarea
@@ -178,7 +162,6 @@ export function WorkoutComplete({ summary, onSave, onFinish, onCancel, onDelete 
                 )}
               </section>
 
-              {/* Actions */}
               <div className="flex flex-col gap-2.5 pt-2">
                 <Pill onClick={save}>Save workout</Pill>
                 <Pill ghost onClick={onCancel}>Cancel</Pill>
@@ -234,19 +217,15 @@ function Pill({ ghost, onClick, children }: { ghost?: boolean; onClick: () => vo
   )
 }
 
-/** Three card designs to pick from, previewed, and a Share button. */
 function ShareCards({ summary }: { summary: WorkoutSummary }) {
   const unit = useUnits().weight
   const [style, setStyle] = useState<ShareStyle>('summary')
   const [files, setFiles] = useState<Partial<Record<ShareStyle, { file: File; url: string }>>>({})
   const [msg, setMsg] = useState('')
 
-  // Render all three now: previews, and Share opens the sheet straight from the tap (iOS).
   useEffect(() => {
     let cancelled = false
     const urls: string[] = []
-    // One card at a time, yielding to the browser in between, so drawing
-    // three 1080² canvases doesn't hold up taps on the page as it opens.
     void (async () => {
       const entries: [ShareStyle, { file: File; url: string }][] = []
       for (const { id } of SHARE_STYLES) {
@@ -307,13 +286,11 @@ function ShareCards({ summary }: { summary: WorkoutSummary }) {
       >
         <Share2 size={17} aria-hidden /> Share card
       </button>
-      {/* Always rendered (not display:none when empty), so the message is announced. */}
       <p role="status" className="text-xs text-[#9a948e] text-center mt-2 min-h-4">{msg}</p>
     </section>
   )
 }
 
-/** Lets pending input and rendering run before the next chunk of work. */
 function yieldToMain(): Promise<void> {
   const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
   if (scheduler?.yield) return scheduler.yield()

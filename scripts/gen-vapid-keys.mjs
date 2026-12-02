@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Prints a fresh VAPID key pair and a ticker secret for rest-timer alerts.
-// See docs/DEPLOYMENT.md → "Rest-timer alerts" for where each value goes.
-//
-//   node scripts/gen-vapid-keys.mjs
-//
-// Generate keys once per deployment: changing them later silently breaks every
-// device's subscription until the athlete turns alerts off and on again.
 const { subtle, getRandomValues } = globalThis.crypto
 
 const b64url = (bytes) => Buffer.from(bytes).toString('base64url')

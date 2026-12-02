@@ -5,22 +5,13 @@ import type {
 import { parseDistanceToMeters, parseDurationToSeconds } from './cardioUtils'
 import { estimateSeconds, type RunZones } from './zones'
 
-/**
- * The structured cardio workout (§5.2 of docs/RUNNERS-AND-ATHLETES.md): steps
- * with a role, an effort and what ends them, grouped into repeat blocks.
- * Run Mode is gone (1.1, kept on the `cardio-archive` branch); this module
- * stays so older plans still load: it converts legacy `intervals[]`,
- * validates imported workouts, and flattens a workout to estimate its length.
- */
 
 export const EFFORTS: Effort[] = ['recovery', 'easy', 'steady', 'marathon', 'threshold', 'interval', 'repetition', 'sprint']
 const ROLES: StepRole[] = ['warmup', 'work', 'recover', 'steady', 'cooldown']
 const MAX_DEPTH = 2
 const MAX_TIMES = 50
 
-// --- legacy conversion -------------------------------------------------------
 
-/** Best-guess effort and role from a legacy interval's free-text label. */
 function inferEffort(text: string): { effort: Effort; role: StepRole } {
   const t = text.toLowerCase()
   if (/warm[\s-]?up/.test(t)) return { effort: 'easy', role: 'warmup' }
@@ -36,7 +27,6 @@ function inferEffort(text: string): { effort: Effort; role: StepRole } {
   return { effort: 'steady', role: 'work' }
 }
 
-/** What ends a legacy piece: distance if it parses, else time, else the athlete (LAP). */
 function legacyEnd(iv: PlannedInterval): StepEnd {
   const meters = parseDistanceToMeters(iv.targetDistance)
   if (meters) return { by: 'distance', meters }
@@ -45,12 +35,6 @@ function legacyEnd(iv: PlannedInterval): StepEnd {
   return { by: 'lap' }
 }
 
-/**
- * Converts legacy `intervals[]` into a workout: each interval becomes
- * `repeat(times)` of a work step, followed by a recovery step when it has
- * rest. The old pace text is kept as the step's `target`, so nothing the plan
- * said is lost. Every old plan can therefore run in Run Mode.
- */
 function intervalsToWorkout(intervals: PlannedInterval[]): WorkoutItem[] {
   return intervals.map((iv, i): WorkoutItem => {
     const { effort, role } = inferEffort(`${iv.label} ${iv.targetPace ?? ''}`)
@@ -72,13 +56,11 @@ function intervalsToWorkout(intervals: PlannedInterval[]): WorkoutItem[] {
       kind: 'repeat',
       times,
       steps: rest ? [work, rest] : [work],
-      // A rest after the very last piece of the session isn't a real step.
       ...(rest && isLast ? { skipLastRecovery: true } : {}),
     }
   })
 }
 
-// --- import validation --------------------------------------------------------
 
 function num(v: unknown): number | null {
   const n = typeof v === 'string' ? Number(v) : v
@@ -102,7 +84,6 @@ function normalizeItem(raw: unknown, depth: number): WorkoutItem | null {
   const r = raw as Record<string, unknown>
   if (r.kind === 'repeat' || Array.isArray(r.steps)) {
     const steps = (Array.isArray(r.steps) ? r.steps : [])
-      // Deeper nesting than 2 is flattened into its parent's steps.
       .flatMap((s) => {
         const item = normalizeItem(s, depth + 1)
         if (!item) return []
@@ -133,46 +114,32 @@ function normalizeItem(raw: unknown, depth: number): WorkoutItem | null {
   return step
 }
 
-/**
- * Validates a workout pasted from Claude: coerces numbers, fills missing
- * enums with sensible defaults, caps repeats, and flattens nesting deeper
- * than two levels. Returns undefined when nothing usable is left.
- */
 export function normalizeWorkout(raw: unknown): WorkoutItem[] | undefined {
   if (!Array.isArray(raw)) return undefined
   const items = raw.map((r) => normalizeItem(r, 0)).filter((x): x is WorkoutItem => !!x)
   return items.length ? items : undefined
 }
 
-/** Adds a `workout` to a legacy cardio session (keeping its `intervals`). */
 export function normalizeSession(s: PlannedSession): PlannedSession {
   if (s.workout?.length || !s.intervals?.length) return s
   return { ...s, workout: intervalsToWorkout(s.intervals) }
 }
 
-/** Read-time adapter for stored plans: every cardio session gets a workout. */
 export function normalizePlan(plan: WeekPlan): WeekPlan {
   if (!plan.sessions.some((s) => !s.workout?.length && s.intervals?.length)) return plan
   return { ...plan, sessions: plan.sessions.map(normalizeSession) }
 }
 
-// --- flattening ---------------------------------------------------------------
 
 export interface FlatStep {
-  /** Position, e.g. "1.3.0": item 1, repetition 3 (0-based), step 0. */
   path: string
   step: WorkoutStep
-  /** Repetition within the innermost repeat block (1-based), for work steps. */
   rep?: { index: number; of: number }
-  /** Repetition of the outer block when nested, e.g. set 2 of 2. */
   set?: { index: number; of: number }
-  /** Send-off cycle: this recover step lasts until `cycleSeconds` after the cycle began. */
   cycleSeconds?: number
-  /** First step of a send-off cycle (the cycle clock starts here). */
   cycleStart?: boolean
 }
 
-/** Flattens a workout into the ordered steps Run Mode plays. */
 export function flattenWorkout(items: WorkoutItem[]): FlatStep[] {
   const out: FlatStep[] = []
 
@@ -181,7 +148,6 @@ export function flattenWorkout(items: WorkoutItem[]): FlatStep[] {
       const last = r === block.times - 1
       let steps = block.steps
       if (last && block.skipLastRecovery) {
-        // Drop trailing recoveries of the final repetition.
         let end = steps.length
         while (end > 0 && steps[end - 1].kind === 'step' && (steps[end - 1] as WorkoutStep).role === 'recover') end--
         steps = steps.slice(0, end)
@@ -223,9 +189,7 @@ export function flattenWorkout(items: WorkoutItem[]): FlatStep[] {
   return out
 }
 
-// --- durations ---------------------------------------------------------------
 
-/** Expected duration of a flat step, for strips, clocks and estimates. */
 function expectedSeconds(f: FlatStep, modality: CardioType, zones?: RunZones): number {
   const { end, effort } = f.step
   if (f.cycleSeconds) return end.by === 'time' && end.seconds > 0 ? end.seconds : Math.max(10, f.cycleSeconds * 0.25)

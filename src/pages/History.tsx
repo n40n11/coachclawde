@@ -15,7 +15,6 @@ import { logWeekStart } from '../lib/weekStatus'
 
 export function History() {
   const { loggedSessions, weekPlans, removeLoggedSession } = useAppStore()
-  // Edit mode: tap tiles to select them, then delete them all at once.
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -25,7 +24,6 @@ export function History() {
     .filter((s) => s.status === 'complete')
     .sort((a, b) => new Date(b.completedAt || b.date).getTime() - new Date(a.completedAt || a.date).getTime())
 
-  // Group by week
   const grouped = groupByWeek(completed)
 
   function getPlanned(session: (typeof completed)[0]) {
@@ -89,7 +87,6 @@ export function History() {
         }
       />
 
-      {/* Selection bar, under the header while editing. */}
       {editing && (
         <div className="sticky top-[calc(max(0.5rem,var(--safe-top))+3rem)] z-30 mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-[#161616] border border-[#2a2a2a] pl-4 pr-1.5 py-1.5 fade-in">
           <p role="status" className="flex-1 text-sm text-[#a8a29e]">
@@ -166,8 +163,6 @@ export function History() {
                     </div>
                   </CardSection>
                 )
-                // Editing: each tile is a checkbox (a choice card); otherwise a
-                // link to the session.
                 return editing ? (
                   <label
                     key={session.id}
@@ -208,7 +203,6 @@ function groupByWeek(sessions: ReturnType<typeof useAppStore.getState>['loggedSe
   const groups: { weekLabel: string; weekStart: Date; sessions: typeof sessions }[] = []
 
   for (const session of sessions) {
-    // The week it was done in, as on Program and Progress (lib/weekStatus).
     const weekStart = parseISO(logWeekStart(session))
 
     let group = groups.find((g) => isSameWeek(g.weekStart, weekStart, { weekStartsOn: 1 }))

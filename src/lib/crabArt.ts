@@ -1,10 +1,3 @@
-// Single source of truth for the Clawde crab mascot — a pixel-art crab
-// wearing a sweatband. Shared by the in-app <ClawdeMark> component and the
-// build-time app-icon generator (scripts/gen-icons.ts) so they never drift.
-//
-// Legend:
-//   C body        D leg/shadow      E eye
-//   B band cream  S band stripe     . transparent
 const GRID = [
   '....C...C....',
   '....C...C....',
@@ -24,11 +17,11 @@ export const CRAB_COLS = 13
 export const CRAB_ROWS = GRID.length
 
 export const CRAB_PALETTE: Record<string, string> = {
-  C: '#d97756', // terracotta body
-  D: '#bd5f38', // darker legs for depth
-  E: '#2a1712', // eyes
-  B: '#fbf7f0', // sweatband cream
-  S: '#d97756', // sweatband stripe
+  C: '#d97756',
+  D: '#bd5f38',
+  E: '#2a1712',
+  B: '#fbf7f0',
+  S: '#d97756',
 }
 
 export interface CrabCell {
@@ -37,7 +30,6 @@ export interface CrabCell {
   fill: string
 }
 
-/** Flatten the grid into the list of coloured pixel cells (unit coordinates). */
 export function crabCells(): CrabCell[] {
   const cells: CrabCell[] = []
   GRID.forEach((row, y) => {

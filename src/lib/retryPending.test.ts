@@ -7,11 +7,6 @@ import type { LoggedSession } from '../types'
 const set = { id: 'w1', plannedSessionId: 's-w1', weekPlanId: 'p1', date: '2026-11-30', type: 'weights', title: 'Upper', startedAt: '2026-11-30T10:00:00.000Z', status: 'in-progress' } as LoggedSession
 const data: SyncedData = { profile: DEFAULT_PROFILE, weekPlans: [], loggedSessions: [set] }
 
-/**
- * A phone in the gym: one set logged offline sits in the outbox, an in-memory
- * database stands in for Supabase, and `window` / `document` are plain event
- * targets.
- */
 function phone() {
   const db = { offline: true, received: [] as string[] }
   const push: Pusher = {
@@ -59,7 +54,7 @@ describe('retryPendingOnReturn', () => {
 
   it('sends them when the app returns to the foreground', async () => {
     const p = phone()
-    p.db.offline = false // signal came back while the app was in the background
+    p.db.offline = false
     await p.reopen()
     expect(p.db.received).toEqual(['w1'])
   })

@@ -9,7 +9,6 @@ describe('units', () => {
   it('round-trips a weight typed in lb', () => {
     for (const lb of [45, 47.5, 50, 133.3, 225, 405]) expect(toWeight(fromWeight(lb, 'lb'), 'lb')).toBe(lb)
     expect(fromWeight(50, 'lb')).toBe(22.68)
-    // Switching units back and forth never drifts.
     let kg = 81.7
     for (let i = 0; i < 3; i++) kg = fromWeight(toWeight(fromWeight(toWeight(kg, 'lb'), 'lb'), 'kg'), 'kg')
     expect(toWeight(kg, 'lb')).toBe(180.1)

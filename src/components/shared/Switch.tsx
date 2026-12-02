@@ -1,19 +1,5 @@
 import type { ChangeEvent } from 'react'
 
-/**
- * An on/off switch: a native checkbox with the `switch` attribute (Safari
- * draws its own switch from it) and `role="switch"` (so every browser and
- * screen reader announces "switch, on/off"). It's styled by `.switch` in
- * index.css, so it looks the same everywhere without a polyfill. Space
- * toggles it, like any checkbox.
- *
- * Named by `labelledBy` (the row's title) and described by `describedBy`
- * (the row's explanation). The wrapping label grows the touch target to
- * 44px high without changing the look.
- *
- * `busy` keeps it focusable but ignores changes (unlike `disabled`, which
- * would drop keyboard focus mid-action).
- */
 export function Switch({
   checked, onChange, labelledBy, describedBy, busy,
 }: {

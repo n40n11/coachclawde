@@ -5,11 +5,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm' | 'md' | 'lg'
   children: ReactNode
   fullWidth?: boolean
-  /**
-   * Busy with the action this button started. It stays focusable (so
-   * keyboard focus isn't dropped mid-action, as `disabled` would) and
-   * ignores presses until done.
-   */
   loading?: boolean
 }
 

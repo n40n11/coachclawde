@@ -6,28 +6,17 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase'
 interface AuthContextValue {
   user: User | null
   session: Session | null
-  /** True until the initial session check resolves. */
   loading: boolean
-  /** False when Supabase env vars are absent — app runs in local single-user mode. */
   configured: boolean
   signInWithGoogle: () => Promise<void>
-  /** Password sign-in, for accounts provisioned by an operator (see scripts/create-beta-user.mjs). */
   signInWithPassword: (email: string, password: string) => Promise<void>
-  /** Magic-link sign-in. Needs working SMTP on the Supabase project. */
   signInWithEmail: (email: string) => Promise<void>
-  /** Sets a new password for the signed-in user. */
   updatePassword: (password: string) => Promise<void>
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-/**
- * Sign-in has no meaning without a backend, and returning silently would leave
- * the caller showing a spinner that stops with nothing to say. Fail loudly
- * instead — the login screen redirects away in local mode, so reaching this is
- * a bug rather than a state a user can get into.
- */
 function requireClient() {
   if (!supabase) throw new Error('Not connected to a backend — running in local mode.')
   return supabase
@@ -35,8 +24,6 @@ function requireClient() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  // Only "loading" when there's a backend session to resolve; in local mode
-  // (no Supabase) there's nothing to wait for.
   const [loading, setLoading] = useState(isSupabaseConfigured)
 
   useEffect(() => {

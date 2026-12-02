@@ -56,7 +56,6 @@ describe('profileFromBasics', () => {
 })
 
 describe('athletes from older builds', () => {
-  // Onboarded before goals existed: no `goal` on the profile, a block under way.
   const older: UserProfile = {
     ...DEFAULT_PROFILE, onboarded: true, name: 'Alex', injuries: ['Right shoulder: no overhead pressing'],
     programWeek: 7, program: { ...DEFAULT_PROFILE.program!, facilities: ['full-gym'], lengthWeeks: 12, startDate: '2026-10-05', daysPerWeek: 3 },
@@ -86,7 +85,6 @@ describe('athletes from older builds', () => {
     const log = { id: 'log-1', plannedSessionId: 's', weekPlanId: plan.id, date: '2026-11-16', type: 'weights', title: 'Upper', focus: '', startedAt: '', status: 'complete' } as LoggedSession
     useAppStore.setState({ profile: older, weekPlans: [plan], loggedSessions: [log] })
 
-    // What the Onboarding page does on Save, starting from the prefilled form.
     const { profile, setProfile } = useAppStore.getState()
     setProfile(profileFromBasics(basicsFromProfile(profile, now), now, profile))
 
@@ -101,7 +99,6 @@ describe('athletes from older builds', () => {
 
 describe('gender Other', () => {
   it('reads back a returning athlete who picked Other before it was saved, and saves them as other', () => {
-    // How an athlete who tapped Other was saved until now: no answer, so the default male.
     const before = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, sex: undefined }, now, DEFAULT_PROFILE) } as UserProfile
     expect(before.sex).toBe('male')
     const again = basicsFromProfile(before, now)

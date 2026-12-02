@@ -27,7 +27,6 @@ function setup(opts: { prepared?: string | null } = {}) {
     armed,
     cancelled,
     flush,
-    /** Resolves the latest pending prepare (or the `index`th). */
     resolvePrepare: (v: string | null, index = resolvers.length - 1) => resolvers[index](v),
     advance: (ms: number) => (now += ms),
     hide: () => {
@@ -78,7 +77,6 @@ describe('rest alarm controller', () => {
     t.advance(20_000)
     t.show()
     expect(t.cancelled).toEqual(['alarm-1'])
-    // Hidden again: armed again for the remainder.
     t.hide()
     expect(t.armed.map((a) => a.request.delayMs)).toEqual([90_000, 70_000])
   })

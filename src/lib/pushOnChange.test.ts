@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pushOnChange } from './pushOnChange'
 import { recordChange, type OutboxEntry } from './outbox'
 
-/** The store's outbox and its subscribers, with the push counted. Offline, each push fails. */
 function app({ offline = false } = {}) {
   let outbox: OutboxEntry[] = []
   const listeners = new Set<(next: OutboxEntry[], prev: OutboxEntry[]) => void>()
@@ -19,7 +18,6 @@ function app({ offline = false } = {}) {
     },
     push: async () => {
       pushes.count++
-      // Through: the outbox empties. Failed: nothing is cleared (the store still sets a new list).
       setOutbox(offline ? [...outbox] : [])
     },
     delayMs: 1000,

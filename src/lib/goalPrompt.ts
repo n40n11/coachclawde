@@ -7,11 +7,6 @@ import { EVENT_LABEL, weeksUntil } from './goalFlow'
 import { daysPerWeekLabel } from './programOptions'
 import { trainingSetup } from './trainingSetup'
 
-/**
- * The plan prompt's "## Goal" section (§3.7). The phase skeleton is computed
- * here, deterministically, so Claude fills in sessions inside a structure
- * that's safe and consistent rather than guessing periodisation.
- */
 
 export interface Phase {
   name: 'Base' | 'Build' | 'Peak' | 'Taper'
@@ -19,11 +14,6 @@ export interface Phase {
   to: number
 }
 
-/**
- * Base → Build → Peak → Taper for an event (taper by event, peak by block
- * length); a plain Base → Build for blocks without one. Lengths are in
- * coachingConfig.
- */
 export function phaseSkeleton(totalWeeks: number, eventKind?: EventKind): Phase[] {
   const n = Math.max(1, Math.round(totalWeeks))
   const phases: Phase[] = []
@@ -54,7 +44,6 @@ export function phaseForWeek(phases: Phase[], week: number): Phase | undefined {
   return phases.find((p) => week >= p.from && week <= p.to) ?? phases[phases.length - 1]
 }
 
-/** Every Nth week of base and build is a deload; peak and taper aren't. */
 export function isDeloadWeek(phases: Phase[], week: number): boolean {
   const p = phaseForWeek(phases, week)
   return !!p && (p.name === 'Base' || p.name === 'Build') && week % DELOAD_EVERY_WEEKS === 0
@@ -87,7 +76,6 @@ function eventLine(goal: GoalProfile, now: Date): string[] {
   return lines
 }
 
-/** The "## Goal" section, or null for profiles without a GoalProfile. */
 export function buildGoalSection(profile: UserProfile, weekStart: Date): string | null {
   const goal = profile.goal
   if (!goal) return null
@@ -102,7 +90,6 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
     lines.push('Priority: consistency and enjoyment over intensity; progress gently.')
   }
 
-  // Block position and phases.
   const progress = getProgramProgress(profile, weekStart)
   const phases = phaseSkeleton(progress.length, goal.pursuit === 'event' ? goal.event?.kind : undefined)
   const phase = phaseForWeek(phases, progress.rawWeek)
@@ -114,7 +101,6 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
         : `This week: ${phase?.name ?? 'Base'}${deload ? `, deload week (every ${DELOAD_EVERY_WEEKS}th)` : ''}.`),
   )
 
-  // Starting point.
   const s = goal.starting
   const facts: string[] = [`experience ${s.level} (derived from what they told us, not self-rated)`]
   if (s.runKmPerWeek) facts.push(s.runKmPerWeek[1] === 0 ? 'not running yet' : `running ${s.runKmPerWeek[0]}–${s.runKmPerWeek[1]} km/week`)
@@ -124,7 +110,6 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
   if (goal.strength?.lifts?.length) facts.push(`best lifts ${goal.strength.lifts.map((l) => `${l.name} ${l.kg}kg × ${l.reps}`).join(', ')}`)
   lines.push(`Starting point: ${facts.join(', ')}.`)
 
-  // Week-1 benchmarks instead of remembered numbers.
   if (progress.week === 1) {
     const runs = !!goal.event || goal.pursuit === 'fitness'
     if (runs && !s.recentResult && s.runKmPerWeek?.[1] !== 0) lines.push('Week 1: include a short benchmark (e.g. a 20-minute steady time trial, or 5K) to set pace zones.')
@@ -148,8 +133,6 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
   const setup = trainingSetup(profile)
   lines.push(`Wants about ${daysPerWeekLabel(setup.daysPerWeek)} sessions a week of ~${setup.sessionMinutes} min (this week's days and length above take precedence).`)
 
-  // Health: flags only, never diagnoses. Niggles and their status are on the
-  // profile's "Niggles to train around" line; the app gives referral advice.
   if (goal.health.conservative) {
     lines.push('Medical flag on the pre-exercise screen, not yet cleared by a GP or physio: keep everything at moderate intensity with no maximal efforts, whatever their coaching style.')
   }

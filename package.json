@@ -13,6 +13,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "lint:comments-baseline": "node eslint-rules/update-baseline.mjs",
     "test": "vitest run",
     "smoke": "playwright test",
     "preview": "vite preview",

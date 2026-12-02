@@ -5,10 +5,8 @@ import { useRestTimer } from './useRestTimer'
 import { secondsToDisplay } from '../lib/dateUtils'
 import type { LoggedSession, SessionType } from '../types'
 
-/** A workout left in progress longer than this is treated as abandoned. */
 const STALE_MS = 8 * 60 * 60 * 1000
 
-/** The workout in progress right now, if any (newest first). */
 export function useLiveWorkout(now: number): LoggedSession | undefined {
   const sessions = useAppStore((s) => s.loggedSessions)
   return sessions
@@ -16,7 +14,6 @@ export function useLiveWorkout(now: number): LoggedSession | undefined {
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
 }
 
-/** The current time, refreshed every `everyMs` (half a second) while `on`. */
 export function useNow(on: boolean, everyMs = 500): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -27,10 +24,6 @@ export function useNow(on: boolean, everyMs = 500): number {
   return now
 }
 
-/**
- * The workout under way, if any: the live log, or the session whose rest
- * timer is running. What the dock and Home's "In progress" card show.
- */
 export function useCurrentWorkout(now: number): LoggedSession | undefined {
   const live = useLiveWorkout(now)
   const sessions = useAppStore((s) => s.loggedSessions)
@@ -43,23 +36,14 @@ export function useCurrentWorkout(now: number): LoggedSession | undefined {
 
 export interface DockState {
   sessionId: string
-  /** The kind of workout, for the icon shown when no rest is running. */
   type: SessionType
-  /** The exercise to open the workout at: up next after the rest, else the first with a set left. */
   exerciseId?: string
-  /** What the clock is showing. */
   mode: 'rest' | 'set' | 'workout'
   time: string
-  /** 0–1 ring fill. */
   fill: number
   label: string
 }
 
-/**
- * The workout's clock while the athlete is elsewhere in the app: the rest
- * countdown, else the set being timed, else time since the workout started.
- * Null on the workout's own screen and when nothing's running.
- */
 export function useWorkoutDock(): DockState | null {
   const { pathname } = useLocation()
   const offSession = !pathname.startsWith('/session/')

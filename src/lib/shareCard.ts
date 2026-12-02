@@ -3,11 +3,6 @@ import { formatElapsed, type WorkoutSummary } from './workoutSummary'
 import { toWeight, type WeightUnit } from './units'
 import { formatSessionDate } from './dateUtils'
 
-/**
- * Square (1080 × 1080) workout images to share, in three designs, in the
- * app's colours: near-black with a warm glow and the website's dot grid,
- * Clawde large in his orange, stats as a list, and the wordmark at the foot.
- */
 export type ShareStyle = 'summary' | 'headline' | 'log'
 
 export const SHARE_STYLES: { id: ShareStyle; label: string }[] = [
@@ -28,14 +23,12 @@ const ACCENT = '#e07f5e'
 const MONO = '"Space Mono", ui-monospace, monospace'
 const SANS = "-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif"
 
-/** "12.4 t", "8,450 kg" or the lb equivalent. */
 export function formatVolume(kg: number, unit: WeightUnit): string {
   const v = toWeight(kg, unit)
   if (unit === 'kg' && v >= 10000) return `${(v / 1000).toFixed(1)} t`
   return `${Math.round(v).toLocaleString('en-GB')} ${unit}`
 }
 
-/** The site's fonts must be loaded before a canvas can draw with them. */
 export async function loadShareFonts(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return
   await Promise.all([
@@ -51,7 +44,6 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   return `${t}…`
 }
 
-/** The largest font size (≤ start) at which `text` fits `max` wide. */
 function fitSize(ctx: CanvasRenderingContext2D, text: string, font: (px: number) => string, start: number, max: number): number {
   let px = start
   ctx.font = font(px)
@@ -75,18 +67,15 @@ function backdrop(ctx: CanvasRenderingContext2D, glowX: number, glowY: number) {
   bg.addColorStop(1, BG_BOTTOM)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, SIZE, SIZE)
-  // A warm light behind Clawde.
   const glow = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, 480)
   glow.addColorStop(0, 'rgba(217,119,86,0.30)')
   glow.addColorStop(1, 'rgba(217,119,86,0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, SIZE, SIZE)
-  // The website's dot grid.
   ctx.fillStyle = 'rgba(255,255,255,0.045)'
   for (let y = 12; y < SIZE; y += 24) for (let x = 12; x < SIZE; x += 24) ctx.fillRect(x, y, 2, 2)
 }
 
-/** Small crab mark + COACH CLAWDE wordmark, bottom-left; the date bottom-right. */
 function footer(ctx: CanvasRenderingContext2D, date: string) {
   const y = SIZE - PAD
   crab(ctx, PAD, y - 34, 3.2)
@@ -121,7 +110,6 @@ function stats(s: WorkoutSummary, unit: WeightUnit): [string, string][] {
   ]
 }
 
-/** Design 1: title, a big Clawde and four stats. */
 function drawSummary(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: WeightUnit) {
   backdrop(ctx, SIZE - 260, 250)
   crab(ctx, SIZE - PAD - 13 * 30, 92, 30)
@@ -131,7 +119,6 @@ function drawSummary(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: Wei
   const titleMax = SIZE - PAD * 2 - 13 * 30 - 24
   ctx.font = `800 64px ${SANS}`
   const words = s.title.split(' ')
-  // Up to two lines of title beside Clawde.
   let line = ''
   const out: string[] = []
   for (const w of words) {
@@ -142,7 +129,6 @@ function drawSummary(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: Wei
   out.slice(0, 2).forEach((l, i) => ctx.fillText(fit(ctx, l, titleMax), PAD, 232 + i * 72))
   if (s.pbs.length) label(ctx, `★ ${s.pbs.length} new PB${s.pbs.length > 1 ? 's' : ''}`, PAD, 232 + Math.min(out.length, 2) * 72 + 20, ACCENT)
 
-  // Stats as a list: label left, value right, rules between.
   const top = 560
   const row = 88
   const list = stats(s, unit)
@@ -153,7 +139,7 @@ function drawSummary(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: Wei
     ctx.font = `700 48px ${SANS}`
     const vw = ctx.measureText(value).width
     ctx.fillText(value, SIZE - PAD - vw, y + 60)
-    if (i === list.length - 1) return // the footer's rule closes the list
+    if (i === list.length - 1) return
     ctx.strokeStyle = LINE
     ctx.lineWidth = 2
     ctx.beginPath()
@@ -164,7 +150,6 @@ function drawSummary(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: Wei
   footer(ctx, s.date)
 }
 
-/** Design 2: Clawde huge, one giant number (the top PB, else total lifted). */
 function drawHeadline(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: WeightUnit) {
   backdrop(ctx, SIZE / 2, 300)
   const cell = 34
@@ -189,7 +174,6 @@ function drawHeadline(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: We
   footer(ctx, s.date)
 }
 
-/** Design 3: a logbook of every exercise, best set on the right. */
 function drawLog(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: WeightUnit) {
   backdrop(ctx, SIZE - 220, 200)
   crab(ctx, SIZE - PAD - 13 * 22, 86, 22)
@@ -203,7 +187,6 @@ function drawLog(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: WeightU
   ctx.fillText(`${formatElapsed(s.durationSeconds).toUpperCase()} · ${formatVolume(s.totalVolumeKg, unit).toUpperCase()}`, PAD, 252)
 
   const shown = s.lines.slice(0, 7)
-  // Below Clawde (his feet end at y ≈ 350).
   const top = 430
   const row = Math.min(80, (SIZE - PAD - 110 - top) / Math.max(1, shown.length))
   const pbNames = new Set(s.pbs.map((p) => p.name.toLowerCase()))
@@ -235,7 +218,6 @@ function drawLog(ctx: CanvasRenderingContext2D, s: WorkoutSummary, unit: WeightU
   footer(ctx, s.date)
 }
 
-/** Draws one design onto a new 1080 × 1080 canvas. Load the fonts first (loadShareFonts). */
 export function drawShareCard(summary: WorkoutSummary, unit: WeightUnit, style: ShareStyle = 'summary'): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = SIZE
@@ -247,7 +229,6 @@ export function drawShareCard(summary: WorkoutSummary, unit: WeightUnit, style: 
   return canvas
 }
 
-/** One design as a PNG file. Built ahead of the tap: iOS only opens the share sheet straight from one. */
 export async function buildShareFile(summary: WorkoutSummary, unit: WeightUnit, style: ShareStyle = 'summary'): Promise<File> {
   await loadShareFonts()
   const canvas = drawShareCard(summary, unit, style)
@@ -256,10 +237,6 @@ export async function buildShareFile(summary: WorkoutSummary, unit: WeightUnit, 
   return new File([blob], `workout-${summary.date}-${style}.png`, { type: 'image/png' })
 }
 
-/**
- * Shares the image (the share sheet on phones), or downloads it where files
- * can't be shared. Call it directly from the tap.
- */
 export async function shareFile(file: File, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -267,7 +244,6 @@ export async function shareFile(file: File, title: string): Promise<'shared' | '
       return 'shared'
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled'
-      // Fall through to a download.
     }
   }
   const url = URL.createObjectURL(file)

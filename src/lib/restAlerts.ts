@@ -1,19 +1,3 @@
-/**
- * Rest alerts: a push notification when a rest ends while the app is in the
- * background (phone locked, another app open). The in-app tone only plays
- * while the app is on screen, because iOS suspends web apps in the background.
- *
- * Pieces:
- * - this module: whether the device can do it, turning it on (notification
- *   permission + a push subscription) and the wired-up arm/cancel controller;
- * - lib/restAlarmController: when to arm and cancel (pure, tested);
- * - public/push-sw.js: shows the notification (imported by the service worker);
- * - supabase/functions/rest-alarm + migration 0007: stores alarms and sends
- *   them on time.
- *
- * Push needs a service worker, so it only works in the built app (not
- * `npm run dev`), and on iPhone only once the app is on the Home Screen.
- */
 import { isSupabaseConfigured, supabase } from './supabase'
 import { getDeviceShape } from './deviceShape'
 import { nanoid } from './nanoid'
@@ -23,13 +7,9 @@ import { useSettingsStore } from '../store/useSettingsStore'
 const FUNCTION_URL = isSupabaseConfigured ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/rest-alarm` : ''
 
 export type RestAlertSupport =
-  /** Can be turned on (or already is). */
   | 'available'
-  /** The athlete said no to notifications; only the OS settings can undo it. */
   | 'blocked'
-  /** iPhone/iPad in Safari: works once added to the Home Screen. */
   | 'install'
-  /** No push here (old browser, or no backend). */
   | 'unsupported'
 
 function isAppleMobile(): boolean {
@@ -56,7 +36,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))])
 }
 
-/** The service worker's registration; rejects in dev, where none is registered. */
 function registration(): Promise<ServiceWorkerRegistration> {
   return withTimeout(navigator.serviceWorker.ready, 5000)
 }
@@ -70,10 +49,6 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   }
 }
 
-/**
- * An access token that will still be valid when the rest ends: the server
- * checks it when the alarm is armed, which can be any time before then.
- */
 async function freshToken(validForMs: number): Promise<string | null> {
   if (!supabase) return null
   const { data } = await supabase.auth.getSession()
@@ -85,7 +60,6 @@ async function freshToken(validForMs: number): Promise<string | null> {
   return session.access_token
 }
 
-/** Posts as text/plain, which needs no CORS preflight (and works as a beacon). */
 function post(body: object, opts: { beacon?: boolean } = {}): Promise<Response> | null {
   const text = JSON.stringify(body)
   if (opts.beacon && typeof navigator.sendBeacon === 'function') {
@@ -107,12 +81,6 @@ interface Ready {
 let ready: Ready | null = null
 let preparing: Promise<Ready> | null = null
 
-/**
- * Fetches what subscribing needs (the service worker and the server's VAPID
- * key) ahead of the tap, so the tap can call subscribe() straight away:
- * Safari only allows it, and its permission prompt, inside a user gesture.
- * Call when a screen offering alerts opens.
- */
 export function prepareRestAlerts(): Promise<Ready> | null {
   if (ready) return Promise.resolve(ready)
   if (preparing || restAlertSupport() !== 'available') return preparing
@@ -121,8 +89,6 @@ export function prepareRestAlerts(): Promise<Ready> | null {
     const res = await fetch(FUNCTION_URL)
     if (!res.ok) throw new Error(`public key: ${res.status}`)
     const { publicKey } = (await res.json()) as { publicKey: string }
-    // Subscribed with another server key (keys rotated): pushes to it would
-    // be rejected, so drop it and let the athlete subscribe again.
     const sub = await reg.pushManager.getSubscription()
     const key = sub?.options?.applicationServerKey
     if (sub && key && bytesToB64url(key) !== publicKey) {
@@ -139,14 +105,9 @@ export function prepareRestAlerts(): Promise<Ready> | null {
 }
 
 function subscribe({ reg, publicKey }: Ready): Promise<PushSubscription> {
-  // Resolves with the existing subscription when there already is one.
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(publicKey) })
 }
 
-/**
- * Asks for notification permission and subscribes this device. Call straight
- * from a tap, with nothing awaited before it (see prepareRestAlerts).
- */
 export async function enableRestAlerts(): Promise<EnableResult> {
   const support = restAlertSupport()
   if (support === 'blocked') return { ok: false, message: BLOCKED }
@@ -154,10 +115,8 @@ export async function enableRestAlerts(): Promise<EnableResult> {
 
   try {
     if (ready) {
-      // subscribe() shows the permission prompt itself.
       await subscribe(ready)
     } else {
-      // Not prepared yet: ask for permission inside the tap, then subscribe.
       const permission =
         Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
       if (permission !== 'granted') throw new Error(permission)
@@ -179,11 +138,6 @@ export async function disableRestAlerts(): Promise<void> {
   await sub?.unsubscribe().catch(() => false)
 }
 
-/**
- * Turns the setting off if the device has lost what it needs (permission
- * withdrawn in iOS Settings, or the subscription revoked). Returns whether
- * alerts are on.
- */
 export async function checkRestAlerts(): Promise<boolean> {
   const { restAlerts, setRestAlerts } = useSettingsStore.getState()
   if (!restAlerts) return false
@@ -192,7 +146,6 @@ export async function checkRestAlerts(): Promise<boolean> {
   return ok
 }
 
-/** Sends a test alert through the whole pipeline in `delayMs`. */
 export async function sendTestAlert(delayMs = 5000): Promise<EnableResult> {
   try {
     const sub = await currentSubscription()
@@ -220,7 +173,6 @@ interface Prepared {
   subscription: PushSubscriptionJSON
 }
 
-/** Arms the alarm while the app is hidden mid-rest; see restAlarmController. */
 export const restAlarm = createRestAlarmController<Prepared>({
   now: () => Date.now(),
   isHidden: () => document.visibilityState === 'hidden',
@@ -245,13 +197,11 @@ export const restAlarm = createRestAlarmController<Prepared>({
 
 let listening = false
 
-/** Starts following page visibility (once). */
 export function watchVisibilityForRestAlarm(): void {
   if (listening || typeof document === 'undefined') return
   listening = true
   document.addEventListener('visibilitychange', () =>
     document.visibilityState === 'hidden' ? restAlarm.hidden() : restAlarm.shown(),
   )
-  // iOS can skip visibilitychange when the app is swiped away.
   window.addEventListener('pagehide', () => restAlarm.hidden())
 }

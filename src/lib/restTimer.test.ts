@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_TIMER, createRestTimer } from './restTimer'
 import type { SetClock, TimerState } from '../types'
 
-/** A rest timer on a fake clock, tone and alert, with the store as a plain object. */
 function setup(state: { timer: TimerState; setClock: SetClock | null } = { timer: IDLE_TIMER, setClock: null }) {
   let now = 1_000_000
   const tones: { seconds: number; cancelled: boolean }[] = []

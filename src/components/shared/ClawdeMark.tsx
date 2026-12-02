@@ -3,31 +3,16 @@ import { crabCells } from '../../lib/crabArt'
 interface ClawdeMarkProps {
   size?: number
   className?: string
-  /** A couple of gentle breaths as Clawde appears */
   idle?: boolean
-  /** Playful bounce + sweat flick — fire this on scroll-up */
   cheer?: boolean
-  /** Show the dripping sweat bead */
   sweat?: boolean
-  /**
-   * Text alternative, when the mark means something on its own. Left out,
-   * it's decoration (next to the app's name, as a chat avatar, beside a
-   * heading) and hidden from screen readers.
-   */
   label?: string
 }
 
-// Each pixel cell is CELL units wide, giving a ~104×96 coordinate space so the
-// shared bob/cheer/sweat keyframes (tuned for a ~100-unit canvas) read right.
 const CELL = 8
-const BLEED = 0.4 // tiny overlap so adjacent cells never show a seam when scaled
+const BLEED = 0.4
 const CELLS = crabCells()
 
-/**
- * Clawde the crab — the Claude Code mascot, now in a sweatband. Rendered as
- * crisp pixel rects so it stays sharp at any size and matches the home-screen
- * app icon generated from the same grid.
- */
 export function ClawdeMark({ size = 40, className = '', idle = true, cheer = false, sweat = false, label }: ClawdeMarkProps) {
   return (
     <svg
@@ -54,7 +39,6 @@ export function ClawdeMark({ size = 40, className = '', idle = true, cheer = fal
         ))}
       </g>
 
-      {/* A bead of sweat that drips off the band's right tip */}
       {sweat && (
         <g className="clawde-sweat" style={{ transformOrigin: '100px 52px' }}>
           <rect x="96" y="50" width="8" height="9" fill="#7cc5ff" />

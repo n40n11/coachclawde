@@ -13,7 +13,6 @@ const RPE_HINTS: Record<number, string> = {
   6: 'Hard-ish', 7: 'Hard', 8: 'Very hard', 9: 'Nearly max', 10: 'All out',
 }
 
-/** One-tap 1–10 effort (session RPE) picker. */
 export function RpePicker({
   value, onChange, legend = 'Effort, 1 to 10', legendClassName = 'sr-only',
 }: { value: number | undefined; onChange: (v: number) => void; legend?: string; legendClassName?: string }) {
@@ -40,14 +39,9 @@ export function RpePicker({
   )
 }
 
-/**
- * "Did something else?" / "Log a session". A swap is logged against the
- * planned session; a standalone log also asks which day.
- */
 export function QuickLogSheet({
   plannedTitle, defaultMinutes = 45, onSave, onClose,
 }: {
-  /** Set when logging a swap for a planned session. */
   plannedTitle?: string
   defaultMinutes?: number
   onSave: (input: QuickLogInput) => void

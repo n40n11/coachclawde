@@ -13,9 +13,6 @@ const log = (plannedSessionId: string, weekPlanId: string, date: string): Logged
 })
 
 describe('week-scoped session ids', () => {
-  // The reported bug: last week's "session-mon-upper" was done; this week's
-  // plan reused the id for today, so today's session looked done and vanished
-  // from Home while the count said 1/2.
   const lastWeek = plan('2026-09-21', [session('session-mon-upper', '2026-09-21')])
   const thisWeek = plan('2026-09-28', [session('session-mon-upper', '2026-09-28'), session('session-tue-lower', '2026-09-29')])
   const oldLog = log('session-mon-upper', 'plan-2026-09-21', '2026-09-21')

@@ -1,19 +1,5 @@
 import type { LoggedSession, WeekPlan } from '../types'
 
-/**
- * Week-scoped session ids.
- *
- * A logged session points at its planned session by `plannedSessionId`, and
- * Claude names sessions like "session-mon-upper". Those names repeat week to
- * week, so a new week's session could look "already done" (matched by an old
- * week's log) and vanish from Home, while the week count still included it.
- *
- * Every session id is therefore suffixed with its plan's week
- * ("session-mon-upper--2026-10-05"), and duplicates within a week get a
- * counter. Stored plans and logs are re-linked the same way when they're read,
- * so existing history stays attached. Deterministic and idempotent: running it
- * again changes nothing, so local and synced copies always agree.
- */
 
 const SEP = '--'
 
@@ -21,12 +7,10 @@ export function isWeekScoped(id: string, weekStartDate: string): boolean {
   return id.endsWith(`${SEP}${weekStartDate}`) || new RegExp(`${SEP}${weekStartDate}-\\d+$`).test(id)
 }
 
-/** A session id without its week suffix, for copying a session into another week. */
 export function unscopeSessionId(id: string, weekStartDate: string): string {
   return id.replace(new RegExp(`${SEP}${weekStartDate}(-\\d+)?$`), '')
 }
 
-/** Scopes every session id in a plan to its week. Returns the same plan when nothing changes. */
 export function scopeSessionIds(plan: WeekPlan): WeekPlan {
   const seen = new Set<string>()
   let changed = false
@@ -45,10 +29,6 @@ export function scopeSessionIds(plan: WeekPlan): WeekPlan {
   return changed ? { ...plan, sessions } : plan
 }
 
-/**
- * Scopes all plans and points every log at its session's new id: by the
- * log's plan when it has one, else by the old id and the session date.
- */
 export function scopePlansAndLogs(
   plans: WeekPlan[],
   logs: LoggedSession[],

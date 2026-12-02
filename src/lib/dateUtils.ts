@@ -1,13 +1,11 @@
 import { differenceInYears, format, formatDistanceToNow, isToday, isTomorrow, isPast, isThisWeek, isValid, parseISO } from 'date-fns'
 
-/** True for a plausible date of birth: a real yyyy-mm-dd date from 1900 up to today. */
 export function isValidBirthDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const d = parseISO(value)
   return isValid(d) && value >= '1900-01-01' && d <= new Date()
 }
 
-/** Whole years old on `now`, or undefined when there's no usable birth date. */
 export function ageFromBirthDate(birthDate: string | undefined, now: Date = new Date()): number | undefined {
   if (!birthDate || !isValidBirthDate(birthDate)) return undefined
   return differenceInYears(now, parseISO(birthDate))
@@ -60,11 +58,6 @@ export function secondsToDisplay(remaining: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-/**
- * The athlete's local calendar day (`YYYY-MM-DD`) a logged session belongs
- * to: the day it was finished, else its planned date. `completedAt` is a UTC
- * timestamp, so it is converted to local time before the date is taken.
- */
 export function sessionDayKey(s: { date: string; completedAt?: string }): string {
   return s.completedAt ? format(parseISO(s.completedAt), 'yyyy-MM-dd') : s.date.slice(0, 10)
 }

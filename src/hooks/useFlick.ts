@@ -1,19 +1,6 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { DRAG_SLOP, axisOf, dirAlong, dragAxis, flickCommits, type Axis, type FlickDir } from '../lib/swipe'
 
-/**
- * Drag-and-flick on one element, in any of four directions, with pointer
- * events so touch and mouse both work. Once a press has moved past the slop
- * it locks to the axis it moved most on; a drag along an axis with no action
- * is left alone. While dragging, `x` / `y` follow the finger, but only in a
- * direction that has an action (0 otherwise). A release that `flickCommits`
- * runs that direction's action (the offset stays put, as the element is on
- * its way out); anything else springs back. A drag never also counts as a
- * tap: the click that follows it is swallowed.
- *
- * Give the element `touch-action: none` if it has an up or down action, or
- * `pan-y` if it only has left or right ones, so scrolling still works.
- */
 export function useFlick(actions: Partial<Record<FlickDir, () => void>>) {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
@@ -37,7 +24,6 @@ export function useFlick(actions: Partial<Record<FlickDir, () => void>>) {
     if (!moved.current) {
       if (Math.hypot(dx, dy) < DRAG_SLOP) return
       const a = dragAxis(dx, dy)
-      // Nothing to do this way: let the browser have it (a scroll).
       if (!allowed.some((d) => axisOf(d) === a)) {
         start.current = null
         return
@@ -79,7 +65,6 @@ export function useFlick(actions: Partial<Record<FlickDir, () => void>>) {
       onPointerMove,
       onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, false),
       onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, true),
-      // Capture phase: stops the tap handlers of buttons inside, after a drag.
       onClickCapture: (e: MouseEvent<HTMLElement>) => {
         if (!moved.current) return
         moved.current = false

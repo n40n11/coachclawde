@@ -25,7 +25,6 @@ describe('autoFinishTarget', () => {
   it('otherwise the next open set, in the touched exercise or the one in progress', () => {
     expect(autoFinishTarget(list, {}, 0)).toEqual({ exerciseIdx: 0, setIndex: 1 })
     expect(autoFinishTarget(list, { exerciseIdx: 1 }, 0)).toEqual({ exerciseIdx: 1, setIndex: 0 })
-    // A done set was touched: fall back to the next open one.
     expect(autoFinishTarget(list, { exerciseIdx: 0, setIndex: 0 }, 0)).toEqual({ exerciseIdx: 0, setIndex: 1 })
   })
 

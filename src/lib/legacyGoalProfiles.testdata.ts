@@ -1,13 +1,6 @@
 import type { UserProfile } from '../types'
 
-/**
- * Test athletes whose profiles came from the pre-1.1 onboarding goal tree
- * (deleted; it's on the `cardio-archive` branch). Real accounts from those
- * builds still carry goals like these, so the prompt must keep handling them.
- * Each was built on 2026-10-01 12:00 local time.
- */
 export const LEGACY_GOAL_PATCHES = {
-  /** Gym lifter chasing bigger squat, bench and deadlift, 3 × 60 min. */
   gymLifter: {
     "goal": {
       "version": 1,
@@ -62,7 +55,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": true,
     "programWeek": 1
   },
-  /** 10 km runner with no equipment, 3 × 45 min. */
   runnerNoStrength: {
     "goal": {
       "version": 1,
@@ -122,7 +114,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": false,
     "programWeek": 1
   },
-  /** Recomp at home with bodyweight only, 3 × 30 min. */
   homeBodyweight: {
     "goal": {
       "version": 1,
@@ -180,7 +171,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": false,
     "programWeek": 1
   },
-  /** All-round strength with weights at home, 3 × 45 min. */
   homeWeights: {
     "goal": {
       "version": 1,
@@ -235,7 +225,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": true,
     "programWeek": 1
   },
-  /** In-season rugby player wanting power, match on Saturday, 2 × 45 min. */
   rugby: {
     "goal": {
       "version": 1,
@@ -300,7 +289,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": true,
     "programWeek": 1
   },
-  /** New lifter, all-round strength in a gym, 3 × 45 min. */
   gymAllRound: {
     "goal": {
       "version": 1,
@@ -355,7 +343,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": true,
     "programWeek": 1
   },
-  /** The gym lifter above, with a knee niggle. */
   kneeLifter: {
     "goal": {
       "version": 1,
@@ -414,7 +401,6 @@ export const LEGACY_GOAL_PATCHES = {
     "gymAccess": true,
     "programWeek": 1
   },
-  /** Half marathon on 2027-03-14 aiming for 1:45:00, 4 × 60 min. */
   halfMarathoner: {
     "goal": {
       "version": 1,

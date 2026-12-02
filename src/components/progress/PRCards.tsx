@@ -5,7 +5,6 @@ import type { WeightPR, CardioPR } from '../../lib/prComputations'
 import { useUnits } from '../../store/useSettingsStore'
 import { formatWeight, localize } from '../../lib/units'
 
-/** Card listing the heaviest set logged per lift. Pass `limit` for a preview. */
 export function WeightPRCard({ prs, limit }: { prs: WeightPR[]; limit?: number }) {
   const shown = limit ? prs.slice(0, limit) : prs
   const units = useUnits()
@@ -38,7 +37,6 @@ export function WeightPRCard({ prs, limit }: { prs: WeightPR[]; limit?: number }
   )
 }
 
-/** Card listing the fastest time logged per cardio piece. Pass `limit` for a preview. */
 export function CardioPRCard({ prs, limit }: { prs: CardioPR[]; limit?: number }) {
   const shown = limit ? prs.slice(0, limit) : prs
   const units = useUnits()

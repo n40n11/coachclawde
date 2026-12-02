@@ -5,11 +5,6 @@ import { restAlarm, watchVisibilityForRestAlarm } from '../lib/restAlerts'
 import { restAlertUrl } from '../lib/alertLink'
 import { createRestTimer } from '../lib/restTimer'
 
-/**
- * Queues three countdown pips and the "rest over" tone on the audio clock, so
- * they sound on time even if the page's timers are throttled. Android also
- * vibrates. Starting a rest is a tap, which unlocks audio.
- */
 function scheduleTone(seconds: number): CueHandle {
   unlockAudio()
   const handles: CueHandle[] = []
@@ -20,7 +15,6 @@ function scheduleTone(seconds: number): CueHandle {
   return combine(handles)
 }
 
-/** The app's one rest timer (rules in lib/restTimer). */
 const restTimer = createRestTimer({
   now: () => Date.now(),
   scheduleTone,
@@ -32,11 +26,6 @@ const restTimer = createRestTimer({
 
 let wired = false
 
-/**
- * Once per app launch: follow page visibility, and pick up a rest that was
- * running when the app was closed. Audio only starts after a tap (iOS,
- * Chrome), so a restored tone is re-timed on the first touch.
- */
 function wireUp() {
   if (wired || typeof document === 'undefined') return
   wired = true
@@ -60,8 +49,6 @@ export function useRestTimer() {
   useEffect(wireUp, [])
 
   useEffect(() => {
-    // When there's no active timer we leave `remaining` as-is — the overlay is
-    // hidden anyway, and the next timer re-syncs `remaining` immediately below.
     if (!timer.isActive || !timer.endTime) return
     const endTime = timer.endTime
 

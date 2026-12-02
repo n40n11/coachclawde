@@ -3,20 +3,12 @@ import { ExternalLink } from 'lucide-react'
 import { Button } from './Button'
 import { openClaudeApp, openClaudeWeb } from '../../lib/openClaude'
 
-/**
- * "Open Claude" button: copies the prompt, then hands off to the installed
- * Claude app (already signed in) rather than a browser tab. If the app doesn't
- * open, reveals a link to claude.ai in the browser instead. The browser link is
- * always a direct tap so it isn't popup-blocked.
- */
 export function OpenClaudeButton({
   text, onCopied, appMissing: appMissingInitially = false, onOpened,
 }: {
   text: string
   onCopied?: () => void
-  /** Start with the browser fallback surfaced (the app already failed to open). */
   appMissing?: boolean
-  /** Called once Claude (app or browser) has been opened. */
   onOpened?: () => void
 }) {
   const [appMissing, setAppMissing] = useState(appMissingInitially)
@@ -26,7 +18,6 @@ export function OpenClaudeButton({
       await navigator.clipboard.writeText(text)
       onCopied?.()
     } catch {
-      // Clipboard may be unavailable — the prompt is still visible to copy by hand.
     }
   }
 
@@ -39,8 +30,6 @@ export function OpenClaudeButton({
   }
 
   async function handleOpenWeb() {
-    // Start the copy before the new tab steals focus, but open the tab
-    // synchronously within the tap so it isn't popup-blocked.
     const copying = copy()
     openClaudeWeb(text)
     onOpened?.()

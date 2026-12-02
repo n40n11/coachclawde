@@ -8,7 +8,6 @@ interface PageHeaderProps {
   title: string
   subtitle?: string
   backTo?: string
-  /** Custom back handler. Takes precedence over `backTo` (e.g. to go back in history). */
   onBack?: () => void
   right?: ReactNode
 }
@@ -17,7 +16,6 @@ export function PageHeader({ title, subtitle, backTo, onBack, right }: PageHeade
   const navigate = useNavigate()
   const showBack = onBack || backTo
   useDocumentTitle(title)
-  // The edge swipe (layout/EdgeSwipeBack) does what this Back button does.
   const back = () => (onBack ? onBack() : navigate(backTo!))
   const backRef = useRef(back)
   useEffect(() => { backRef.current = back })
@@ -44,10 +42,6 @@ export function PageHeader({ title, subtitle, backTo, onBack, right }: PageHeade
   )
 }
 
-/**
- * A round icon link for the page header (Settings, Edit program, Plan your
- * week): a native link, so it's announced and behaves as navigation.
- */
 export function HeaderIconLink({ to, label, children }: { to: string; label: string; children: ReactNode }) {
   return (
     <Link

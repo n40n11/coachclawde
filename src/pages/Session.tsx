@@ -31,7 +31,6 @@ import { MovementGuide } from '../components/session/MovementGuide'
 import { logForSession } from '../lib/weekStatus'
 import { dispatchWorkout, plannedExerciseOf, type WorkoutEvent, type WorkoutResult } from '../lib/activeWorkout'
 
-/** The current time, for event handlers (kept out of the component body). */
 const currentTime = () => Date.now()
 
 function usePlannedSession(sessionId: string | undefined): PlannedSession | undefined {
@@ -43,17 +42,10 @@ function usePlannedSession(sessionId: string | undefined): PlannedSession | unde
 }
 
 export function Session() {
-  // `/session/:id/next/:exerciseId` (a rest alert): open at the exercise up next.
   const { id, exerciseId: revealId } = useParams<{ id: string; exerciseId?: string }>()
   const navigate = useNavigate()
   const planned = usePlannedSession(id)
 
-  // The sheet slides down to whatever it was opened over (History, Home,
-  // Program history, …): that's the screen underneath. Opened first thing
-  // (a deep link, a rest alert) there's nothing in the app to go back to, so
-  // it's Home. React Router numbers its history entries in `idx`.
-  // Runs once the sheet has slid away (WorkoutSheet); the view transition
-  // fades the tab bar and the dock circle in.
   const goBack = () => withViewTransition(() =>
     ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
       ? afterPopstate(() => navigate(-1))
@@ -74,15 +66,11 @@ export function Session() {
   const [confirmReset, setConfirmReset] = useState(false)
 
   const weekPlan = weekPlans.find((p) => p.sessions.some((s) => s.id === id))
-  // A session's own log (lib/weekStatus); a log with no plan (a quick log) by id.
   const existingLog = weekPlan && id
     ? logForSession(weekPlan, id, loggedSessions)
     : loggedSessions.find((ls) => ls.plannedSessionId === id)
-  // The screen keeps no copy of the log: it reads the store's (lib/activeWorkout).
   const loggedSession = existingLog ?? null
 
-  // When a rest runs out on screen, only a tone plays: say it too, for screen
-  // reader users with the sound off. Not when it was skipped (that's a tap).
   const [restOver, setRestOver] = useState('')
   const lastRest = useRef<{ endsAt: number; label: string } | null>(null)
   useEffect(() => {
@@ -95,7 +83,6 @@ export function Session() {
     if (ended && Date.now() >= ended.endsAt - 1000) setRestOver(`Rest over. ${ended.label}`)
   }, [resting, restEndsAt, restLabel])
 
-  // Keep the screen on while a workout is being logged.
   useWakeLock(!!loggedSession && loggedSession.status !== 'complete')
 
   useEffect(() => {
@@ -103,14 +90,10 @@ export function Session() {
     return () => setActiveSession(null)
   }, [id, setActiveSession])
 
-  // Fetch the movement-guide library now, while there's likely signal, so the
-  // help buttons work (from the service-worker cache) mid-workout.
   useEffect(() => {
     if (planned?.type !== 'cardio') warmExerciseDb()
   }, [planned?.type])
 
-  // Opened from a rest alert: make the exercise up next the active one,
-  // expand it and scroll to it, then drop it from the URL.
   const [reveal, setReveal] = useState<{ target: string; n: number }>({ target: '', n: 0 })
   const [seenReveal, setSeenReveal] = useState<string | undefined>(undefined)
   if (revealId !== seenReveal) {
@@ -148,23 +131,16 @@ export function Session() {
     )
   }
 
-  /** The planned exercise behind a logged one (lib/activeWorkout). */
   function plannedOf(le: LoggedExercise, i: number) {
     return plannedExerciseOf(planned!, le, i)
   }
 
-  /** This session's log as the store has it right now (never a copy taken at render). */
   function currentLog(): LoggedSession | null {
     const st = useAppStore.getState()
     const plan = st.weekPlans.find((p) => p.sessions.some((s) => s.id === id))
     return (plan && id ? logForSession(plan, id, st.loggedSessions) : st.loggedSessions.find((ls) => ls.plannedSessionId === id)) ?? null
   }
 
-  /**
-   * Sends a tap to the workout's rules (lib/activeWorkout), which read and save
-   * the store's log, and applies what comes back: the rest timer, the set
-   * clock and the exercise to open.
-   */
   function run(event: WorkoutEvent): WorkoutResult {
     const st = useAppStore.getState()
     const store = { current: currentLog, add: addLoggedSession, save: (l: LoggedSession) => updateLoggedSession(l.id, l) }
@@ -177,7 +153,6 @@ export function Session() {
     return r
   }
 
-  /** Runs a set event on the workout's log (each change reaches the account on its own: lib/pushOnChange). */
   function runOnLog(event: WorkoutEvent) {
     if (!currentLog()) return
     run(event)
@@ -200,21 +175,14 @@ export function Session() {
     runOnLog({ kind: 'untick', exerciseIdx, setIndex })
   }
 
-  /** A new exercise order (reordering), saved to the store. */
   function commitExercises(exercises: LoggedExercise[]) {
     const log = currentLog()
     if (log) updateLoggedSession(log.id, { loggedExercises: exercises })
   }
 
-  /**
-   * Auto-finish (lib/autoFinish): once the grace period after a rest is over,
-   * the athlete's next tap finishes the set in progress (orange tick) and
-   * starts the next rest. A tap on a tick is left to the tick itself.
-   */
   function maybeAutoFinish(e: ReactPointerEvent) {
     const st = useAppStore.getState()
     const list = loggedSession?.loggedExercises
-    // Beta feature, on by default; Settings → Beta features turns it off.
     if (!useSettingsStore.getState().autoSetTimer) return
     const clock = st.setClock
     if (clock?.sessionId !== planned!.id || st.timer.isActive || !list || isAlreadyComplete || reordering) return
@@ -230,7 +198,6 @@ export function Session() {
       Math.max(0, list.findIndex((l) => l.plannedExerciseId === activeExerciseId)),
     )
     if (!pick) return
-    // Timed holds have their own stopwatch.
     if (plannedOf(list[pick.exerciseIdx], pick.exerciseIdx)?.sets[pick.setIndex]?.durationSeconds != null) return
     completeSet(pick.exerciseIdx, pick.setIndex, { unconfirmed: true })
   }
@@ -238,7 +205,6 @@ export function Session() {
   function openComplete() {
     const log = currentLog()
     if (!log) return
-    // Elapsed time runs from Start Session to this tap.
     setSummary(summarizeWorkout(log, useAppStore.getState().loggedSessions, new Date()))
   }
 
@@ -246,7 +212,6 @@ export function Session() {
     if (!currentLog()) return
     run({
       kind: 'finish',
-      // When Complete Session was tapped, so the log matches the elapsed time shown.
       finishedAt: summary?.finishedAt ?? new Date().toISOString(),
       updates: {
         status: 'complete',
@@ -258,7 +223,6 @@ export function Session() {
     })
   }
 
-  /** "Delete workout": every logged set goes, and the session is back to not started. */
   function deleteWorkout() {
     const log = currentLog()
     if (!log) return
@@ -268,7 +232,6 @@ export function Session() {
     setReordering(false)
   }
 
-  /** Stops this session's set clock (never another session's). */
   function stopSetTimer() {
     if (useAppStore.getState().setClock?.sessionId === planned!.id) startSetClock(null)
   }
@@ -278,7 +241,6 @@ export function Session() {
     navigate('/')
   }
 
-  /** "Did something else?" — replaces this session's log with the swap. */
   function handleQuickLog(input: QuickLogInput) {
     if (!planned) return
     const current = useAppStore.getState().loggedSessions.find((ls) => ls.plannedSessionId === planned.id)
@@ -291,13 +253,11 @@ export function Session() {
   }
 
   const isAlreadyComplete = existingLog?.status === 'complete'
-  // Cardio sessions only come from older plans now: they're logged by hand.
   const legacyCardio = planned.type === 'cardio'
   const logged = loggedSession?.loggedExercises ?? []
   const totalExercises = logged.length || planned.exercises?.length || 0
   const completedExercises = logged.filter((ex) => ex.sets.every((s) => s.completed || s.skipped)).length
   const progressPercent = totalExercises > 0 ? Math.round((completedExercises / totalExercises) * 100) : 0
-  // The set under way since the last rest: the next open one, in the exercise in progress.
   const clockHere = setClock?.sessionId === planned.id && !resting ? setClock : null
   const activeIdx = Math.max(0, logged.findIndex((l) => l.plannedExerciseId === activeExerciseId))
   const inProgress = clockHere ? nextOpenSet(logged, activeIdx) : null
@@ -320,7 +280,6 @@ export function Session() {
         style={{ scrollPaddingTop: '0.75rem', scrollPaddingBottom: 'calc(var(--tabbar-clearance) + var(--kb))' }}
         onPointerDownCapture={maybeAutoFinish}
       >
-        {/* Session meta */}
         <div className="px-4 py-4 flex items-center gap-4">
           <div className="flex items-center gap-1.5 text-xs text-[#949494]">
             <Clock size={13} aria-hidden />
@@ -339,7 +298,6 @@ export function Session() {
           )}
         </div>
 
-        {/* Warmup */}
         {!legacyCardio && (!!planned.warmup || !!planned.warmupExercises?.length) && (
           <div className="mx-4 mb-4">
             <RoutineCard title="Warmup" summary={planned.warmup} items={planned.warmupExercises} />
@@ -385,7 +343,6 @@ export function Session() {
           </div>
         )}
 
-        {/* Peek: the plan's exercises, read only, without starting the session. */}
         {!legacyCardio && !loggedSession && !isAlreadyComplete && peeking && (
           <PeekList id="session-peek" planned={planned} units={units} />
         )}
@@ -401,7 +358,6 @@ export function Session() {
           </div>
         )}
 
-        {/* Exercises, in the athlete's order */}
         {!legacyCardio && logged.length > 0 && (
           <div className="px-4 flex flex-col gap-3">
             <div className="flex items-center justify-between px-1">
@@ -453,15 +409,12 @@ export function Session() {
           </div>
         )}
 
-        {/* Cooldown */}
         {!legacyCardio && (!!planned.cooldown || !!planned.cooldownExercises?.length) && (loggedSession || peeking) && (
           <div className="mx-4 mt-4">
             <RoutineCard title="Cooldown" summary={planned.cooldown} items={planned.cooldownExercises} />
           </div>
         )}
 
-        {/* Finishing lives at the end of the workout, not pinned over it:
-            the screen's bottom stays free for the minimised rest timer. */}
         {!legacyCardio && loggedSession && !isAlreadyComplete && (
           <div className="px-4 mt-6 flex flex-col items-center gap-3">
             <Button onClick={openComplete} fullWidth size="lg">
@@ -480,18 +433,13 @@ export function Session() {
           </div>
         )}
 
-        {/* Room to scroll the end of the session clear of the minimised rest
-            timer, which docks where the tab bar sits on other screens. */}
         {restBarShowing && <div aria-hidden className="h-[calc(var(--tabbar-h)+var(--tabbar-gap))]" />}
-        {/* The keyboard covers the sheet's end: room to scroll a field above it. */}
         <div aria-hidden className="h-(--kb)" />
       </div>
 
-      {/* Rest timer overlay: squeeze the bar left to close the sheet. */}
       <RestTimerOverlay />
       <p role="status" className="sr-only">{restOver}</p>
 
-      {/* Workout complete: full screen, the breakdown, sharing and how it felt */}
       {summary && (
         <WorkoutComplete
           summary={summary}
@@ -527,11 +475,9 @@ export function Session() {
   )
 }
 
-/** Peek: the planned exercises and their sets, to look over before starting. */
 function PeekList({ id, planned, units }: { id: string; planned: PlannedSession; units: Units }) {
   const [guide, setGuide] = useState<PlannedExercise | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  // Bring the list's start into view: it opens below the fold.
   useEffect(() => {
     heading.current?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
   }, [])
@@ -591,7 +537,6 @@ function DidSomethingElse({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** A session logged with no plan behind it ("Log a session"). */
 function LoggedActivityView({ log, onBack }: { log: LoggedSession; onBack: () => void }) {
   return (
     <WorkoutSheet title={log.title} subtitle={formatSessionDate(log.date)} onClose={onBack}>

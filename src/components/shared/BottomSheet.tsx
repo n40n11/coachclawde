@@ -3,27 +3,9 @@ import { X } from 'lucide-react'
 import { FixedLayer } from '../layout/FixedLayer'
 import { useModal } from '../../hooks/useModal'
 
-/**
- * Slide-up bottom sheet over a dimmed backdrop. Tapping the backdrop closes it
- * unless `dismissOnBackdrop` is false (use that when the sheet holds typed
- * input that a stray tap shouldn't throw away). It's modal (see `useModal`):
- * focus moves in, the page behind is inert, Escape closes it (a deliberate
- * key, like the ✕) and focus goes back to the opener afterwards.
- *
- * Rendered into the fixed layer (see FixedLayer) so it can be opened from
- * inside tiles, rows and other overflow-hidden containers, and so it anchors
- * to the real screen bottom in the installed iPhone app. Lay the content out as a flex column: give the
- * scrolling middle `flex-1 overflow-y-auto`, and end with a footer that uses
- * `pb-edge` so it clears the home indicator.
- *
- * Device fit: the sheet stays phone-width (a little wider on tablets), lifts
- * itself above the on-screen keyboard via `--kb` (see `useKeyboardInset`) and
- * caps its height to the space left under the status bar.
- */
 export function BottomSheet({
   label, onClose, children, dismissOnBackdrop = true,
 }: {
-  /** Accessible name for the dialog. */
   label: string
   onClose: () => void
   children: ReactNode
@@ -53,7 +35,6 @@ export function BottomSheet({
   )
 }
 
-/** The sheet's ✕ — a full 44 × 44 touch target. */
 export function SheetCloseButton({ onClose, label = 'Close' }: { onClose: () => void; label?: string }) {
   return (
     <button

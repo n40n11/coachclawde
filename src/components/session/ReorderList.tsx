@@ -12,15 +12,9 @@ interface ReorderListProps {
   onChange: (ids: string[]) => void
 }
 
-/**
- * A list you reorder by dragging the grip (touch or mouse), or with the
- * up/down buttons. Rows swap live as the dragged row passes a neighbour's
- * midpoint, so what you see is the order you'll get.
- */
 export function ReorderList({ items, onChange }: ReorderListProps) {
   const [dragId, setDragId] = useState<string | null>(null)
   const [offset, setOffset] = useState(0)
-  // One announcement per move, in a status region that's always present.
   const [announcement, setAnnouncement] = useState('')
   const rows = useRef(new Map<string, HTMLLIElement>())
   const drag = useRef<{ id: string; startY: number; base: number } | null>(null)
@@ -52,8 +46,6 @@ export function ReorderList({ items, onChange }: ReorderListProps) {
     const me = rows.current.get(d.id)
     if (!me) return
     const gap = 8
-    // Passed the neighbour below/above by half its height: swap, and keep the
-    // row under the finger by moving the drag origin by the neighbour's size.
     const below = rows.current.get(order[at + 1])
     const above = rows.current.get(order[at - 1])
     if (below && dy > below.offsetHeight / 2 + gap / 2) {
@@ -98,8 +90,6 @@ export function ReorderList({ items, onChange }: ReorderListProps) {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
-              // Vertical drags are the reorder, so only horizontal panning is
-              // left to the browser.
               className="w-10 h-10 flex items-center justify-center text-[#949494] cursor-grab active:cursor-grabbing touch-pan-x"
             >
               <GripVertical size={18} aria-hidden />
@@ -108,8 +98,6 @@ export function ReorderList({ items, onChange }: ReorderListProps) {
               <p className="text-sm font-semibold text-[#f5f5f0] truncate">{item.label}</p>
               {item.sub && <p className="text-xs text-[#949494]">{item.sub}</p>}
             </div>
-            {/* aria-disabled, not disabled, at the ends: moving a row to the
-                top keeps focus on its (now inactive) up button. */}
             <button
               type="button"
               aria-label={`Move ${item.label} up`}

@@ -6,7 +6,6 @@ import type { UserProfile } from '../types'
 
 const monday = new Date('2026-10-05T00:00:00')
 
-/** The prompt for an athlete who onboarded with the old goal tree. */
 function promptFor(patch: Partial<UserProfile>, extra: Partial<UserProfile> = {}): string {
   const profile = { ...DEFAULT_PROFILE, dietaryNotes: [], onboarded: true, ...patch, ...extra } as UserProfile
   return buildWeekPlanPrompt(['Mon', 'Wed', 'Fri'], '', 60, undefined, monday, profile, [])
@@ -24,7 +23,6 @@ describe('the plan prompt is tailored to the athlete', () => {
       expect(gymLifter).not.toMatch(word)
     }
     expect(gymLifter).toMatch(/You are an experienced strength coach/)
-    // Every training day is a lifting day: no mobility sessions they didn't ask for.
     expect(gymLifter).toMatch(/Every session is `type: "weights"`/)
     expect(gymLifter).not.toMatch(/active-recovery/)
     expect(gymLifter).toMatch(/Build the main lifts/)

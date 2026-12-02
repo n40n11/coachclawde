@@ -1,8 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// The smoke test (e2e/smoke.e2e.ts): a production build in demo mode, on a
-// phone-sized Chromium. Runs in CI only, on merge to main and before each
-// release: `npm run smoke`. Named *.e2e.ts so Vitest never picks it up.
 const PORT = 4173
 
 export default defineConfig({

@@ -35,15 +35,9 @@ export function Settings() {
   const [profileSaved, setProfileSaved] = useState(false)
   const [confirmHealth, setConfirmHealth] = useState(false)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
-  // Changes made here that haven't reached the account (lib/outbox): signing out would lose them.
   const pendingChanges = useAppStore((s) => s.outbox.length)
   const healthFlags = profile.goal?.health.flags ?? []
 
-  /**
-   * Health-screen answers are special-category data: let the athlete delete
-   * them. Injuries stay (they're edited by the athlete and safety-critical),
-   * but the medical flags and conservative mode go.
-   */
   function deleteHealthInfo() {
     if (!profile.goal) return
     const flags = profile.injuries.length ? (['injury'] as const) : []
@@ -52,13 +46,11 @@ export function Settings() {
   }
 
   function setWeightUnit(u: WeightUnit) {
-    // Keep the body-weight field showing the same weight in the new unit.
     if (Number(weight)) setWeight(String(toWeight(fromWeight(Number(weight), units.weight), u)))
     setUnits({ weight: u })
   }
 
   function handleSaveProfile() {
-    // Never wipe a previously-set name with a blank field.
     const nextName = name.trim() || profile.name
     setName(nextName)
     setProfile({
@@ -66,7 +58,6 @@ export function Settings() {
       weightKg: Number(weight) ? fromWeight(Number(weight), units.weight) : profile.weightKg,
       heightCm: Number(height) || profile.heightCm,
       sex,
-      // Blank clears it; a half-typed or out-of-range date keeps the old one.
       birthDate: birthDate === '' ? undefined : isValidBirthDate(birthDate) ? birthDate : profile.birthDate,
     })
     setProfileSaved(true)
@@ -78,7 +69,6 @@ export function Settings() {
       <PageHeader title="Settings" backTo="/progress" />
 
       <div className="flex flex-col gap-5 px-4 pt-4">
-        {/* Account & Sync */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">
             Account &amp; Sync
@@ -111,7 +101,6 @@ export function Settings() {
                       Sign out
                     </Button>
                   </div>
-                  {/* Always in the page, so a failed sync is announced. */}
                   <div role="alert">
                     {syncStatus === 'error' && (
                       <div className={`flex items-start gap-2 rounded-xl p-3 ${pendingChanges ? 'text-amber-400 bg-amber-500/10' : 'text-red-400 bg-red-500/10'}`}>
@@ -132,7 +121,6 @@ export function Settings() {
           </Card>
         </div>
 
-        {/* Profile */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Profile</h2>
           <Card>
@@ -201,13 +189,11 @@ export function Settings() {
                 {profileSaved ? <CheckCircle size={16} /> : null}
                 {profileSaved ? 'Saved' : 'Save profile'}
               </Button>
-              {/* The button's label change isn't reliably read out; this is. */}
               <p role="status" className="sr-only">{profileSaved ? 'Profile saved' : ''}</p>
             </CardSection>
           </Card>
         </div>
 
-        {/* Units */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Units</h2>
           <Card>
@@ -225,7 +211,6 @@ export function Settings() {
 
         <BetaFeatures />
 
-        {/* Health */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Privacy</h2>
           <Card>
@@ -250,7 +235,6 @@ export function Settings() {
           </Card>
         </div>
 
-        {/* Onboarding */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Onboarding</h2>
           <Card>
@@ -271,7 +255,6 @@ export function Settings() {
           </Card>
         </div>
 
-        {/* About */}
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">About</h2>
           <Card>
@@ -319,11 +302,6 @@ export function Settings() {
   )
 }
 
-/**
- * One line of screen geometry: what the app measured and what iOS reports.
- * Lets a tester screenshot the real numbers if the layout sits wrong on a
- * device we can't test.
- */
 function DisplayInfo() {
   const shape = getDeviceShape()
   const probe = (side: string) => {
@@ -344,15 +322,12 @@ function DisplayInfo() {
   return <p className="text-2xs text-[#858585] text-center mt-3 tabular-nums">Display: {parts.join(' · ')}</p>
 }
 
-/** Rest alerts: push notifications when a rest ends with the app in the background. */
 function RestAlertsSetting() {
   const restAlerts = useSettingsStore((s) => s.restAlerts)
   const [support, setSupport] = useState(restAlertSupport)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
 
-  // Notice permission withdrawn in iOS Settings since the switch was turned on,
-  // and get ready to subscribe within the tap.
   useEffect(() => {
     void checkRestAlerts()
     void prepareRestAlerts()?.catch(() => {})
@@ -360,14 +335,11 @@ function RestAlertsSetting() {
 
   if (support === 'unsupported') return null
   const showInfo = support !== 'available' || restAlerts
-  // Under the info section (sharing its padding) or in a section of its own.
   const messageClass = `px-5 pb-4 text-xs leading-relaxed ${showInfo ? '-mt-1' : 'pt-4'}`
 
   async function toggle() {
     setMessage(null)
     setBusy(true)
-    // enableRestAlerts must be the first thing awaited: Safari only allows
-    // subscribing (and its permission prompt) inside the tap.
     const result = restAlerts ? (await disableRestAlerts(), { ok: true as const }) : await enableRestAlerts()
     setBusy(false)
     setSupport(restAlertSupport())
@@ -424,7 +396,6 @@ function RestAlertsSetting() {
             )}
           </CardSection>
         )}
-        {/* Always in the page, so a new message is announced (errors interrupt). */}
         <div role="status">
           {message && !message.error && <p className={`${messageClass} text-[#a8a29e]`}>{message.text}</p>}
         </div>
@@ -436,12 +407,10 @@ function RestAlertsSetting() {
   )
 }
 
-/** A labelled row. Pass `htmlFor` (the control's id) when it wraps a single input. */
 function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className="text-xs font-medium text-[#a8a29e]">{label}</label>
-      {/* The input names this hint with aria-describedby={`${htmlFor}-hint`}. */}
       {hint && <p id={`${htmlFor}-hint`} className="text-2xs text-[#858585]">{hint}</p>}
       {children}
     </div>
@@ -458,7 +427,6 @@ function toggleLook(on: boolean): string {
   }`
 }
 
-/** Two units as a radio group (one of them is always picked). */
 function UnitToggle<T extends string>({ legend, name, options, value, onChange }: { legend: string; name: string; options: T[]; value: T; onChange: (v: T) => void }) {
   return (
     <ChoiceGroup legend={legend} legendClassName="block text-xs font-medium text-[#a8a29e] mb-1.5" className="grid grid-cols-2 gap-2">
@@ -471,7 +439,6 @@ function UnitToggle<T extends string>({ legend, name, options, value, onChange }
   )
 }
 
-/** Newer workout features that can be switched off while they settle in. */
 function BetaFeatures() {
   const autoSetTimer = useSettingsStore((s) => s.autoSetTimer)
   const setAutoSetTimer = useSettingsStore((s) => s.setAutoSetTimer)

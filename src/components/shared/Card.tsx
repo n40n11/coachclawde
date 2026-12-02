@@ -4,12 +4,6 @@ import { Link } from 'react-router-dom'
 interface CardProps {
   children: ReactNode
   className?: string
-  /**
-   * The whole card is one link to this route (a native link: focusable,
-   * Enter opens it, long-press and new-tab work). Only for cards with no
-   * other controls inside; the card's text becomes the link's name, so keep
-   * it short.
-   */
   to?: string
   accent?: boolean
   glow?: boolean

@@ -8,51 +8,20 @@ import { daysPerWeekLabel } from './programOptions'
 import { buildGoalSection } from './goalPrompt'
 import { trainingSetup } from './trainingSetup'
 
-/**
- * Builds the prompt the user pastes into Claude.
- *
- * The prompt is fully SELF-CONTAINED: it embeds the athlete's profile, a
- * *summarised* training history (see `summarizeHistory`), the programming
- * rules and the `WeekPlan` JSON schema, so it works anywhere (claude.ai can't
- * read the repo).
- *
- * It's also TAILORED: every rule, schema field and example is chosen from
- * what the athlete set up (`promptScope`). The app is weights-first, so no
- * prompt asks for cardio sessions; home-workout athletes are held to their
- * equipment, and so on. CLAUDE.md is
- * the full, general reference; this is the per-athlete cut of it.
- *
- * Keep the rules/schema here in sync with `CLAUDE.md` and `src/types/index.ts`.
- *
- * `weekStart` is the Monday the plan targets — resolved by the caller from the
- * selected days (this week vs. next week), so the prompt, the on-screen label
- * and the imported plan all agree on which week is being planned.
- */
 
-// --- scope ----------------------------------------------------------------------
 
 export interface PromptScope {
-  /** Cardio sessions: only ever in the convert-my-plan prompt (`ALL`). */
   cardio: boolean
   mobility: boolean
-  /** Session types Claude may use, in schema order. */
   sessionTypes: SessionType[]
   facilities: ProgramFacility[]
-  /** How strength work should be shaped, from the goal. */
   strengthFocus: 'physique' | 'lifts' | 'event' | 'sport' | 'general'
   diet: boolean
 }
 
-/**
- * What this athlete's prompt covers, from their onboarding (training types,
- * equipment, goal). A profile with no training types set (pre-onboarding
- * data) gets everything, so nothing is ever lost.
- */
 export function promptScope(profile: UserProfile): PromptScope {
   const types = profile.program?.exerciseTypes ?? []
   const has = (t: ProgramExerciseType) => types.length === 0 || types.includes(t)
-  // Weights-first: every plan is built around lifting, and cardio is never
-  // scheduled (athletes log any cardio by hand). Mobility days only when asked.
   const mobility = has('mobility')
   const sessionTypes: SessionType[] = [
     'weights',
@@ -78,7 +47,6 @@ function coachRole(profile: UserProfile): string {
   return sport ? `an experienced strength & conditioning coach for ${sport}` : 'an experienced strength coach'
 }
 
-/** The equipment rule, or null when the athlete hasn't said (older profiles). */
 function equipmentRule(f: ProgramFacility[]): string | null {
   if (!f.length) return null
   if (f.includes('full-gym')) {
@@ -121,12 +89,7 @@ function strengthRule(s: PromptScope, profile: UserProfile): string {
   }
 }
 
-// --- output contract --------------------------------------------------------------
 
-/**
- * The WeekPlan schema and JSON rules, cut to the session types this athlete
- * can get (the convert-my-plan prompt passes `ALL`).
- */
 function outputSection(weekStartISO: string, selectedDays: DayOfWeek[], s: PromptScope): string {
   const focusHint = ['muscle groups', s.cardio && 'cardio type'].filter(Boolean).join(' or ')
   const typeLine = s.sessionTypes.map((t) => `"${t}"`).join(' | ')
@@ -278,15 +241,12 @@ RoutineItem {
 ${exerciseSchema}${workoutSchema}\`\`\`${cardioSection}`
 }
 
-/** Everything, for prompts that must accept any session (convert-my-plan). */
 const ALL: PromptScope = {
   cardio: true, mobility: true, sessionTypes: ['weights', 'cardio', 'active-recovery'],
   facilities: [], strengthFocus: 'general', diet: false,
 }
 
-// --- warm-up -------------------------------------------------------------------------
 
-/** The warm-up spec for the weekly prompt (weights, plus mobility days when asked). */
 function warmupSection(s: PromptScope): string {
   const f = s.facilities
   const gym = f.includes('full-gym') || !f.length
@@ -344,9 +304,7 @@ ${example}
 \`\`\``
 }
 
-// --- the prompt ----------------------------------------------------------------------
 
-/** How a niggle's saved status reads in the prompt. */
 const STATUS_WORDS: Record<InjuryStatus, string> = { active: 'unchanged', improving: 'improving', worse: 'worse this week' }
 
 export function buildWeekPlanPrompt(
@@ -363,16 +321,12 @@ export function buildWeekPlanPrompt(
   const weekLabel = `${format(weekStart, 'dd MMM')} – ${format(weekEnd, 'dd MMM yyyy')}`
   const weekStartISO = toLocalISODate(weekStart)
 
-  // Spell out each training day's exact date so Claude doesn't have to do date
-  // math (a wrong date lands the session on the wrong day in the app).
   const dayLines = WEEK_DAYS_MON
     .map((day, i) => ({ day, i }))
     .filter(({ day }) => selectedDays.includes(day))
     .map(({ day, i }) => `  - ${day} → \`${toLocalISODate(addDays(weekStart, i))}\``)
     .join('\n')
 
-  // Where this week sits in the athlete's program block, measured at the
-  // planned week (which may be next week) rather than today.
   const progress = getProgramProgress(profile, weekStart)
   const blockLine = progress.isComplete
     ? `Week ${progress.rawWeek} — past the end of my ${progress.length}-week block. Treat it as a continuation week and keep progressing sensibly.`
@@ -396,12 +350,10 @@ export function buildWeekPlanPrompt(
       ].filter(Boolean).join('\n')
     : '- (no standing program preferences set)'
 
-  // Each niggle is stated once, with its saved status; nothing at all when there are none.
   const status = profile.goal?.health.injuryStatus ?? {}
   const niggles = profile.injuries.map((i) => (status[i] ? `${i} (${STATUS_WORDS[status[i]]})` : i))
   const everyMuscleTwice = s.strengthFocus === 'physique' || s.strengthFocus === 'lifts' || s.strengthFocus === 'general'
 
-  // The rules that apply to this athlete, numbered as they come.
   const rules: string[] = [
     niggles.length ? `**Train around my niggles:** For each niggle in my profile, change only the
    exercises that provoke it (a different variation, range of motion or
@@ -504,12 +456,6 @@ ${outputSection(weekStartISO, selectedDays, s)}
 Apply progressive overload against the current working weights above.`
 }
 
-/**
- * Tracker mode (§4.6): the athlete brings their own plan. This prompt asks
- * Claude to convert pasted plan text into importable WeekPlan JSON *as
- * written*: no reprogramming, but anything that loads an injury marked worse
- * is flagged, never silently rewritten.
- */
 export function buildConvertPlanPrompt(
   planText: string,
   selectedDays: DayOfWeek[],
@@ -559,11 +505,6 @@ ${flareUp}
 ${outputSection(weekStartISO, selectedDays, ALL)}`
 }
 
-/**
- * "Modify last week": Claude edits the athlete's latest plan as they describe
- * and moves it onto the target week. Everything not mentioned stays as it was
- * (exercise names especially, since working weights are matched by name).
- */
 export function buildModifyPlanPrompt(
   lastPlan: WeekPlan,
   changes: string,

@@ -9,19 +9,11 @@ interface ConfirmDialogProps {
   children: ReactNode
   confirmLabel: string
   cancelLabel?: string
-  /** The confirm button is red: the action can't be undone. */
   danger?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-/**
- * Centered confirmation modal. Tapping the backdrop or Escape cancels. Rendered
- * into the fixed layer (see FixedLayer) so it can be opened from inside rows,
- * tiles and other overflow-hidden or transformed containers. It's modal (see
- * `useModal`): focus moves in, the page behind is inert, and focus goes back
- * to the opener afterwards.
- */
 export function ConfirmDialog({
   icon, title, children, confirmLabel, cancelLabel = 'Cancel', danger, onConfirm, onCancel,
 }: ConfirmDialogProps) {

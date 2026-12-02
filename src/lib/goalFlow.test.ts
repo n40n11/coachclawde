@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blockLengthWeeks, weeksUntil } from './goalFlow'
 import type { GoalProfile } from '../types'
 
-const now = new Date('2026-10-01T12:00:00') // a Thursday; its Monday is 2026-09-28
+const now = new Date('2026-10-01T12:00:00')
 
 const goal = (extra: Partial<GoalProfile>): GoalProfile => ({
   version: 1, origin: 'onboarding', pursuit: 'strength', statement: '', starting: { level: 'beginner' },
