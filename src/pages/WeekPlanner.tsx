@@ -18,7 +18,7 @@ import {
   toLocalISODate,
 } from '../lib/weekUtils'
 import type { DayOfWeek } from '../types'
-import { Copy, Check, Download, AlertCircle, CalendarClock, ExternalLink, Repeat, PencilLine, ClipboardPaste, Wand2 } from 'lucide-react'
+import { Copy, Check, Download, AlertCircle, CalendarClock, ExternalLink, Repeat, PencilLine, ClipboardPaste, Wand2, Dumbbell } from 'lucide-react'
 import { OpenClaudeButton } from '../components/shared/OpenClaudeButton'
 import { openClaudeApp } from '../lib/openClaude'
 import { format } from 'date-fns'
@@ -27,6 +27,9 @@ import { useSettingsStore } from '../store/useSettingsStore'
 import { formatSessionDate } from '../lib/dateUtils'
 import type { LucideIcon } from 'lucide-react'
 import { trainingSetup } from '../lib/trainingSetup'
+import { buildProgramWeek, currentProgramId, programBrief, recommendPrograms } from '../lib/programTemplates'
+import { programById } from '../lib/programLibrary'
+import { ProgramPicker } from '../components/plan/ProgramPicker'
 
 const SESSION_LENGTH_OPTIONS = [30, 45, 60, 75, 90] as const
 
@@ -70,6 +73,8 @@ export function WeekPlanner() {
   const [launching, setLaunching] = useState(false)
   const [appMissing, setAppMissing] = useState(false)
   const [awaitingImport, setAwaitingImport] = useState(false)
+  const [currentProgram] = useState(() => currentProgramId(weekPlans))
+  const [programId, setProgramId] = useState(currentProgram ?? '')
 
   useEffect(() => {
     if (!awaitingImport) return
@@ -88,6 +93,13 @@ export function WeekPlanner() {
   const weekLabel = `${format(weekStart, 'dd MMM')} – ${format(weekEnd, 'dd MMM')}`
   const weekStartISO = toLocalISODate(weekStart)
   const existingPlan = weekPlans.find((p) => p.weekStartDate === weekStartISO)
+  const fits = method === 'program' ? recommendPrograms(profile, { days: selectedDays.length, now: today }) : []
+  const program = programById(programId) ?? fits[0]?.program
+  const programDays = selectedDays.filter((d) => planNextWeek || !isDayPastThisWeek(d, today))
+  const programWeek = method === 'program' && program && programDays.length
+    ? buildProgramWeek(program, { days: programDays, weekStart, profile, plans: weekPlans, logs: loggedSessions, now: today })
+    : undefined
+  const niggles = profile.injuries.length > 0 || !!profile.goal?.health.conservative
 
   function toggleDay(day: DayOfWeek) {
     const alreadySelected = selectedDays.includes(day)
@@ -125,7 +137,9 @@ export function WeekPlanner() {
       ? buildConvertPlanPrompt(pasted, selectedDays, weekStart, profile)
       : method === 'modify' && previous
         ? buildModifyPlanPrompt(previous, changes, selectedDays, weekStart, profile)
-        : buildWeekPlanPrompt(selectedDays, notes, sessionMinutes, existingPlan, weekStart, profile, loggedSessions)
+        : method === 'program' && program && programWeek
+          ? buildWeekPlanPrompt(programDays, programBrief(program, programWeek), programWeek.sessions[0]?.estimatedMinutes ?? sessionMinutes, existingPlan, weekStart, profile, loggedSessions)
+          : buildWeekPlanPrompt(selectedDays, notes, sessionMinutes, existingPlan, weekStart, profile, loggedSessions)
     setPromptText(prompt)
     return prompt
   }
@@ -206,6 +220,14 @@ export function WeekPlanner() {
     } finally {
       setImporting(false)
     }
+  }
+
+  function handleStartProgram() {
+    if (!programWeek) return
+    setLastMethod('program')
+    savePlaced(placePlan(programWeek, {
+      weekStart: weekStartISO, days: programDays, notes: programWeek.userNotes, plans: weekPlans, logs: loggedSessions,
+    }))
   }
 
   const repeatMonday = previous ? repeatTargetMonday(previous, today) : null
@@ -348,7 +370,17 @@ export function WeekPlanner() {
           </CardSection>
         </Card>}
 
-        <Card>
+        {method === 'program' && (
+          <ProgramPicker
+            fits={fits}
+            currentId={currentProgram}
+            selectedId={program?.id ?? ''}
+            onSelect={setProgramId}
+            preview={programWeek}
+          />
+        )}
+
+        {method !== 'program' && <Card>
           <CardSection>
             <label htmlFor="plan-notes" className="block text-sm font-medium text-[#a8a29e] mb-3">
               {method === 'convert' ? 'Paste this week of your plan' : method === 'modify' ? 'What should change from last week?' : 'Any extra context for Clawde?'}
@@ -366,19 +398,33 @@ export function WeekPlanner() {
               className="w-full bg-[#1a1a1a] border border-[#666666] rounded-2xl px-4 py-3 text-base text-[#f5f5f0] placeholder-[#858585] resize-y field-sizing-content min-h-24 max-h-[50svh] focus:outline-none focus:border-[#d97756] focus:ring-1 focus:ring-[#d97756] transition-colors"
             />
           </CardSection>
-        </Card>
+        </Card>}
 
         <div className="flex flex-col gap-3">
+          {method === 'program' && (
+            <div className="flex flex-col gap-2">
+              <Button onClick={handleStartProgram} disabled={!programWeek} fullWidth size="lg">
+                <Dumbbell size={18} />
+                Start this week
+              </Button>
+              <p className="text-xs text-[#949494] text-center px-2">
+                {niggles
+                  ? 'You have niggles or a medical flag saved: Tailor with Claude keeps this program and swaps only what provokes them.'
+                  : 'Weights come from what you logged. Tailor with Claude to adjust it with your full history.'}
+              </p>
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <Button
               onClick={handleGeneratePrompt}
-              disabled={selectedDays.length === 0 || (method === 'convert' && !pasted.trim()) || (method === 'modify' && !changes.trim())}
+              disabled={selectedDays.length === 0 || (method === 'convert' && !pasted.trim()) || (method === 'modify' && !changes.trim()) || (method === 'program' && !programWeek)}
               loading={launching}
               fullWidth
               size="lg"
+              variant={method === 'program' ? 'secondary' : undefined}
             >
               {!launching && <ExternalLink size={18} />}
-              {launching ? 'Opening Claude…' : method === 'convert' ? 'Convert with Claude' : method === 'modify' ? 'Modify with Claude' : 'Generate & Open Claude'}
+              {launching ? 'Opening Claude…' : method === 'convert' ? 'Convert with Claude' : method === 'modify' ? 'Modify with Claude' : method === 'program' ? 'Tailor with Claude' : 'Generate & Open Claude'}
             </Button>
             <button
               onClick={handleShowPrompt}
@@ -541,6 +587,7 @@ const METHOD_INFO: Record<PlanMethod, { icon: LucideIcon; title: string; text: s
   repeat: { icon: Repeat, title: 'Repeat last week', text: 'Same sessions and weights, next week. Instant' },
   modify: { icon: PencilLine, title: 'Modify last week', text: 'Say what to change and Claude edits it' },
   convert: { icon: ClipboardPaste, title: 'Use my own plan', text: 'Paste a plan as text and Claude formats it' },
+  program: { icon: Dumbbell, title: 'Proven program', text: 'A free, tried-and-tested program picked for you. Instant' },
 }
 
 function MethodPicker({ methods, last, selected, hasPrevious, onSelect }: {
@@ -564,7 +611,7 @@ function MethodPicker({ methods, last, selected, hasPrevious, onSelect }: {
             checked={on}
             disabled={needsPrevious}
             onChange={() => onSelect(m)}
-            className={`block text-left rounded-3xl p-3.5 border transition-all has-[:disabled]:opacity-40 ${
+            className={`block text-left rounded-3xl p-3.5 border transition-all has-[:disabled]:opacity-40 odd:last:col-span-2 ${
               on
                 ? 'bg-[#d97756]/12 border-[#d97756]/60 shadow-lg shadow-[#d97756]/10'
                 : 'bg-[#161616] border-[#2a2a2a] hover:border-[#3a3a3a]'

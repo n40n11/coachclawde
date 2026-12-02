@@ -78,3 +78,27 @@ export const DELOAD_EVERY_WEEKS = 4
 export const DEFAULT_BLOCK_WEEKS = 12
 export const BEGINNER_BLOCK_WEEKS = 8
 export const MAX_BLOCK_WEEKS = 30
+
+export const PROGRAM_FIT = {
+  activityMatch: 3,
+  activityNear: 1,
+  activityFar: -2,
+  daysIdeal: 3,
+  daysInRange: 2,
+  daysOutOfRange: -3,
+  tooLongBy: 10,
+  tooLong: -2,
+  allOutWhenCareful: -4,
+  balanced: 1,
+  bestKit: 2,
+  olderAdultsFit: 3,
+  olderAdultsMinAge: 60,
+  olderAdultsTooYoung: -4,
+  olderAdultsYoungAge: 50,
+  carefulAge: 65,
+} as const
+
+export const TRAINING_MAX_PCT = 0.9
+export const TRAINING_MAX_LOOKBACK_DAYS = 90
+export const STARTING_RESERVE_REPS = 2
+export const WARMUP_RAMP: [number, number][] = [[8, 0.5], [5, 0.7], [3, 0.85]]

@@ -282,9 +282,19 @@ things are the way they are.
 - **Beta features** (Settings): `autoSetTimer` in the settings store turns
   auto-finish off.
 - **Planning methods:** `lib/planMethods` (generate / repeat / modify /
-  convert; the last used is remembered in the settings store and offered
-  first). Repeat copies the newest plan in the app; modify uses
+  convert / program; the last used is remembered in the settings store and
+  offered first). Repeat copies the newest plan in the app; modify uses
   `buildModifyPlanPrompt`.
+- **Proven programs (ADR 0017):** `lib/programLibrary` is the data: ten free,
+  published programs with their source, who they suit and their workouts in
+  a short notation (`'4x5,1x5+'`: the `+` marks the all-out last set;
+  `'3x30s'` is a timed hold). `lib/programTemplates` scores them against the
+  profile (`recommendPrograms`, weights in `PROGRAM_FIT` in
+  `coachingConfig`), builds the week in the app (`buildProgramWeek`) and
+  writes the "Tailor with Claude" notes (`programBrief`). Sessions it builds
+  have ids `tpl-<program>-<workout>-<n>`, which is how the next week carries
+  on the rotation; no extra state is saved. `components/plan/ProgramPicker`
+  is the list.
 - `src/components/shared/` & `components/layout/` — reusable primitives
   (`Button`, `Card`, `Badge`, `PageHeader`, `ConfirmDialog`, `BottomSheet`, …). Reuse these instead of
   hand-rolling new ones. Since v1.1.2 (see `WEB-AUDIT.md`, third pass):
