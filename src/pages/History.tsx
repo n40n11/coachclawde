@@ -1,20 +1,25 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
-import { PageHeader } from '../components/layout/PageHeader'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { ShareWorkoutSheet } from '../components/feed/ShareWorkoutSheet'
 import { Card, CardSection } from '../components/shared/Card'
 import { Badge } from '../components/shared/Badge'
-import { Check, ChevronRight, Dumbbell, Waves, Star, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Dumbbell, Share2, Waves, Star, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { formatSessionDate, formatDuration } from '../lib/dateUtils'
-import type { Intensity } from '../types'
+import type { Intensity, LoggedSession } from '../types'
 import { useUnits } from '../store/useSettingsStore'
 import { localize } from '../lib/units'
 import { format, parseISO, isSameWeek } from 'date-fns'
 import { logWeekStart } from '../lib/weekStatus'
 
 export function History() {
-  const { loggedSessions, weekPlans, removeLoggedSession } = useAppStore()
+  const { loggedSessions, weekPlans, profile, removeLoggedSession } = useAppStore()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [sharing, setSharing] = useState<LoggedSession>()
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -54,9 +59,8 @@ export function History() {
 
   if (completed.length === 0) {
     return (
-      <div className="flex flex-col min-h-svh bg-[#0a0a0a]">
-        <PageHeader title="History" />
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 px-4 pb-tabbar">
+      <div className="flex flex-1 flex-col">
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 px-4 pt-8 pb-tabbar">
           <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#241712] to-[#141414] ring-1 ring-[#d97756]/25 flex items-center justify-center">
             <ClawdeMark size={48} sweat />
           </div>
@@ -70,25 +74,22 @@ export function History() {
   }
 
   return (
-    <div className="flex flex-col min-h-svh bg-[#0a0a0a]">
-      <PageHeader
-        title="History"
-        subtitle={`${completed.length} session${completed.length !== 1 ? 's' : ''} completed`}
-        right={
-          <button
-            type="button"
-            onClick={editing ? stopEditing : () => setEditing(true)}
-            className={`relative hit-target h-9 px-3.5 rounded-2xl text-sm font-medium transition-colors ${
-              editing ? 'bg-accent-fill text-white' : 'bg-[#1a1a1a] text-[#a8a29e] hover:text-[#f5f5f0]'
-            }`}
-          >
-            {editing ? 'Done' : 'Edit'}
-          </button>
-        }
-      />
+    <div className="flex flex-1 flex-col">
+      <div className="flex items-center justify-between gap-3 mx-4 mt-4">
+        <p className="text-sm text-[#949494]">{`${completed.length} session${completed.length !== 1 ? 's' : ''} completed`}</p>
+        <button
+          type="button"
+          onClick={editing ? stopEditing : () => setEditing(true)}
+          className={`relative hit-target h-9 px-3.5 rounded-2xl text-sm font-medium transition-colors ${
+            editing ? 'bg-accent-fill text-white' : 'bg-[#1a1a1a] text-[#a8a29e] hover:text-[#f5f5f0]'
+          }`}
+        >
+          {editing ? 'Done' : 'Edit'}
+        </button>
+      </div>
 
       {editing && (
-        <div className="sticky top-[calc(max(0.5rem,var(--safe-top))+3rem)] z-30 mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-[#161616] border border-[#2a2a2a] pl-4 pr-1.5 py-1.5 fade-in">
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-[#161616] border border-[#2a2a2a] pl-4 pr-1.5 py-1.5 fade-in">
           <p role="status" className="flex-1 text-sm text-[#a8a29e]">
             {selected.size ? `${selected.size} selected` : 'Tick sessions to delete'}
           </p>
@@ -174,9 +175,17 @@ export function History() {
                     {body}
                   </label>
                 ) : (
-                  <Card key={session.id} to={`/session/${session.plannedSessionId}`}>
-                    {body}
-                  </Card>
+                  <div key={session.id} className="flex items-center gap-2">
+                    <Card className="min-w-0 flex-1" to={`/session/${session.plannedSessionId}`}>
+                      {body}
+                    </Card>
+                    {user && (
+                      <button type="button" onClick={() => setSharing(session)} aria-label={`Share ${session.title} to feed`}
+                        className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[#2a2a2a] bg-[#161616] text-[#d97756] hover:bg-[#222]">
+                        <Share2 size={17} aria-hidden />
+                      </button>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -184,6 +193,10 @@ export function History() {
         ))}
       </div>
 
+      {sharing && user && (
+        <ShareWorkoutSheet userId={user.id} authorName={profile.name} workout={sharing}
+          onClose={() => setSharing(undefined)} onPublished={() => navigate('/')} />
+      )}
       {confirmDelete && (
         <ConfirmDialog
           icon={<Trash2 size={20} />}

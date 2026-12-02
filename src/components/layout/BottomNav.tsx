@@ -20,7 +20,7 @@ export function BottomNav() {
             <li key={path} className="flex-1 flex">
               <NavLink
                 to={path}
-                end
+                end={path === '/'}
                 className={({ isActive }) => `flex-1 flex flex-col items-center justify-center gap-0.5 rounded-(--tabbar-item-radius) transition-colors duration-150 ${
                   isActive ? 'bg-[#d97756]/15 text-[#d97756]' : 'text-[#949494] hover:text-[#a8a29e]'
                 }`}

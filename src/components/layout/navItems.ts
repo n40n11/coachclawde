@@ -1,4 +1,4 @@
-import { Home, Clock, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Dumbbell, List, UserRound, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   path: string
@@ -7,9 +7,9 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/', icon: Home, label: 'Home' },
-  { path: '/history', icon: Clock, label: 'History' },
-  { path: '/progress', icon: TrendingUp, label: 'Progress' },
+  { path: '/', icon: List, label: 'Feed' },
+  { path: '/workout', icon: Dumbbell, label: 'Workout' },
+  { path: '/you', icon: UserRound, label: 'You' },
 ]
 
 const FULLSCREEN_ROUTES = ['/session/', '/plan']

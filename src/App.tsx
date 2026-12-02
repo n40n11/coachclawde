@@ -11,6 +11,7 @@ import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
 import { FixedLayer } from './components/layout/FixedLayer'
 import { PageSuspense } from './components/layout/PageSuspense'
 import { useAppStore } from './store/useAppStore'
+import { You, Recovery } from './pages/You'
 import { Home } from './pages/Home'
 import { Session } from './pages/Session'
 import { useKeyboardInset } from './hooks/useKeyboardInset'
@@ -21,6 +22,7 @@ import { needsBasicsForm } from './lib/basicOnboarding'
 import { needsPilotConsent } from './lib/pilotConsent'
 import { isSupabaseConfigured } from './lib/supabase'
 
+const Feed = lazyPage(() => import('./pages/Feed'), 'Feed')
 const Login = lazyPage(() => import('./pages/Login'), 'Login')
 const SetPassword = lazyPage(() => import('./pages/SetPassword'), 'SetPassword')
 const Onboarding = lazyPage(() => import('./pages/Onboarding'), 'Onboarding')
@@ -55,7 +57,7 @@ function App() {
                   <PasswordGate>
                     <Routes>
                       <Route path="/onboarding" element={<PhoneColumn><Onboarding /></PhoneColumn>} />
-                      <Route path="/check-in" element={<Navigate to="/" replace />} />
+                      <Route path="/check-in" element={<Navigate to="/workout" replace />} />
                       <Route
                         path="/*"
                         element={
@@ -144,7 +146,7 @@ function PhoneColumn({ children }: { children: ReactNode }) {
   )
 }
 
-const HOME_UNDER: Location = { pathname: '/', search: '', hash: '', state: null, key: 'home-under' }
+const WORKOUT_UNDER: Location = { pathname: '/workout', search: '', hash: '', state: null, key: 'workout-under' }
 
 const isWorkout = (pathname: string) => pathname.startsWith('/session/')
 
@@ -154,7 +156,7 @@ function MainApp() {
   const workout = isWorkout(location.pathname)
   const [under, setUnder] = useState<Location | null>(workout ? null : location)
   if (!workout && under !== location) setUnder(location)
-  const background = workout ? under ?? HOME_UNDER : location
+  const background = workout ? under ?? WORKOUT_UNDER : location
   return (
     <div className="flex min-h-svh">
       <SideNav />
@@ -162,11 +164,19 @@ function MainApp() {
         <div ref={page} className="w-full max-w-md @3xl/app:max-w-xl @5xl/app:max-w-2xl mx-auto min-h-svh relative">
           <PageSuspense>
             <Routes location={background}>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<Feed />} />
+              <Route path="/workout" element={<Home />} />
               <Route path="/plan" element={<WeekPlanner />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/progress" element={<Progress />} />
-              <Route path="/progress/best-efforts" element={<BestEfforts />} />
+              <Route path="/you" element={<You />}>
+                <Route index element={<Navigate to="progress" replace />} />
+                <Route path="progress" element={<Progress />} />
+                <Route path="recovery" element={<Recovery />} />
+                <Route path="past-activities" element={<History />} />
+              </Route>
+              <Route path="/you/progress/best-efforts" element={<BestEfforts />} />
+              <Route path="/history" element={<Navigate to="/you/past-activities" replace />} />
+              <Route path="/progress" element={<Navigate to="/you/progress" replace />} />
+              <Route path="/progress/best-efforts" element={<Navigate to="/you/progress/best-efforts" replace />} />
               <Route path="/program" element={<Program />} />
               <Route path="/program/edit" element={<ProgramEdit />} />
               <Route path="/settings" element={<Settings />} />

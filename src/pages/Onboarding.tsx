@@ -59,7 +59,7 @@ export function Onboarding() {
     if (!valid) return
     if (returning) {
       save()
-      navigate('/', { replace: true })
+      navigate('/workout', { replace: true })
     } else {
       setStep('finish')
     }
@@ -69,7 +69,7 @@ export function Onboarding() {
     save()
     track('onboarding_completed')
     setFinishing(true)
-    setTimeout(() => navigate('/', { replace: true }), 950)
+    setTimeout(() => navigate('/workout', { replace: true }), 950)
   }
 
   if (finishing) return <FlightToHome name={a.name} />

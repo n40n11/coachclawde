@@ -24,7 +24,7 @@ export function Program() {
       <PageHeader
         title="Your program"
         subtitle={`Your ${lengthWeeks}-week training, week by week`}
-        backTo="/progress"
+        backTo="/you/progress"
         right={
           <HeaderIconLink to="/program/edit" label="Edit program">
             <SlidersHorizontal size={18} aria-hidden />

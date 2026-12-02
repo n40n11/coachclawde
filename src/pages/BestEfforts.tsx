@@ -19,7 +19,7 @@ export function BestEfforts() {
       <PageHeader
         title="Best efforts"
         subtitle={empty ? undefined : `${weightPRs.length + cardioPRs.length} personal bests`}
-        backTo="/progress"
+        backTo="/you/progress"
       />
 
       <div className="flex flex-col gap-4 px-4 pt-4 pb-tabbar">

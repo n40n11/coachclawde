@@ -50,7 +50,7 @@ export function Session() {
   const goBack = () => withViewTransition(() =>
     ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
       ? afterPopstate(() => navigate(-1))
-      : navigate('/', { replace: true }))
+      : navigate('/workout', { replace: true }))
   const {
     weekPlans, loggedSessions, addLoggedSession, updateLoggedSession, removeLoggedSession, setActiveSession,
     setClock, startSetClock,
@@ -126,7 +126,7 @@ export function Session() {
         <div className="flex-1 flex flex-col items-center justify-center gap-4 px-4 pb-edge">
           <AlertTriangle size={40} className="text-[#858585]" aria-hidden />
           <p className="text-[#949494] text-center">It may belong to a different week's plan.</p>
-          <Button variant="secondary" onClick={() => navigate('/', { replace: true })}>Back to home</Button>
+          <Button variant="secondary" onClick={() => navigate('/workout', { replace: true })}>Back to workout</Button>
         </div>
       </WorkoutSheet>
     )
@@ -241,7 +241,7 @@ export function Session() {
 
   function finishAndLeave() {
     setSummary(null)
-    navigate('/')
+    navigate('/workout')
   }
 
   function handleQuickLog(input: QuickLogInput) {
@@ -252,7 +252,7 @@ export function Session() {
     else addLoggedSession(log)
     setShowQuickLog(false)
     stopSetTimer()
-    navigate('/')
+    navigate('/workout')
   }
 
   const isAlreadyComplete = existingLog?.status === 'complete'

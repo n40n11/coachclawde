@@ -32,7 +32,7 @@ export function Home() {
   const now = useNow(true, 15_000)
   const current = useCurrentWorkout(now)
   const [showLog, setShowLog] = useState(false)
-  useDocumentTitle('Home')
+  useDocumentTitle('Workout')
 
   function startNextBlock() {
     const program = nextBlockProgram(profile)
