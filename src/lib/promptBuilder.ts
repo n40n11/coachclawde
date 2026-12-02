@@ -84,25 +84,6 @@ function promptJson(value: object): string {
   return `{\n${lines.join(',\n')}\n}`
 }
 
-function constraints(profile: UserProfile, s: PromptScope): string[] {
-  return [
-    'Follow established exercise science.',
-    profile.injuries.length
-      ? 'Respect injuries and exercise preferences. For injuries, change only the exercises that aggravate one (lighter if it is worse this week) and say what you changed in that exercise\'s `coachNotes`. No rehab moves or medical advice.'
-      : 'Respect exercise preferences.',
-    profile.goal?.health.conservative ? 'Respect medical restrictions: the medical flag is not yet cleared, so moderate intensity only, no maximal efforts.' : '',
-    'Use recent lifting performance to prescribe working weights and progressive overload. Keep last week\'s exercise names exactly (the app matches working weights by name) unless the user swapped one or a new block starts.',
-    'Where performance data is unavailable, prescribe effort targets (rpe) rather than inventing weights.',
-    'Account for recent training volume, intensity and recovery, and avoid abrupt increases in workload.',
-    'Make conservative assumptions where information is missing.',
-    s.mobility
-      ? 'Every session is `type: "weights"`, or `"active-recovery"` for mobility; never cardio.'
-      : 'Every session is `type: "weights"`; never cardio.',
-    s.facilities.length ? 'Use only the equipment in the profile.' : '',
-    'Use common gym names for exercises (e.g. "Romanian Deadlift"): the app looks them up for a movement guide. Variations and cues go in `coachNotes`.',
-  ].filter(Boolean)
-}
-
 export function buildWeekPlanPrompt(
   selectedDays: DayOfWeek[],
   userNotes: string,
@@ -123,15 +104,12 @@ Generate a personalised seven-day workout programme for ${format(weekStart, 'd M
 
 Optimise for the user's goals, current ability, available equipment, recovery, enjoyment and long-term adherence.
 
-# Constraints
-${constraints(profile, s).map((c) => `- ${c}`).join('\n')}
-
 # This week
 One session on each of these dates, about ${sessionMinutes} min each including the warm-up; the other days are rest:
 ${dayLines(selectedDays, weekStart) || '- —'}${notes ? `\n\nThe user's notes for this week (follow them): ${notes}` : ''}
 
 # Output
-Each session has a 2–4 move warm-up in \`warmupExercises\` (ramp-up sets before the main lift; warm-ups aren't logged, so don't repeat them in \`exercises\`), then exercises with sets, reps, weights where supported, rest periods, rpe targets and an honest \`estimatedMinutes\`. Timed holds (planks, hangs) set \`durationSeconds\`, \`reps: ""\` and no weight.
+Each session has a 2–4 move warm-up in \`warmupExercises\` (ramp-up sets before the main lift; warm-ups aren't logged, so don't repeat them in \`exercises\`), then exercises with sets, reps, weights where supported, rest periods, rpe targets and an honest \`estimatedMinutes\`. Timed holds set \`durationSeconds\`, \`reps: ""\` and no weight.
 
 Return only JSON conforming to this schema, in one \`\`\`json block: strict JSON (no comments, trailing commas or nulls; omit optional fields), unique ids (date in session ids, e.g. \`"session-${weekStartISO}-upper"\`), weights in kg. Untyped fields are strings.
 

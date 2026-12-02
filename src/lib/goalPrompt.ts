@@ -115,7 +115,7 @@ export function profileForPrompt(profile: UserProfile, weekStart: Date): Record<
     equipment: equipmentFor(trainingSetup(profile).facilities),
     coachingStyle: profile.program?.coachingStyle,
     injuries: profile.injuries.length ? profile.injuries.map((i) => (status[i] ? `${i} (${STATUS_WORDS[status[i]]})` : i)) : undefined,
-    medicalFlag: goal?.health.conservative ? 'not yet cleared by a GP or physio' : undefined,
+    medicalFlag: goal?.health.conservative ? 'not yet cleared by a GP or physio: moderate intensity only, no maximal efforts' : undefined,
     block: blockFor(profile, weekStart),
     notes: notes || undefined,
   }
