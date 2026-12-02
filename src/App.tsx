@@ -19,10 +19,6 @@ import { focusNewScreen } from './lib/viewTransition'
 import { resetDocumentTitle } from './hooks/useDocumentTitle'
 import { needsBasicsForm } from './lib/basicOnboarding'
 
-// Home and Session (with the movement guides) are in the entry
-// chunk: the workout path never waits on a chunk, and an update can't pull a
-// chunk out from under a workout (see lib/lazyPage). Everything else loads on
-// first visit.
 const Login = lazyPage(() => import('./pages/Login'), 'Login')
 const Onboarding = lazyPage(() => import('./pages/Onboarding'), 'Onboarding')
 const WeekPlanner = lazyPage(() => import('./pages/WeekPlanner'), 'WeekPlanner')
@@ -42,13 +38,7 @@ function App() {
         <UpdateOnNavigate />
         <ServiceWorkerLinks />
         <RouteChange />
-        {/* The `app` container drives the phone ↔ iPad layout switch: container
-            queries (`@3xl/app:`) rather than media queries, so the shell
-            responds to the space it actually has. */}
         <div className="@container/app w-full min-h-svh relative bg-[#0a0a0a] overflow-x-clip">
-          {/* Backs the translucent iOS status bar so content scrolling up on
-              header-less screens (Home) doesn't run under the clock and
-              Dynamic Island. Zero-height where there's no top inset. */}
           <FixedLayer>
             <div aria-hidden className="absolute top-0 inset-x-0 h-(--safe-top) bg-[#0a0a0a]/90 backdrop-blur-xl pointer-events-none" />
           </FixedLayer>
@@ -80,21 +70,12 @@ function App() {
   )
 }
 
-/**
- * First-run gate: until the athlete has filled in the basics form, every
- * in-app route redirects to it. That's new accounts, and once, athletes from
- * builds before goals existed (`needsBasicsForm`).
- */
 function RequireOnboarded({ children }: { children: ReactNode }) {
   const needsForm = useAppStore((s) => needsBasicsForm(s.profile))
   if (needsForm) return <Navigate to="/onboarding" replace />
   return <>{children}</>
 }
 
-/**
- * A downloaded update waits while the athlete is mid-workout or mid-chat;
- * leaving that screen is the next safe moment to switch to it.
- */
 function UpdateOnNavigate() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -103,12 +84,6 @@ function UpdateOnNavigate() {
   return null
 }
 
-/**
- * On each route change: the title goes back to the app's name before the new
- * screen sets its own (hooks/useDocumentTitle), and if focus was left on the
- * old screen (the card that was tapped is gone), it moves to the new screen's
- * heading. A lazily loaded screen may take a moment to have one.
- */
 function RouteChange() {
   const { pathname } = useLocation()
   const first = useRef(true)
@@ -133,11 +108,6 @@ function RouteChange() {
   return null
 }
 
-/**
- * A tapped rest alert, with the app already open: the service worker
- * (public/push-sw.js) focuses the app and posts the alert's path, opened here
- * in-app (the workout at the exercise up next).
- */
 function ServiceWorkerLinks() {
   const navigate = useNavigate()
   useEffect(() => {
@@ -148,14 +118,12 @@ function ServiceWorkerLinks() {
       if (d?.type === 'open-url' && typeof d.url === 'string' && isAcceptedAlertUrl(d.url)) navigate(d.url)
     }
     sw.addEventListener('message', onMessage)
-    // Deliver any message that arrived before this listener.
     sw.startMessages()
     return () => sw.removeEventListener('message', onMessage)
   }, [navigate])
   return null
 }
 
-/** Single centred phone-width column, for the screens without navigation. */
 function PhoneColumn({ children }: { children: ReactNode }) {
   return (
     <main className="block w-full max-w-md mx-auto min-h-svh relative">
@@ -164,19 +132,10 @@ function PhoneColumn({ children }: { children: ReactNode }) {
   )
 }
 
-/** What's under a workout opened first thing (a deep link, a rest alert). */
 const HOME_UNDER: Location = { pathname: '/', search: '', hash: '', state: null, key: 'home-under' }
 
 const isWorkout = (pathname: string) => pathname.startsWith('/session/')
 
-/**
- * Signed-in shell. Phones: one column with the floating tab bar. At 48rem+
- * (iPad, wide windows): sidebar on the left and a wider content column.
- *
- * The workout (`/session/…`) is a sheet over the screen it was opened from
- * (components/session/WorkoutSheet): that screen stays rendered underneath,
- * as it was, and the sheet slides down to reveal it.
- */
 function MainApp() {
   const page = useRef<HTMLDivElement>(null)
   const location = useLocation()

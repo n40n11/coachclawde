@@ -5,16 +5,6 @@ import { DRAG_SLOP } from '../../lib/swipe'
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/**
- * Swipe right from the left edge to go back (lib/backGesture). The page
- * follows the finger; let go past a third of the way, or flick, and it slides
- * off, Back runs, and the page underneath eases in from the left. Otherwise
- * it springs back.
- *
- * Touch events, not pointer events: only a `preventDefault` on touchstart
- * stops iOS Safari starting its own history swipe. Presses that start on a
- * control (the Back button sits near the edge) are left to be taps.
- */
 export function EdgeSwipeBack({ target }: { target: RefObject<HTMLElement | null> }) {
   useEffect(() => {
     let start: { x: number; y: number; t: number } | null = null
@@ -38,7 +28,6 @@ export function EdgeSwipeBack({ target }: { target: RefObject<HTMLElement | null
       if (busy || e.touches.length !== 1 || !backAction()) return
       const t = e.touches[0]
       if (t.clientX > EDGE) return
-      // A sheet or dialog is open: its own controls rule.
       if (document.querySelector('[aria-modal="true"]')) return
       const el = e.target as Element | null
       if (el?.closest('button, a, input, textarea, select, label, [role="slider"]')) return
@@ -54,7 +43,6 @@ export function EdgeSwipeBack({ target }: { target: RefObject<HTMLElement | null
       const dy = t.clientY - start.y
       if (!locked) {
         if (Math.hypot(dx, dy) < DRAG_SLOP) return
-        // Mostly vertical: it's a scroll after all.
         if (Math.abs(dy) > Math.abs(dx) || dx < 0) {
           start = null
           return
@@ -83,7 +71,6 @@ export function EdgeSwipeBack({ target }: { target: RefObject<HTMLElement | null
     }
 
     function goBack(action: () => void) {
-      // The page has already left: Back mustn't run its own view transition.
       const root = document.documentElement
       root.setAttribute('data-swipe-back', '')
       action()
@@ -93,8 +80,6 @@ export function EdgeSwipeBack({ target }: { target: RefObject<HTMLElement | null
         busy = false
         return
       }
-      // The screen we've gone back to comes in from a little to the left,
-      // as on iOS. History back renders on popstate, a frame or two later.
       style('translateX(-25%)', 'none', { opacity: '0.4', boxShadow: '' })
       window.setTimeout(() => {
         requestAnimationFrame(() => {

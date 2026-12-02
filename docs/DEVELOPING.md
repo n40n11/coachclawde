@@ -380,6 +380,13 @@ things are the way they are.
 
 - Match the style of the file you're editing (functional components + hooks
   throughout; `import type` for type-only imports).
+- **No comments in code** (ADR 0001, enforced by `npm run lint`). A
+  non-obvious *why* goes in an ADR in `docs/adr/` (read the ones for the area
+  you're changing first), a shortcut becomes a GitHub issue, and script usage
+  goes in `scripts/README.md`. Files that still have comments are listed in
+  `eslint-rules/comment-baseline.json`: they may only lose comments, and after
+  deleting some run `npm run lint:comments-baseline`. `/delete-comment` runs
+  the clean-up.
 - [`WEB-AUDIT.md`](WEB-AUDIT.md) is the web-platform audit (accessibility,
   overlays, PWA, performance) with a prioritised backlog: check it before
   touching dialogs, sheets, forms or the bundle.

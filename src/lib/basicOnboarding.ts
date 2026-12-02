@@ -2,12 +2,6 @@ import type { ExperienceLevel, GoalProfile, HealthFlag, ProgramFacility, UserPro
 import { blockLengthWeeks } from './goalFlow'
 import { getMonday, toLocalISODate } from './weekUtils'
 
-/**
- * The slim onboarding: a handful of basics, turned into the same profile
- * (GoalProfile + the legacy fields) the plan prompt already uses.
- * The app is weights-first, so the goal is always all-round strength and a
- * balanced physique; anything more specific goes in the athlete's notes.
- */
 
 export type ActivityLevel = 'sitting' | 'light' | '1-2x' | '3x+'
 export type TrainWhere = 'gym' | 'home' | 'bodyweight'
@@ -18,11 +12,8 @@ export interface BasicAnswers {
   age?: number
   activity: ActivityLevel
   where: TrainWhere[]
-  /** One injury or niggle per line, kept verbatim (safety-critical). */
   injuries: string
-  /** A medical condition, heart condition or pregnancy: keep things conservative. */
   medical: boolean
-  /** A GP or physio has cleared them to train. */
   cleared: boolean
   notes: string
 }
@@ -45,17 +36,10 @@ const DAYS: Record<ActivityLevel, number> = { sitting: 3, light: 3, '1-2x': 3, '
 const FACILITY: Record<TrainWhere, ProgramFacility> = { gym: 'full-gym', home: 'weights-at-home', bodyweight: 'yoga-mat' }
 const STATEMENT = 'Get stronger and build a balanced physique'
 
-/** A date of birth that gives `age` today (1 January of the birth year). */
 export function birthDateFromAge(age: number, now: Date): string {
   return `${now.getFullYear() - age}-01-01`
 }
 
-/**
- * Whether the app sends the athlete to the basics form before anything else:
- * a new account, or one from a build before goals existed (no goal, or a
- * legacy goal never upgraded). Saving the form sets an upgraded goal, so it's
- * asked once.
- */
 export function needsBasicsForm(p: UserProfile): boolean {
   if (!p.onboarded) return true
   return !p.goal || (p.goal.origin === 'legacy' && !p.goal.migrated)
@@ -63,11 +47,8 @@ export function needsBasicsForm(p: UserProfile): boolean {
 
 export const injuryLines = (text: string) => text.split(/\n+/).map((l) => l.trim()).filter(Boolean)
 
-/** The answers a returning athlete starts from, read back from their profile. */
 export function basicsFromProfile(p: UserProfile, now: Date): BasicAnswers {
   const stored = (p.goal?.answers as { basic?: BasicAnswers } | undefined)?.basic
-  // Before Other was saved as 'other' it was saved as no answer, and the form
-  // has always shown no answer to a returning athlete as Other.
   if (stored) return { ...stored, sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
   const born = p.birthDate ? Number(p.birthDate.slice(0, 4)) : undefined
   const f = p.program?.facilities ?? []
@@ -88,10 +69,6 @@ export function basicsFromProfile(p: UserProfile, now: Date): BasicAnswers {
   }
 }
 
-/**
- * Basics → a profile patch. `previous` is the athlete's profile when they
- * re-onboard: their block, coaching style and injury history carry over.
- */
 export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserProfile): Partial<UserProfile> {
   const ts = now.toISOString()
   const injuries = injuryLines(a.injuries)

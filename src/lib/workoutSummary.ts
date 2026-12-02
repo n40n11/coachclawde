@@ -2,41 +2,27 @@ import type { LoggedSession } from '../types'
 import { toWeight, type WeightUnit } from './units'
 import { isBetterSet, isTimedSet, liftKey, setReps } from './prComputations'
 
-/** A lift that beat everything logged for that exercise before this session. */
 export interface NewPB {
   name: string
   weightKg: number
   reps: number
-  /** The previous best weight, for "up from …". */
   previousKg: number
 }
 
 export interface WorkoutSummary {
   title: string
   date: string
-  /** Elapsed: Start Session to Complete Session, in seconds (0 when unknown). */
   durationSeconds: number
-  /** ISO time the workout was finished (Complete Session tapped). */
   finishedAt: string
-  /** Sum of weight × reps over completed sets, in kg. */
   totalVolumeKg: number
-  /** Exercises with at least one completed set. */
   exercises: number
-  /** Completed sets. */
   sets: number
-  /** Total reps over completed rep sets. */
   reps: number
   pbs: NewPB[]
-  /** Each exercise with a completed set, in the order done: sets and best set. */
   lines: { name: string; sets: number; bestKg?: number; bestReps: number; seconds?: number }[]
 }
 
 
-/**
- * The "workout complete" breakdown. A PB is the heaviest completed set of an
- * exercise beating the heaviest of every earlier completed session (matched
- * by name, case-insensitive), so a first-ever exercise isn't counted.
- */
 export function summarizeWorkout(session: LoggedSession, history: LoggedSession[], finishedAt: Date = new Date()): WorkoutSummary {
   let totalVolumeKg = 0
   let sets = 0
@@ -49,7 +35,6 @@ export function summarizeWorkout(session: LoggedSession, history: LoggedSession[
     const done = ex.sets.filter((s) => s.completed)
     if (done.length) {
       exercises++
-      // Best set: heaviest, then most reps; a hold's longest time.
       const line: WorkoutSummary['lines'][number] = { name: ex.name, sets: done.length, bestReps: 0 }
       for (const set of done) {
         if (isTimedSet(set)) {
@@ -116,7 +101,6 @@ export function summarizeWorkout(session: LoggedSession, history: LoggedSession[
   }
 }
 
-/** Elapsed time as a clock: "4:07", "52:13", "1:05:09". */
 export function formatElapsed(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   const h = Math.floor(s / 3600)
@@ -125,7 +109,6 @@ export function formatElapsed(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }
 
-/** "1 h 05 m" or "42 m". */
 export function formatWorkoutTime(seconds: number): string {
   const m = Math.round(seconds / 60)
   if (m < 1) return '<1 m'
@@ -133,7 +116,6 @@ export function formatWorkoutTime(seconds: number): string {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m`
 }
 
-/** Short form for tight spaces: "850kg", "1.5t", "3.3k lb". */
 export function formatVolumeCompact(kg: number, unit: WeightUnit): string {
   const v = Math.round(toWeight(kg, unit))
   if (v < 1000) return `${v}${unit}`

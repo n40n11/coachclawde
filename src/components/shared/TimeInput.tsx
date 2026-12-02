@@ -1,10 +1,5 @@
 import { useState } from 'react'
 
-/**
- * A duration as separate hours / minutes / seconds boxes, so "1:52:40" can't
- * be misread the way free-text "mm:ss" can. Calls `onChange` with total
- * seconds (0 while empty). `showHours` defaults to on.
- */
 export function TimeInput({
   seconds, onChange, showHours = true, label = 'Time',
 }: {

@@ -5,11 +5,6 @@ import { useAuth } from '../auth/AuthProvider'
 import { pushWeekPlans, pushLoggedSession, pushProfile, pullAll, deleteLoggedSession } from '../lib/supabaseSync'
 import { flushOutbox, mergeRemote, oneAtATime, seedOutbox, type Pusher } from '../lib/outbox'
 
-/**
- * Pushes the outbox, one flush at a time across every screen using this hook,
- * so a slow earlier autosave can't land after (and overwrite) a newer one.
- * Each flush reads the store when its turn comes. True when nothing is left.
- */
 const flushInOrder = oneAtATime(async (userId: string): Promise<boolean> => {
   const state = useAppStore.getState()
   const outbox = state.outbox
@@ -25,19 +20,6 @@ const flushInOrder = oneAtATime(async (userId: string): Promise<boolean> => {
   return left.length === 0
 })
 
-/**
- * Pushes/pulls the signed-in user's data to/from Supabase. The local Zustand
- * store (persisted to localStorage) stays the working cache for offline use;
- * this layer keeps the database in sync. No-ops when signed out (e.g. local
- * single-user mode), so callers don't need to guard.
- *
- * Every push goes through the outbox (lib/outbox): the store records each
- * change it makes, and `syncNow()` pushes whatever is pending, reading the
- * records at call time. Pages never call it after a change: RequireAuth pushes
- * each new change shortly after it's made (lib/pushOnChange). An entry leaves the outbox only once its
- * push succeeds, so a change made offline goes up on the next sync, and a pull
- * never undoes it: a change made here and not yet pushed beats the database.
- */
 export function useAutoSync() {
   const { user } = useAuth()
   const { setSyncStatus, markSynced } = useSettingsStore()
@@ -48,7 +30,6 @@ export function useAutoSync() {
     [setSyncStatus]
   )
 
-  /** Pushes every pending change; true when nothing is left pending. */
   const flush = useCallback(async (): Promise<boolean> => {
     if (!user) return true
     return flushInOrder(user.id)
@@ -66,11 +47,6 @@ export function useAutoSync() {
   }, [user, flush, setSyncStatus, markSynced, fail])
 
 
-  /**
-   * Pulls the account's data and merges it through the outbox. The first pull
-   * after the outbox shipped seeds it with every local record the database
-   * doesn't have, so nothing unpushed at upgrade time is lost.
-   */
   const pull = useCallback(async () => {
     if (!user) return
     setSyncStatus('syncing')

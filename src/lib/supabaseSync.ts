@@ -8,9 +8,7 @@ function client() {
   return supabase
 }
 
-// --- profile ----------------------------------------------------------------
 
-/** The columns mapped 1:1 from a `profiles` row. */
 export interface ProfileRow {
   name: string
   sex: string
@@ -26,12 +24,10 @@ export interface ProfileRow {
   program: ProgramConfig | null
   experience_level: ExperienceLevel | null
   onboarded: boolean | null
-  /** Added by migration 0005; absent on databases that haven't run it. */
   goal_profile?: GoalProfile | null
   updated_at: string
 }
 
-/** A `profiles` row as the app's profile. */
 export function rowToProfile(row: ProfileRow): UserProfile {
   return {
     name: row.name,
@@ -48,14 +44,11 @@ export function rowToProfile(row: ProfileRow): UserProfile {
     program: row.program ?? undefined,
     experienceLevel: row.experience_level ?? undefined,
     goal: row.goal_profile ?? undefined,
-    // Existing accounts predate onboarding — treat a missing flag as done so
-    // they're never forced back through the first-run slideshow.
     onboarded: row.onboarded ?? true,
     updatedAt: row.updated_at,
   }
 }
 
-/** The app's profile as a `profiles` row. */
 export function profileToRow(userId: string, profile: UserProfile): ProfileRow & { id: string } {
   return {
     id: userId,
@@ -85,7 +78,6 @@ export async function pushProfile(userId: string, profile: UserProfile) {
   if (error) throw new Error(`Failed to save profile: ${error.message}`)
 }
 
-// --- week plans -------------------------------------------------------------
 
 export async function pushWeekPlans(userId: string, plans: WeekPlan[]) {
   if (plans.length === 0) return
@@ -103,7 +95,6 @@ export async function pushWeekPlans(userId: string, plans: WeekPlan[]) {
   if (error) throw new Error(`Failed to save plans: ${error.message}`)
 }
 
-// --- logged sessions --------------------------------------------------------
 
 function loggedSessionRow(userId: string, s: LoggedSession) {
   return {
@@ -118,11 +109,6 @@ function loggedSessionRow(userId: string, s: LoggedSession) {
   }
 }
 
-/**
- * Upserts a single session row. Used for the in-workout autosave so each
- * completed set pushes only the active session (one row) instead of the whole
- * `logged_sessions` table — keeps the write payload tiny.
- */
 export async function pushLoggedSession(userId: string, session: LoggedSession) {
   const { error } = await client()
     .from('logged_sessions')
@@ -130,7 +116,6 @@ export async function pushLoggedSession(userId: string, session: LoggedSession) 
   if (error) throw new Error(`Failed to save session: ${error.message}`)
 }
 
-/** Deletes one logged session row (the athlete removed it from History). */
 export async function deleteLoggedSession(userId: string, sessionId: string) {
   const { error } = await client()
     .from('logged_sessions')
@@ -140,7 +125,6 @@ export async function deleteLoggedSession(userId: string, sessionId: string) {
   if (error) throw new Error(`Failed to delete session: ${error.message}`)
 }
 
-// --- combined ---------------------------------------------------------------
 
 export async function pullAll(userId: string): Promise<{
   profile: UserProfile | null
@@ -148,7 +132,6 @@ export async function pullAll(userId: string): Promise<{
   loggedSessions: LoggedSession[]
 }> {
   const c = client()
-  // The check_ins table is left as it was: check-ins are no longer read or written.
   const [profileRes, plansRes, sessionsRes] = await Promise.all([
     c.from('profiles').select('*').eq('id', userId).maybeSingle(),
     c.from('week_plans').select('plan').eq('user_id', userId),

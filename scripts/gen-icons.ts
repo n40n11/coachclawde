@@ -1,8 +1,3 @@
-// Generates the home-screen / PWA app icons (and the favicon) from the shared
-// Clawde-crab pixel grid, so the installed icon always matches the in-app mark.
-// Also writes the website's icons (site/assets, also used by the README).
-//
-// Run with:  node --experimental-strip-types scripts/gen-icons.ts
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,13 +12,9 @@ mkdirSync(iconsDir, { recursive: true })
 mkdirSync(siteAssetsDir, { recursive: true })
 
 interface SvgOpts {
-  /** Canvas size in px */
   size: number
-  /** Fraction of the canvas kept as empty padding around the crab (safe zone) */
   pad: number
-  /** Corner radius in px (browser favicon only — OS masks the PNG icons) */
   radius?: number
-  /** Draw the dripping sweat bead */
   sweat?: boolean
 }
 
@@ -45,7 +36,6 @@ function buildSvg({ size, pad, radius = 0, sweat = true }: SvgOpts): string {
     )
     .join('')
 
-  // Sweat bead off the band's right tip (band stripe sits on grid row 5).
   const beadX = px(12)
   const beadY = py(6.2)
   const bead = sweat
@@ -74,14 +64,10 @@ function png(svg: string, width: number): Buffer {
   return new Resvg(svg, { fitTo: { mode: 'width', value: width } }).render().asPng()
 }
 
-// Standard PWA icons (the OS applies its own rounded mask, so square + minimal pad).
 const any192 = buildSvg({ size: 192, pad: 0.14 })
 const any512 = buildSvg({ size: 512, pad: 0.14 })
-// Maskable needs a generous safe zone so nothing is clipped by the OS mask.
 const maskable = buildSvg({ size: 512, pad: 0.24 })
-// Apple touch icon — iOS rounds the corners itself.
 const apple = buildSvg({ size: 180, pad: 0.12 })
-// Favicon: small rounded tile for the browser tab.
 const favicon = buildSvg({ size: 64, pad: 0.08, radius: 14 })
 
 writeFileSync(resolve(iconsDir, 'icon-192.png'), png(any192, 192))
@@ -90,7 +76,6 @@ writeFileSync(resolve(iconsDir, 'maskable-512.png'), png(maskable, 512))
 writeFileSync(resolve(iconsDir, 'apple-touch-icon.png'), png(apple, 180))
 writeFileSync(resolve(publicDir, 'favicon.svg'), favicon)
 
-// Website + README: a rounded tile like the home-screen icon.
 writeFileSync(resolve(siteAssetsDir, 'icon-512.png'), png(buildSvg({ size: 512, pad: 0.16, radius: 114 }), 512))
 writeFileSync(resolve(siteAssetsDir, 'apple-touch-icon.png'), png(apple, 180))
 writeFileSync(resolve(siteAssetsDir, 'favicon.svg'), favicon)

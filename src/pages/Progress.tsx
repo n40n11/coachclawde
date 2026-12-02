@@ -21,13 +21,9 @@ export function Progress() {
   const completed = loggedSessions.filter((s) => s.status === 'complete')
   const weightSessions = completed.filter((s) => s.type === 'weights')
 
-  // This week — bucket by when the session was actually completed (falling back
-  // to the planned date for older logs), so a session done this week counts even
-  // if it was planned for a different week.
   const thisMonday = toLocalISODate(getMonday(new Date()))
   const thisWeekSessions = completed.filter((s) => logWeekStart(s) === thisMonday)
 
-  // All time totals
   const totalVolume = totalVolumeKg(weightSessions)
 
   const avgFeeling = completed.length > 0
@@ -57,7 +53,6 @@ export function Progress() {
       />
 
       <div className="flex flex-col gap-6 w-full px-4 pt-4 pb-tabbar">
-        {/* Program progress — tap to configure & see week-by-week history */}
         <Card accent to="/program">
           <CardSection>
             <div className="flex items-center justify-between mb-3">
@@ -85,7 +80,6 @@ export function Progress() {
           </CardSection>
         </Card>
 
-        {/* This week */}
         <Section title="This week">
           <div className="grid grid-cols-3 gap-3">
             <StatCard icon={<Zap size={18} className="text-[#d97756]" />} value={thisWeekSessions.length} label="Sessions" />
@@ -94,12 +88,10 @@ export function Progress() {
           </div>
         </Section>
 
-        {/* Activity calendar — last four weeks, GitHub-style */}
         <Section title="Last 4 weeks">
           <ActivityCalendar sessions={completed} />
         </Section>
 
-        {/* All time */}
         <Section title="All time">
           <div className="grid grid-cols-2 @3xl/app:grid-cols-4 gap-3">
             <StatCard icon={<Zap size={18} className="text-[#d97756]" />} value={completed.length} label="Total sessions" />
@@ -122,7 +114,6 @@ export function Progress() {
           )}
         </Section>
 
-        {/* Best efforts — preview a few key bests, full list one tap away */}
         <Section title="Best efforts">
           {!hasPRs ? (
             <Card>
@@ -153,7 +144,6 @@ export function Progress() {
   )
 }
 
-/** GitHub-activity-style heatmap of the last four weeks, coloured by session count. */
 function ActivityCalendar({ sessions }: { sessions: LoggedSession[] }) {
   const counts = new Map<string, number>()
   for (const s of sessions) {
@@ -161,14 +151,12 @@ function ActivityCalendar({ sessions }: { sessions: LoggedSession[] }) {
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
 
-  // Four Mon–Sun rows ending with the current week.
   const start = addDays(getMonday(new Date()), -21)
   const todayKey = toLocalISODate(new Date())
   const weeks = Array.from({ length: 4 }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d))
   )
 
-  // The grid is a picture; this is its text alternative.
   const inWindow = [...counts.entries()].filter(([k]) => k >= toLocalISODate(start) && k <= todayKey)
   const activeDays = inWindow.length
   const total = inWindow.reduce((n, [, c]) => n + c, 0)

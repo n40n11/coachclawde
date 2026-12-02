@@ -46,13 +46,11 @@ interface WeekBucket {
   cardio: number
 }
 
-/** Stacked bars (weights + cardio) across the 12-week program window. */
 function ProgramBarChart() {
   const { loggedSessions } = useAppStore()
 
   const weeks = useMemo<WeekBucket[]>(() => {
     const completed = loggedSessions.filter((s) => s.status === 'complete')
-    // Twelve Mondays ending with the current week.
     const start = addDays(getMonday(new Date()), -7 * 11)
     const buckets: WeekBucket[] = Array.from({ length: 12 }, (_, i) => ({
       weekStart: addDays(start, i * 7),
@@ -72,7 +70,6 @@ function ProgramBarChart() {
   const max = Math.max(1, ...weeks.map((w) => w.weights + w.cardio))
   const todayWeek = toLocalISODate(getMonday(new Date()))
   const CHART_H = 112
-  // The chart is a picture; this is its text alternative.
   const total = weeks.reduce((n, w) => n + w.weights + w.cardio, 0)
   const thisWeek = weeks[weeks.length - 1]
   const summary = total

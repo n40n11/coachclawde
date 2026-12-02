@@ -3,14 +3,6 @@ import { profileFromBasics } from './basicOnboarding'
 import { DEFAULT_PROFILE } from './profileData'
 import { addDays, getMonday, toLocalISODate } from './weekUtils'
 
-/**
- * Demo data for preview builds (every PR's Vercel preview), which run in local
- * mode with no database. Opening one shows a lifter six weeks into a
- * three-day program: a plan for this week, every earlier session logged, and
- * steadily rising weights, so Home, the workout, History and Progress all
- * have something real to show. Production builds never load it (see
- * `demoAction` and VITE_DEMO_DATA in vite.config.ts).
- */
 
 export interface DemoData {
   profile: UserProfile
@@ -18,17 +10,14 @@ export interface DemoData {
   loggedSessions: LoggedSession[]
 }
 
-/** Weeks of history before the current one. */
 const PAST_WEEKS = 6
 
 interface Lift {
   name: string
   reps: number
-  /** Week-0 working weight and the weekly increase, in kg. */
   start: number
   step: number
   restSeconds: number
-  /** A timed hold: `start`/`step` are seconds, and there's no weight. */
   timed?: boolean
 }
 
@@ -194,10 +183,6 @@ function loggedSession(s: PlannedSession, weekPlanId: string): LoggedSession {
   }
 }
 
-/**
- * What to do with demo data when the app starts: seed an empty demo build,
- * re-seed on `?demo=reset`, and never touch a build without demo data.
- */
 export function demoAction(input: { demoBuild: boolean; onboarded: boolean; search: string }): 'seed' | 'reset' | null {
   if (!input.demoBuild) return null
   if (new URLSearchParams(input.search).get('demo') === 'reset') return 'reset'

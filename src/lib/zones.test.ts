@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { describeZones, predictSeconds, riegelSeconds, runZones, vdot, resolveTarget } from './zones'
 
 describe('VDOT zones (Daniels–Gilbert)', () => {
-  // Worked example from docs/RUNNERS-AND-ATHLETES.md §5.3: a 24:30 5K.
   const z = runZones({ meters: 5000, seconds: 24 * 60 + 30 })
 
   it('gives VDOT ≈ 39.2 for a 24:30 5K', () => {
@@ -16,7 +15,6 @@ describe('VDOT zones (Daniels–Gilbert)', () => {
   it('predicts the documented 10K and half times', () => {
     const v = vdot(5000, 1470)
     expect(Math.abs(predictSeconds(10000, v) - (50 * 60 + 50))).toBeLessThan(3)
-    // §3.5 quotes ~1:52:40; allow a few seconds of rounding.
     expect(Math.abs(predictSeconds(21097.5, v) - (1 * 3600 + 52 * 60 + 40))).toBeLessThan(15)
   })
 

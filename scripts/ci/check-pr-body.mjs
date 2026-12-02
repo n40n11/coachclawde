@@ -1,9 +1,3 @@
-// CI: checks the PR carries exactly one release label.
-//
-//   node scripts/ci/check-pr-body.mjs label   (reads PR_LABELS, a JSON array)
-//
-// Run by .github/workflows/pr-body.yml; the rule lives in prChecks.mjs.
-
 import { labelVerdict } from './prChecks.mjs'
 
 const mode = process.argv[2]

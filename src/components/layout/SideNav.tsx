@@ -7,12 +7,6 @@ import { useWorkoutDock } from '../../hooks/useWorkoutDock'
 
 const SETTINGS_ITEM: NavItem = { path: '/settings', icon: Settings, label: 'Settings' }
 
-/**
- * Sidebar navigation for iPad and other wide layouts. Shown only when the app
- * container is at least 48rem wide — the same point where BottomNav hides — so
- * tablets get a sidebar instead of a stretched tab bar. Hidden on full-screen
- * routes, like the tab bar (but not under the workout sheet).
- */
 export function SideNav() {
   const location = useLocation()
   const dock = useWorkoutDock()
@@ -49,7 +43,6 @@ export function SideNav() {
       </div>
       <ul className="flex flex-col gap-1">{NAV_ITEMS.map(item)}</ul>
       <div className="mt-auto flex flex-col gap-3">
-        {/* The workout's clock, linking back to it (the tab bar's dock on phones). */}
         {dock && (
           <div className="flex items-center gap-3 px-1">
             <div className="h-14"><WorkoutDockButton dock={dock} /></div>

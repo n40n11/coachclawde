@@ -32,9 +32,7 @@ describe('repeat last week', () => {
 
   it('lands on the following week, or next week when a day this week has passed', () => {
     expect(toLocalISODate(repeatTargetMonday(last, new Date('2026-11-12T09:00:00')))).toBe('2026-11-16')
-    // Last week was 9 Nov; it's Tuesday 17 Nov, so Monday's slot has gone.
     expect(toLocalISODate(repeatTargetMonday(last, new Date('2026-11-17T09:00:00')))).toBe('2026-11-23')
-    // Still Monday morning: this week works.
     expect(toLocalISODate(repeatTargetMonday(last, new Date('2026-11-16T07:00:00')))).toBe('2026-11-16')
   })
 

@@ -39,7 +39,6 @@ export function WeekPlanner() {
   const today = new Date()
   const seedPlan = getCurrentWeekPlan()
   const tracker = !!profile.goal?.tracker
-  // The plan "last week" refers to, for repeating or modifying.
   const [previous] = useState(() => latestPlan(weekPlans))
   const [method, setMethod] = useState<PlanMethod>(() => {
     const m = lastMethod ?? (tracker ? 'convert' : 'generate')
@@ -48,24 +47,17 @@ export function WeekPlanner() {
 
   const [selectedDays, setSelectedDays] = useState<DayOfWeek[]>(seedPlan?.availableDays ?? [])
   const [notes, setNotes] = useState(seedPlan?.userNotes ?? '')
-  // What to change (modify) and the pasted plan (convert) are kept apart from
-  // the generate notes, so switching method never mixes them up.
   const [changes, setChanges] = useState('')
   const [pasted, setPasted] = useState('')
-  // Target minutes per session: the current plan's average, so a replan
-  // keeps the same length by default.
   const [sessionMinutes, setSessionMinutes] = useState<number>(() => {
     const mins = seedPlan?.sessions.map((s) => s.estimatedMinutes).filter((m) => m > 0) ?? []
     if (!mins.length) return trainingSetup(profile).sessionMinutes
     const avg = mins.reduce((a, b) => a + b, 0) / mins.length
     return SESSION_LENGTH_OPTIONS.reduce<number>((best, o) => (Math.abs(o - avg) < Math.abs(best - avg) ? o : best), 60)
   })
-  // Whether the athlete has explicitly opted to plan next week (e.g. they want
-  // to train on a weekday that has already passed this week).
   const [planNextWeek, setPlanNextWeek] = useState(
     seedPlan ? seedPlan.weekStartDate === toLocalISODate(getNextMonday(today)) : false
   )
-  // Day pending a "this will move the plan to next week" confirmation.
   const [confirmDay, setConfirmDay] = useState<DayOfWeek | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [promptText, setPromptText] = useState('')
@@ -74,15 +66,11 @@ export function WeekPlanner() {
   const [importJson, setImportJson] = useState('')
   const [importError, setImportError] = useState('')
   const [importing, setImporting] = useState(false)
-  // Warnings from the last import try (dates moved into the week): shown, then a second tap imports.
   const [importWarnings, setImportWarnings] = useState<string[]>([])
-  // Generate hands off to the Claude app; these track that round trip.
   const [launching, setLaunching] = useState(false)
   const [appMissing, setAppMissing] = useState(false)
   const [awaitingImport, setAwaitingImport] = useState(false)
 
-  // Coming back from the Claude app with a plan to paste: open the import
-  // sheet straight away so it's one tap to paste.
   useEffect(() => {
     if (!awaitingImport) return
     const onReturn = () => {
@@ -95,19 +83,14 @@ export function WeekPlanner() {
     return () => document.removeEventListener('visibilitychange', onReturn)
   }, [awaitingImport])
 
-  // The Monday the plan targets. Days already past this week force next week;
-  // otherwise the plan stays in the current week.
   const weekStart = resolveWeekStart(selectedDays, today, planNextWeek)
   const weekEnd = addDays(weekStart, 6)
   const weekLabel = `${format(weekStart, 'dd MMM')} – ${format(weekEnd, 'dd MMM')}`
   const weekStartISO = toLocalISODate(weekStart)
-  // A plan already exists for the *target* week — importing replaces it.
   const existingPlan = weekPlans.find((p) => p.weekStartDate === weekStartISO)
 
   function toggleDay(day: DayOfWeek) {
     const alreadySelected = selectedDays.includes(day)
-    // Picking a day that has already passed this week is only possible next
-    // week — confirm the shift before selecting it.
     if (!planNextWeek && !alreadySelected && isDayPastThisWeek(day, today)) {
       setConfirmDay(day)
       return
@@ -126,13 +109,11 @@ export function WeekPlanner() {
 
   function switchToThisWeek() {
     setPlanNextWeek(false)
-    // Drop any selected days that have already passed this week.
     setSelectedDays((prev) => prev.filter((d) => !isDayPastThisWeek(d, today)))
   }
 
   function chooseMethod(m: PlanMethod) {
     setMethod(m)
-    // Modifying or converting a week starts from last week's days.
     if ((m === 'modify' || m === 'convert') && !selectedDays.length && previous) {
       setSelectedDays(previous.availableDays.filter((d) => planNextWeek || !isDayPastThisWeek(d, today)))
     }
@@ -156,17 +137,11 @@ export function WeekPlanner() {
       setTimeout(() => setCopied(false), 2500)
       return true
     } catch {
-      // Clipboard may be unavailable (e.g. insecure context).
       setCopied(false)
       return false
     }
   }
 
-  /**
-   * One tap: build the prompt, copy it, and jump straight into the Claude app
-   * so the athlete only has to paste. Falls back to the prompt sheet (with a
-   * claude.ai link) when the clipboard or the app isn't available.
-   */
   async function handleGeneratePrompt() {
     const prompt = buildPrompt()
     setAppMissing(false)
@@ -178,15 +153,11 @@ export function WeekPlanner() {
     setLaunching(true)
     const opened = await openClaudeApp(prompt)
     setLaunching(false)
-    // Always leave the prompt sheet up behind the hand-off: "opened" is only a
-    // guess (on desktop, the browser's "Open Claude?" dialog counts), so the
-    // athlete needs the prompt and the claude.ai link if they cancel.
     setAppMissing(!opened)
     setShowPrompt(true)
     if (opened) setAwaitingImport(true)
   }
 
-  /** Show the prompt instead of launching Claude (e.g. to paste elsewhere). */
   async function handleShowPrompt() {
     const prompt = buildPrompt()
     setAppMissing(false)
@@ -205,7 +176,6 @@ export function WeekPlanner() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  /** Saves a plan placed on its week (lib/planImport): it replaces the week's plan or adds one. */
   function savePlaced({ plan, replaces }: PlacedPlan) {
     if (replaces) updateWeekPlan(replaces, plan)
     else addWeekPlan(plan)
@@ -223,7 +193,6 @@ export function WeekPlanner() {
         plans: weekPlans,
         logs: loggedSessions,
       })
-      // Show what was changed once; the next tap imports it.
       const seen = placed.warnings.join('\n') === importWarnings.join('\n')
       if (placed.warnings.length && !seen) {
         setImportWarnings(placed.warnings)
@@ -239,7 +208,6 @@ export function WeekPlanner() {
     }
   }
 
-  // Repeat: last week's plan, moved on a week. No Claude round trip.
   const repeatMonday = previous ? repeatTargetMonday(previous, today) : null
   const repeatWeekISO = repeatMonday ? toLocalISODate(repeatMonday) : ''
   const repeatReplaces = !!repeatWeekISO && weekPlans.some((p) => p.weekStartDate === repeatWeekISO)
@@ -302,14 +270,11 @@ export function WeekPlanner() {
         )}
 
         {method !== 'repeat' && <>
-        {/* Day selector */}
         <Card>
           <CardSection>
             <ChoiceGroup legend="Which days can you train?" legendClassName="block text-sm font-medium text-[#a8a29e] mb-4" className="flex justify-between gap-1.5">
               {WEEK_DAYS_MON.map((day) => {
                 const selected = selectedDays.includes(day)
-                // Days earlier than today can't be trained this week, so dim
-                // them — ticking one prompts to move the plan to next week.
                 const past = !planNextWeek && isDayPastThisWeek(day, today)
                 return (
                   <ChoiceChip
@@ -329,7 +294,6 @@ export function WeekPlanner() {
                       }
                     `}
                   >
-                    {/* One letter on screen; the full day (and whether it's gone) for screen readers. */}
                     <span aria-hidden>{day[0]}</span>
                     <span className="sr-only">{DAY_NAME[day]}{past ? ', already passed this week' : ''}</span>
                   </ChoiceChip>
@@ -359,10 +323,8 @@ export function WeekPlanner() {
           </CardSection>
         </Card>
 
-        {/* Session length */}
         {method === 'generate' && <Card>
           <CardSection>
-            {/* Equal-width chips that wrap to a second row at large text sizes. */}
             <ChoiceGroup legend="How long per session?" legendClassName="block text-sm font-medium text-[#a8a29e] mb-3" className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-1.5">
               {SESSION_LENGTH_OPTIONS.map((mins) => (
                 <ChoiceChip
@@ -386,7 +348,6 @@ export function WeekPlanner() {
           </CardSection>
         </Card>}
 
-        {/* Notes: context (generate), the changes (modify) or the pasted plan (convert) */}
         <Card>
           <CardSection>
             <label htmlFor="plan-notes" className="block text-sm font-medium text-[#a8a29e] mb-3">
@@ -407,7 +368,6 @@ export function WeekPlanner() {
           </CardSection>
         </Card>
 
-        {/* Action buttons */}
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <Button
@@ -446,7 +406,6 @@ export function WeekPlanner() {
 
         </>}
 
-        {/* How it works */}
         {method === 'generate' && (
         <div className="rounded-2xl bg-[#161616] border border-[#2a2a2a] p-4">
           <h2 className="text-xs font-semibold text-[#949494] uppercase tracking-widest mb-3">How it works</h2>
@@ -468,7 +427,6 @@ export function WeekPlanner() {
         )}
       </div>
 
-      {/* Prompt Modal */}
       {showPrompt && (
         <BottomSheet label="Claude prompt" onClose={() => setShowPrompt(false)}>
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
@@ -476,7 +434,6 @@ export function WeekPlanner() {
               <h2 className="text-base font-semibold text-[#f5f5f0]">
                 {appMissing ? "Claude app didn't open" : 'Claude Prompt Ready'}
               </h2>
-              {/* Always in the page, so "Copied" is announced. */}
               <span role="status" className="flex items-center gap-1 text-xs font-medium text-emerald-400">
                 {copied && <><Check size={13} aria-hidden /> Copied</>}
               </span>
@@ -510,7 +467,6 @@ export function WeekPlanner() {
         </BottomSheet>
       )}
 
-      {/* Import Modal */}
       {showImport && (
         <BottomSheet label="Import plan" onClose={() => setShowImport(false)} dismissOnBackdrop={!importJson.trim()}>
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
@@ -531,7 +487,6 @@ export function WeekPlanner() {
               rows={10}
               className="w-full bg-[#0a0a0a] border border-[#666666] rounded-2xl px-4 py-3 text-base text-[#f5f5f0] placeholder-[#858585] resize-y field-sizing-content min-h-24 max-h-[50svh] focus:outline-none focus:border-[#d97756] focus:ring-1 focus:ring-[#d97756] font-mono"
             />
-            {/* Always in the page so a failed import is announced. */}
             <div role="alert">
               {importError && (
                 <div className="mt-2 flex items-start gap-2 text-red-400 bg-red-500/10 rounded-xl p-3">
@@ -561,7 +516,6 @@ export function WeekPlanner() {
         </BottomSheet>
       )}
 
-      {/* Move-to-next-week confirmation */}
       {confirmDay && (
         <ConfirmDialog
           icon={<CalendarClock size={20} />}
@@ -589,7 +543,6 @@ const METHOD_INFO: Record<PlanMethod, { icon: LucideIcon; title: string; text: s
   convert: { icon: ClipboardPaste, title: 'Use my own plan', text: 'Paste a plan as text and Claude formats it' },
 }
 
-/** How to make this week's plan, last-used first and highlighted. */
 function MethodPicker({ methods, last, selected, hasPrevious, onSelect }: {
   methods: PlanMethod[]
   last: PlanMethod | null
@@ -603,7 +556,6 @@ function MethodPicker({ methods, last, selected, hasPrevious, onSelect }: {
         const { icon: Icon, title, text } = METHOD_INFO[m]
         const needsPrevious = (m === 'repeat' || m === 'modify') && !hasPrevious
         const on = selected === m
-        // A choice card: a native radio, named by its title and explanation.
         return (
           <ChoiceChip
             key={m}

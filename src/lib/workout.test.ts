@@ -3,7 +3,6 @@ import { flattenWorkout, normalizePlan, normalizeSession, normalizeWorkout, tota
 import { runZones } from './zones'
 import type { PlannedInterval, PlannedSession, WeekPlan, WorkoutItem } from '../types'
 
-// §5.2: "15 min easy, 6 × 800 m at interval pace with 90 s jog, 10 min easy".
 const SIX_800S: WorkoutItem[] = [
   { kind: 'step', role: 'warmup', end: { by: 'time', seconds: 900 }, effort: 'easy' },
   { kind: 'repeat', times: 6, skipLastRecovery: true, steps: [

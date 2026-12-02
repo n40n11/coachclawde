@@ -2,46 +2,29 @@ export type DayOfWeek = 'Sun' | 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat';
 export type SessionType = 'weights' | 'cardio' | 'active-recovery';
 export type Intensity = 'easy' | 'moderate' | 'hard';
 export type Rating = 1 | 2 | 3 | 4 | 5;
-/** Cardio modality — drives which split/pace units are shown and recorded. */
 export type CardioType = 'run' | 'row' | 'bike' | 'swim' | 'other';
 
-/** High-level training goals the athlete selects for their program. */
 export type ProgramGoal = 'get-fit' | 'get-strong' | 'look-great';
-/** Kinds of training the program should include. */
 export type ProgramExerciseType = 'weights' | 'cardio' | 'mobility';
-/** Equipment / spaces the athlete has access to. */
 export type ProgramFacility = 'yoga-mat' | 'weights-at-home' | 'full-gym';
-/** How Clawde should pitch its coaching voice. */
 export type CoachingStyle = 'supportive' | 'balanced' | 'intense';
-/** The athlete's self-rated training experience, captured during onboarding. */
 export type ExperienceLevel = 'beginner' | 'returning' | 'intermediate' | 'advanced';
 
-/**
- * The athlete's standing program preferences. Embedded in the generated plan
- * prompt so Claude can apply them. Optional on `UserProfile` so profiles synced
- * before this feature still load.
- */
 export interface ProgramConfig {
   goals: ProgramGoal[];
   exerciseTypes: ProgramExerciseType[];
   facilities: ProgramFacility[];
-  /** Cardio sports the athlete wants to train. Only relevant when `cardio` is in `exerciseTypes`. */
   sports: string[];
   coachingStyle: CoachingStyle;
-  /** How many weeks this program runs before the athlete is prompted to re-onboard. */
   lengthWeeks?: number;
-  /** Local-ISO date (a Monday) the current program began; drives week progression. */
   startDate?: string;
-  /** Roughly how many days a week the athlete wants to train (from onboarding). */
   daysPerWeek?: number;
 }
 
-// --- Goal profile ------------------------------------------------------------
 
 export type Pursuit = 'event' | 'fitness' | 'physique' | 'strength' | 'sport' | 'tracker';
 export type EventKind = '5k' | '10k' | 'half' | 'marathon' | 'trail' | 'tri' | 'sportive' | 'hyrox' | 'other';
 export type HealthFlag = 'injury' | 'condition' | 'pregnancy' | 'cardiac';
-/** What the athlete can measure a rep with. Until one beyond 'phone' is known, reps are set by time. */
 export type RunsWith = 'phone' | 'watch' | 'track' | 'treadmill';
 export type DeferredId = 'runs-with' | 'coaching-tone' | 'nutrition' | 'focus-areas' | 'long-run-day';
 export type InjuryStatus = 'active' | 'improving' | 'worse';
@@ -54,29 +37,17 @@ export interface FixedDay {
 export interface RecentResult {
   meters: number;
   seconds: number;
-  /** Local ISO date it was run, when known. */
   date?: string;
 }
 
-/**
- * Why the athlete is here and where they're starting from. Onboarding creates
- * it, check-ins update it, the plan prompt embeds it and (in older builds) Run Mode used its
- * zones. The legacy `ProgramConfig`/profile fields are derived from it.
- *
- * Health is special-category data: only flags are stored, never diagnoses.
- * Injuries stay verbatim in `UserProfile.injuries` (safety-critical).
- */
 export interface GoalProfile {
   version: 1;
-  /** 'onboarding' = built by the goal tree; 'legacy' = mapped best-effort from a pre-v1.0.2 profile. */
   origin: 'onboarding' | 'legacy';
   pursuit: Pursuit;
-  /** One plain sentence, shown on the confirmation card and sent to Claude. */
   statement: string;
   event?: {
     kind: EventKind;
     name?: string;
-    /** Local ISO date; absent = "no date yet". */
     date?: string;
     aim: 'get-round' | 'finish-strong' | 'time';
     targetSeconds?: number;
@@ -89,47 +60,33 @@ export interface GoalProfile {
   sport?: { name: string; season: 'off' | 'pre' | 'in' | 'none'; fixed: FixedDay[]; wants: string[] };
   tracker?: { source: 'coach' | 'app-or-book' | 'self'; intake: 'convert' | 'log'; involvement: 'silent' | 'light' | 'check-ins' };
   starting: {
-    /** Derived from the facts below, never asked. */
     level: ExperienceLevel;
     activity?: 'sitting' | 'light' | '1-2x' | '3x+';
     runKmPerWeek?: [number, number];
-    /** Hours a week, for non-running endurance events. */
     trainingHoursPerWeek?: [number, number];
     lifting?: 'none' | 'on-off' | 'under-1y' | '1y+';
-    /** A recent race or timed run → pace zones. */
     recentResult?: RecentResult;
   };
   constraints: {
     daysPerWeek: number;
     sessionMinutes: number;
     facilities: ProgramFacility[];
-    /** Strength work alongside an event. */
     strengthWork?: boolean;
     runsWith?: RunsWith[];
     longRunDay?: DayOfWeek;
   };
   health: {
     flags: HealthFlag[];
-    /** Medical flag raised: keep everything conservative until cleared. */
     conservative?: boolean;
-    /** Athlete said a GP/physio has already cleared them. */
     cleared?: boolean;
-    /** Per-injury status from check-ins, keyed by the injury line. */
     injuryStatus?: Record<string, InjuryStatus>;
-    /** Injuries marked "gone" at a check-in. */
     pastInjuries?: string[];
   };
-  /** Questions deliberately not asked yet; one rides along with each check-in. */
   deferred: DeferredId[];
-  /** Deferred questions already answered at a check-in (so re-onboarding doesn't re-queue them). */
   askedDeferred?: DeferredId[];
-  /** Nudge to pace zones from check-ins (C5), in %; + = faster. */
   zoneOffsetPct?: number;
-  /** "Don't suggest check-ins" (Settings). */
   checkInsOff?: boolean;
-  /** A pre-v1.0.2 athlete has done the three-question upgrade check-in. */
   migrated?: boolean;
-  /** The onboarding answers, so the tree can be re-entered at any node. */
   answers?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -137,14 +94,9 @@ export interface GoalProfile {
 
 export interface UserProfile {
   name: string;
-  /** 'other' is left out of the plan prompt. */
   sex: 'male' | 'female' | 'other';
   heightCm: number;
   weightKg: number;
-  /**
-   * Local-ISO date of birth (yyyy-mm-dd), from onboarding or Settings. Optional
-   * for older profiles. Use `ageFromBirthDate` for the age.
-   */
   birthDate?: string;
   programWeek: number;
   injuries: string[];
@@ -153,14 +105,8 @@ export interface UserProfile {
   gymAccess: boolean;
   dietaryNotes: string[];
   program?: ProgramConfig;
-  /** Self-rated training experience, set during onboarding. */
   experienceLevel?: ExperienceLevel;
-  /** Why they're here and where they start from. Absent on profiles onboarded before v1.0.2. */
   goal?: GoalProfile;
-  /**
-   * Whether the athlete has completed first-run onboarding. Absent/false means
-   * the in-app onboarding chat is shown before the app. Set true on completion.
-   */
   onboarded?: boolean;
   updatedAt: string;
 }
@@ -170,11 +116,6 @@ export interface PlannedSet {
   rpe?: number;
   restSeconds: number;
   suggestedWeightKg?: number;
-  /**
-   * When set, this is a timed hold (e.g. plank) rather than a rep-counted set.
-   * The app shows a stopwatch instead of a reps/weight row, and `reps` is
-   * ignored for display.
-   */
   durationSeconds?: number;
 }
 
@@ -183,17 +124,12 @@ export interface PlannedExercise {
   name: string;
   sets: PlannedSet[];
   coachNotes?: string;
-  /** Legacy (pre-multi-user) flag from the original athlete's plans. Kept so
-   *  old plans still type-check; no longer requested in the prompt. */
   shoulderSafe?: boolean;
 }
 
-// --- Structured workouts (cardio) -------------------------------------------
 
-/** Effort words Claude picks; the app resolves them to paces/splits/feel. */
 export type Effort = 'recovery' | 'easy' | 'steady' | 'marathon' | 'threshold' | 'interval' | 'repetition' | 'sprint';
 export type StepRole = 'warmup' | 'work' | 'recover' | 'steady' | 'cooldown';
-/** What ends a step: a time, a distance (athlete presses LAP), or the athlete. */
 export type StepEnd =
   | { by: 'time'; seconds: number }
   | { by: 'distance'; meters: number }
@@ -204,24 +140,17 @@ export interface WorkoutStep {
   role: StepRole;
   end: StepEnd;
   effort: Effort;
-  /** Explicit target overriding the computed one, e.g. "rate 20" or "4:10/km". */
   target?: string;
-  /** How to recover, for `recover` steps. */
   recovery?: 'stand' | 'walk' | 'jog';
-  /** Short coach cue, e.g. "Relaxed shoulders". */
   cue?: string;
-  /** Free-text label kept from a converted legacy interval. */
   label?: string;
 }
 
 export interface RepeatBlock {
   kind: 'repeat';
   times: number;
-  /** Nests at most 2 deep: 2 × (4 × 400 m). */
   steps: WorkoutItem[];
-  /** Send-off cycle: each repetition starts every N seconds (swim "on 1:45", EMOM). */
   everySeconds?: number;
-  /** Drop the recovery after the final repetition. */
   skipLastRecovery?: boolean;
 }
 
@@ -232,19 +161,13 @@ export interface PlannedInterval {
   repeats: number;
   targetPace?: string;
   targetDuration?: string;
-  /** Optional target distance for the piece, e.g. "5km" or "2000m". */
   targetDistance?: string;
   restSeconds: number;
   notes?: string;
 }
 
-/**
- * One move in a detailed warm-up or cool-down. Not logged — it's a guided
- * checklist shown when the athlete expands the warm-up/cool-down card.
- */
 export interface RoutineItem {
   name: string;
-  /** e.g. "10 each side", "60s", "2 × 8". */
   prescription?: string;
   notes?: string;
 }
@@ -259,23 +182,12 @@ export interface PlannedSession {
   estimatedMinutes: number;
   intensity: Intensity;
   exercises?: PlannedExercise[];
-  /** Legacy cardio format. Converted to `workout` on import and when read. */
   intervals?: PlannedInterval[];
-  /** Structured cardio workout (older plans; new plans are weights-first). */
   workout?: WorkoutItem[];
-  /**
-   * For cardio sessions that could be done as more than one modality. When
-   * present (and length > 1) the athlete picks which one at session start,
-   * which drives the split/pace units. The first entry is the default.
-   */
   cardioOptions?: CardioType[];
-  /** Brief one-line warm-up summary. */
   warmup?: string;
-  /** Brief one-line cool-down summary. */
   cooldown?: string;
-  /** Detailed warm-up moves, shown when the warm-up card is expanded. */
   warmupExercises?: RoutineItem[];
-  /** Detailed cool-down moves, shown when the cool-down card is expanded. */
   cooldownExercises?: RoutineItem[];
 }
 
@@ -294,18 +206,11 @@ export interface LoggedSet {
   targetReps: string;
   actualReps?: number;
   weightKg?: number;
-  /** Recorded hold time in seconds for timed sets (e.g. plank). */
   actualSeconds?: number;
   completed: boolean;
   skipped: boolean;
   restCompletedAt?: string;
-  /** How long the set took, from the end of the rest before it to the tick (seconds). */
   workSeconds?: number;
-  /**
-   * Finished automatically by the athlete's first tap after a rest (orange
-   * tick): counted as done, but reps and weight stay editable until they tap
-   * the tick to confirm.
-   */
   unconfirmed?: boolean;
 }
 
@@ -321,18 +226,13 @@ export interface LoggedInterval {
   targetPace?: string;
   targetDuration?: string;
   actualTime?: string;
-  /** Distance covered, in metres — combined with actualSeconds to derive a split. */
   actualDistanceMeters?: number;
-  /** Elapsed time in seconds — combined with actualDistanceMeters to derive a split. */
   actualSeconds?: number;
   completed: boolean;
-  /** The workout step this row logs (see `LoggedStep.path`). Absent on legacy logs. */
   stepPath?: string;
 }
 
-/** One step as Run Mode timed it (older logs). */
 export interface LoggedStep {
-  /** Position in the workout, e.g. "1.3.0" = item 1, repetition 3, step 0. */
   path: string;
   role: StepRole;
   startedAt: string;
@@ -358,7 +258,6 @@ export interface LoggedSession {
   startedAt: string;
   completedAt?: string;
   status: 'in-progress' | 'complete' | 'skipped';
-  /** Chosen cardio modality when the session offered a choice. */
   cardioType?: CardioType;
   loggedExercises?: LoggedExercise[];
   loggedIntervals?: LoggedInterval[];
@@ -366,19 +265,14 @@ export interface LoggedSession {
   painNotes?: string;
   generalNotes?: string;
   weekReflection?: WeekReflection;
-  /** Session RPE, 1–10 (Borg CR-10). Times minutes gives the session load. */
   rpe?: number;
-  /** How the session went against the plan. Absent on older logs. */
   outcome?: SessionOutcome;
-  /** What was done instead, when `outcome` is 'substituted' (or a session logged with no plan). */
   substitute?: SubstituteActivity;
-  /** Every step as Run Mode timed it (older logs). */
   loggedSteps?: LoggedStep[];
 }
 
 export type SessionOutcome = 'as-planned' | 'modified' | 'substituted';
 
-/** A quick-logged activity: "Did something else?" or "Log a session". */
 export interface SubstituteActivity {
   activity: string;
   minutes: number;
@@ -391,20 +285,12 @@ export interface TimerState {
   endTime: number | null;
   durationSeconds: number;
   label: string;
-  /** The planned session this rest belongs to, so the app-wide dock can link back. */
   sessionId?: string;
-  /** The planned exercise up next, so the dock can open the workout there. */
   nextExerciseId?: string;
 }
 
-/**
- * The set in progress: it started when the last rest ended. After a short
- * grace period the athlete's next tap finishes it (see lib/autoFinish).
- */
 export interface SetClock {
-  /** Planned session id. */
   sessionId: string;
-  /** Epoch ms the rest ended. */
   startedAt: number;
 }
 

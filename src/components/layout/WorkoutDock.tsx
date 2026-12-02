@@ -7,23 +7,11 @@ import { rubberBand } from '../../lib/swipe'
 import { withViewTransition } from '../../lib/viewTransition'
 import { SessionIcon } from '../shared/SessionIcon'
 
-// All in the app's orange family: the rest and workout clocks in the accent,
-// a set being timed in the brighter amber of its tick.
 const MODE_COLOUR = { rest: '#d97756', set: '#f59e0b', workout: '#d97756' } as const
 
-/** How far the circle stretches as it's dragged right, before resisting. */
 const STRETCH = 120
-/** How far it lifts as it's dragged up. */
 const LIFT = 48
 
-/**
- * The little timer circle that sits left of the tab bar during a workout.
- * It shows the rest countdown, or the workout's icon between rests.
- * Tap it, or drag it right (it stretches as it goes), to open the workout:
- * it grows back into the workout's timer bar (a view transition). Flick it
- * up to jump straight to the exercise in progress, with the rest timer
- * full screen.
- */
 export function WorkoutDockButton({ dock }: { dock: DockState }) {
   const navigate = useNavigate()
   const setMinimised = useSettingsStore((s) => s.setRestTimerMinimised)
@@ -50,7 +38,6 @@ export function WorkoutDockButton({ dock }: { dock: DockState }) {
         dragging ? '' : 'transition-[width,translate,scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95'
       }`}
     >
-      {/* The ring keeps its place on the left as the pill stretches. */}
       <span className="relative h-full aspect-square shrink-0 flex items-center justify-center">
         <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#242424" strokeWidth="6" />
@@ -60,7 +47,6 @@ export function WorkoutDockButton({ dock }: { dock: DockState }) {
             className="transition-[stroke-dashoffset] duration-500 ease-linear"
           />
         </svg>
-        {/* A rest counts down; otherwise the kind of workout under way. */}
         {dock.mode === 'rest' ? (
           <span className={`relative text-xs font-bold tabular-nums text-[#f5f5f0] ${dock.fill < 0.1 ? 'timer-pulse' : ''}`}>
             {dock.time}
@@ -69,7 +55,6 @@ export function WorkoutDockButton({ dock }: { dock: DockState }) {
           <SessionIcon type={dock.type} size={20} className="relative text-[#f5f5f0]" />
         )}
       </span>
-      {/* Revealed by the stretch: where the drag is heading. */}
       <span
         aria-hidden
         style={{ opacity: Math.min(1, stretch / 70) }}

@@ -14,7 +14,6 @@ const planned = {
 
 const base: WorkoutContext = { planned, log: null, setClock: null, timer: IDLE_TIMER, now: 1_000_000 }
 
-/** Replays taps from a fresh workout, carrying the log (and the clock it says to start) forward. */
 function replay(events: WorkoutEvent[], ctx: Partial<WorkoutContext> = {}) {
   let c: WorkoutContext = { ...base, ...ctx }
   const results = []
@@ -94,7 +93,6 @@ describe('workoutStep', () => {
 })
 
 describe('dispatchWorkout', () => {
-  /** An in-memory stand-in for the store: one log, replaced by "pulls". */
   function memoryStore() {
     let log: LoggedSession | null = null
     return {
@@ -108,7 +106,6 @@ describe('dispatchWorkout', () => {
   it('keeps a change from a background pull during a workout when the next set is ticked', () => {
     const store = memoryStore()
     dispatchWorkout(store, base, { kind: 'start', id: 'log1', weekPlanId: 'p1' })
-    // A pull lands mid-workout with the reps for set 2 typed on another device.
     const pulled = structuredClone(store.current()!)
     pulled.loggedExercises![0].sets[1].actualReps = 4
     store.pull(pulled)

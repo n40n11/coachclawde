@@ -1,15 +1,3 @@
-// Reports the live state of the Supabase project: which env vars are set,
-// whether the schema is in place, and every account with its onboarding state.
-//
-// Read-only: it counts rows and lists accounts, and never writes anything.
-//
-// Usage:
-//   node --env-file=.env.local scripts/check-setup.mjs
-//
-// Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (the service-role key
-// bypasses RLS, which is what lets this see every user's rows). Never prints
-// any key.
-
 import { createClient } from '@supabase/supabase-js'
 
 const {
@@ -23,7 +11,6 @@ const tick = (ok) => (ok ? '✓' : '✗')
 
 console.log('\nCoach Clawde — setup check\n')
 
-// --- env --------------------------------------------------------------------
 console.log('Environment (.env.local)')
 console.log(`  ${tick(!!VITE_SUPABASE_URL)} VITE_SUPABASE_URL        ${VITE_SUPABASE_URL ?? '(missing — the app needs this)'}`)
 console.log(`  ${tick(!!VITE_SUPABASE_ANON_KEY)} VITE_SUPABASE_ANON_KEY   ${VITE_SUPABASE_ANON_KEY ? '(set)' : '(missing — the app needs this)'}`)
@@ -47,7 +34,6 @@ async function countRows(table) {
 }
 
 async function main() {
-  // --- schema ---------------------------------------------------------------
   console.log('\nSchema')
   const tables = ['profiles', 'week_plans', 'logged_sessions', 'check_ins']
   const counts = {}
@@ -62,7 +48,6 @@ async function main() {
       console.log(`  ✓ ${t.padEnd(16)} ${r.count} row(s)`)
     }
   }
-  // v1.0.2: the goal_profile column (migration 0005).
   {
     const { error } = await supabase.from('profiles').select('goal_profile', { head: true, count: 'exact' })
     if (error) {
@@ -72,7 +57,6 @@ async function main() {
       console.log(`  ✓ ${'profiles.goal_profile'}`)
     }
   }
-  // v1.0.6: rest-timer alerts (migration 0007). Optional: only the alerts need it.
   {
     const r = await countRows('rest_alarms')
     console.log(
@@ -87,7 +71,6 @@ async function main() {
     process.exit(1)
   }
 
-  // --- accounts -------------------------------------------------------------
   const { data: userPage, error: usersError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 200 })
   if (usersError) {
     console.log(`\nAccounts\n  ✗ could not list users: ${usersError.message}\n`)

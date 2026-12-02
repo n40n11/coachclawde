@@ -11,7 +11,6 @@ const plan = (id: string): WeekPlan => ({ id, weekStartDate: '2026-11-23', avail
 const profile = (name: string): UserProfile => ({ ...DEFAULT_PROFILE, name, updatedAt: '2026-11-23T10:00:00.000Z' })
 const data = (over: Partial<SyncedData> = {}): SyncedData => ({ profile: profile('Local'), weekPlans: [], loggedSessions: [], ...over })
 
-/** An in-memory database standing in for Supabase. */
 function fakeDb(failing: string[] = []) {
   const calls: string[] = []
   const go = async (what: string) => {
@@ -96,7 +95,7 @@ describe('flushOutbox', () => {
     const push: Pusher = {
       ...fakeDb().push,
       session: async (s) => {
-        if (pushes++ === 0) await firstHeld // the first autosave is on a slow connection
+        if (pushes++ === 0) await firstHeld
         account.set(s.id, s)
       },
     }
@@ -104,8 +103,8 @@ describe('flushOutbox', () => {
     const flush = oneAtATime(() => flushOutbox(record(['sessions', 'w1', 'upsert']), onPhone, push))
 
     const first = flush()
-    await new Promise((r) => setTimeout(r)) // its push is now in flight
-    onPhone = data({ loggedSessions: [log('w1')] }) // the last set is ticked: the workout is complete
+    await new Promise((r) => setTimeout(r))
+    onPhone = data({ loggedSessions: [log('w1')] })
     const second = flush()
     releaseFirst()
     await Promise.all([first, second])

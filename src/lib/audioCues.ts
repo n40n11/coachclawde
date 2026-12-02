@@ -1,21 +1,3 @@
-/**
- * Sound and vibration cues for the rest timer.
- *
- * Tones only, generated with Web Audio. We deliberately don't use
- * `speechSynthesis`: on iPhone it takes an exclusive audio session and stops
- * the athlete's music. Tones are scheduled on the AudioContext clock
- * (`start(when)`), so they fire on time even when the page's JS timers are
- * throttled.
- *
- * Where supported (Safari 17+), `navigator.audioSession.type = 'transient'`
- * makes the session mixable: music keeps playing or ducks briefly under a cue.
- * On iPhone, Silent mode mutes Web Audio; Run Mode's sound check says so.
- *
- * Earcons have distinct contours so they can be told apart over traffic:
- * Go = rising, Recover = falling, pips = race-start style, done = a chord.
- * Triangle waves at 0.5–1.1 kHz carry better outdoors than sines.
- */
-
 export type Earcon = 'go' | 'goLast' | 'recover' | 'start' | 'pip' | 'pipLong' | 'half' | 'headsUp' | 'remind' | 'done' | 'restOver'
 
 interface AudioSessionLike { type: string }
@@ -23,7 +5,6 @@ type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext }
 
 let ctx: AudioContext | null = null
 
-/** The shared AudioContext, created on first use. Null where Web Audio is missing. */
 export function audioContext(): AudioContext | null {
   if (ctx) return ctx
   if (typeof window === 'undefined') return null
@@ -33,22 +14,16 @@ export function audioContext(): AudioContext | null {
     const session = (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession
     if (session) session.type = 'transient'
   } catch {
-    // Not supported: the browser's default session is used.
   }
   ctx = new AC()
   return ctx
 }
 
-/**
- * Call from a tap handler: iOS only lets audio start inside a user gesture,
- * so this "unlocks" the context for cues scheduled later.
- */
 export function unlockAudio(): void {
   const c = audioContext()
   if (c && c.state !== 'running') void c.resume().catch(() => {})
 }
 
-/** A set of scheduled tones that can be cancelled together. */
 export interface CueHandle {
   cancel: () => void
 }
@@ -82,7 +57,6 @@ const SHAPES: Record<Earcon, (c: AudioContext, o: OscillatorNode[], t: number) =
   restOver: (c, o, t) => { tone(c, o, 880, t, 0.14); tone(c, o, 1100, t + 0.18, 0.3) },
 }
 
-/** Android vibration patterns per earcon (ms). iPhone web apps can't vibrate. */
 const VIBRATION: Partial<Record<Earcon, number[]>> = {
   go: [400],
   goLast: [400, 100, 400],
@@ -94,10 +68,6 @@ const VIBRATION: Partial<Record<Earcon, number[]>> = {
   done: [200, 100, 200, 100, 400],
 }
 
-/**
- * Schedules `earcon` to play `delaySeconds` from now on the audio clock.
- * Returns a handle that cancels it (and its vibration) if it hasn't played.
- */
 export function scheduleEarcon(earcon: Earcon, delaySeconds = 0, opts: { vibrate?: boolean } = {}): CueHandle {
   const c = audioContext()
   const nodes: OscillatorNode[] = []
@@ -111,13 +81,12 @@ export function scheduleEarcon(earcon: Earcon, delaySeconds = 0, opts: { vibrate
     cancel: () => {
       if (timer) clearTimeout(timer)
       for (const n of nodes) {
-        try { n.stop() } catch { /* already stopped */ }
+        try { n.stop() } catch {}
       }
     },
   }
 }
 
-/** Plays an earcon right now. */
 export function playEarcon(earcon: Earcon): void {
   scheduleEarcon(earcon, 0)
 }
@@ -127,10 +96,9 @@ export function canVibrate(): boolean {
 }
 
 export function vibrate(pattern: number[]): void {
-  try { navigator.vibrate?.(pattern) } catch { /* ignore */ }
+  try { navigator.vibrate?.(pattern) } catch {}
 }
 
-/** Groups handles so a whole step's cues can be cancelled at once. */
 export function combine(handles: CueHandle[]): CueHandle {
   return { cancel: () => handles.forEach((h) => h.cancel()) }
 }

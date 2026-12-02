@@ -9,17 +9,11 @@ interface SettingsStore {
   lastSyncAt: string | null
   syncStatus: SyncStatus
   syncError: string | null
-  /** Display units, per device. Data is always stored in metric. */
   units: Units
-  /** Rest alerts (push notifications) are on for this device. */
   restAlerts: boolean
-  /** The athlete said "not now" to the rest-alert offer on the rest timer. */
   restAlertsOfferDismissed: boolean
-  /** The rest timer opens as a small bar instead of full screen. */
   restTimerMinimised: boolean
-  /** How the athlete last made a week's plan; the planner offers it first. */
   lastPlanMethod: PlanMethod | null
-  /** Beta: after a rest and a grace period, the next tap finishes the set (lib/autoFinish). */
   autoSetTimer: boolean
 
   setSyncStatus: (status: SyncStatus, error?: string) => void
@@ -73,5 +67,4 @@ export const useSettingsStore = create<SettingsStore>()(
   )
 )
 
-/** The athlete's display units. */
 export const useUnits = () => useSettingsStore((s) => s.units)

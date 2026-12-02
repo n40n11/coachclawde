@@ -3,27 +3,8 @@ import { computeWeightPRs, computeCardioPRs, isBetterSet, setReps } from './prCo
 import { computeSplit, inferCardioType, parseDurationToSeconds } from './cardioUtils'
 import { format, parseISO } from 'date-fns'
 
-/**
- * Builds a BOUNDED, plain-text summary of training history for the planning
- * prompt. History now lives in the database (Claude can't read the repo), so it
- * has to travel in the prompt — but dumping every set would bloat the prompt and
- * bury the signal. We therefore cap every section to a fixed budget regardless
- * of how much history exists:
- *
- *   • Recent sessions  — last few weeks, one condensed line each.
- *   • Current working weights — latest top set per lift (the overload anchor).
- *   • Personal bests   — a short highlight list.
- *   • Athlete notes    — pain and general notes from the last two weeks, each
- *                        clipped, so Claude hears what the athlete wrote.
- *   • Swaps            — sessions done instead of the plan ("did something else").
- *   • Latest reflection — the most recent week reflection, when there is one.
- *
- * Older raw logs are intentionally dropped; the working-weights table already
- * captures where the athlete is now, which is what progressive overload needs.
- */
 
-// Budgets — tuned to keep the prompt focused, not exhaustive.
-const RECENT_DAYS = 24 // ~3.5 weeks
+const RECENT_DAYS = 24
 const MAX_RECENT_SESSIONS = 9
 const MAX_EXERCISES_PER_LINE = 4
 const MAX_WORKING_LIFTS = 14
@@ -37,7 +18,6 @@ const SWAP_DAYS = 28
 const REFLECTION_DAYS = 14
 const REFLECTION_CHARS = 160
 
-/** Collapses whitespace and clips to `max` characters with an ellipsis. */
 export function clip(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim()
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat
@@ -50,7 +30,6 @@ interface TopSet {
   reps: number
 }
 
-/** Heaviest completed set in a logged exercise (the "top set"). */
 function topSet(sets: LoggedSet[]): TopSet | null {
   let best: TopSet | null = null
   for (const set of sets) {
@@ -69,7 +48,6 @@ function fmtDate(dateStr: string): string {
   }
 }
 
-/** One-line description of a logged session. */
 function describeSession(s: LoggedSession): string {
   const date = fmtDate(s.date)
   const feel = [
@@ -101,7 +79,6 @@ function describeSession(s: LoggedSession): string {
     return `${date} — ${s.title}${s.outcome === 'modified' ? ' (changed from plan)' : ''}: ${body}${feelTxt}`
   }
 
-  // weights / active-recovery
   const lifts = (s.loggedExercises ?? [])
     .map((ex) => ({ name: ex.name, top: topSet(ex.sets) }))
     .filter((x): x is { name: string; top: TopSet } => x.top != null)
@@ -112,15 +89,12 @@ function describeSession(s: LoggedSession): string {
   return `${date} — ${s.title}${s.outcome === 'modified' ? ' (changed from plan)' : ''}: ${body}${feelTxt}`
 }
 
-/** "45′ bike, 17.5 km" — the short form of a quick-logged activity. */
 export function describeSubstitute(sub: NonNullable<LoggedSession['substitute']>): string {
   const dist = sub.distanceMeters ? `, ${+(sub.distanceMeters / 1000).toFixed(2)} km` : ''
   return `${sub.minutes}′ ${sub.activity.toLowerCase()}${dist}`
 }
 
-/** Latest top working set per lift across all history — the overload anchor. */
 function workingWeights(completed: LoggedSession[]): string[] {
-  // completed is sorted most-recent-first; first occurrence of a lift wins.
   const seen = new Map<string, { top: TopSet; date: string }>()
   for (const s of completed) {
     for (const ex of s.loggedExercises ?? []) {
@@ -135,7 +109,6 @@ function workingWeights(completed: LoggedSession[]): string[] {
 }
 
 export interface HistoryOptions {
-  /** Defaults to the current time; injectable for tests. */
   now?: Date
 }
 
@@ -202,7 +175,6 @@ export function summarizeHistory(sessions: LoggedSession[], opts: HistoryOptions
   return sections.join('\n\n')
 }
 
-/** Pain and general notes from recent sessions, newest first, each clipped. */
 function athleteNotes(completed: LoggedSession[], nowMs: number): string[] {
   const out: string[] = []
   for (const s of completed) {
@@ -214,7 +186,6 @@ function athleteNotes(completed: LoggedSession[], nowMs: number): string[] {
   return out.slice(0, MAX_NOTES)
 }
 
-/** The newest week reflection from the last two weeks, as one line. */
 function latestReflection(completed: LoggedSession[], nowMs: number): string | null {
   const s = completed.find((x) => x.weekReflection)
   if (!s?.weekReflection) return null

@@ -12,11 +12,8 @@ interface SetRowProps {
   loggedSet: LoggedSet | undefined
   onUpdate: (updates: Partial<LoggedSet>) => void
   onComplete: (payload?: Partial<LoggedSet>) => void
-  /** Reopen a completed set so its reps/weight/time can be corrected. */
   onUncomplete: () => void
-  /** Confirm an auto-finished set (its orange tick). */
   onConfirm: () => void
-  /** Epoch ms the last rest ended, while this is the set under way: its time shows. */
   inProgressSince?: number
 }
 
@@ -25,18 +22,14 @@ export function SetRow(props: SetRowProps) {
   return timed ? <TimedSetRow {...props} /> : <RepSetRow {...props} />
 }
 
-/** Standard reps × weight set. */
 function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUncomplete, onConfirm, inProgressSince }: SetRowProps) {
   const completed = loggedSet?.completed ?? false
-  // Auto-finished: done, but reps and weight stay open until the tick is tapped.
   const unconfirmed = completed && !!loggedSet?.unconfirmed
   const locked = completed && !unconfirmed
   const skipped = loggedSet?.skipped ?? false
   const [confirm, setConfirm] = useState<'empty' | 'edit' | null>(null)
   const unit = useUnits().weight
 
-  // Keep the raw typed text locally so partial decimals (e.g. "60.") survive —
-  // parsing straight to Number on every keystroke would drop the trailing dot.
   const [repsText, setRepsText] = useState(loggedSet?.actualReps?.toString() ?? '')
   const [weightText, setWeightText] = useState(loggedSet?.weightKg != null ? String(toWeight(loggedSet.weightKg, unit)) : '')
   const weightRef = useRef<HTMLInputElement>(null)
@@ -51,7 +44,6 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
         <span className="text-xs text-[#858585] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
       )}
 
-      {/* Target */}
       <div className="text-xs text-[#949494] shrink-0 w-16">
         {plannedSet.reps} reps
         {plannedSet.suggestedWeightKg && (
@@ -60,13 +52,11 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
       </div>
       <RowBreak />
 
-      {/* Actual reps */}
       <input
         type="text"
         inputMode="numeric"
         enterKeyHint="next"
         onKeyDown={(e) => {
-          // Not while an input method is still composing (Enter confirms it).
           if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return
           weightRef.current?.focus()
         }}
@@ -83,7 +73,6 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
         className="w-14 @max-[17rem]:w-11 @max-[17rem]:px-1 bg-[#111] border border-[#666666] rounded-nested px-2 py-1.5 text-base text-center text-[#f5f5f0] placeholder-[#858585] focus:outline-none focus:border-[#d97756] focus:ring-1 focus:ring-[#d97756] disabled:opacity-40"
       />
 
-      {/* Actual weight */}
       <div className="flex items-center flex-1 min-w-0 @max-[17rem]:basis-0 gap-1">
         <input
           type="text"
@@ -98,7 +87,6 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
           placeholder={unit}
           value={weightText}
           onChange={(e) => {
-            // Allow digits and a single decimal point only.
             const raw = e.target.value.replace(/[^0-9.]/g, '')
             setWeightText(raw)
             const n = Number(raw)
@@ -115,9 +103,6 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
         completed={locked}
         unconfirmed={unconfirmed}
         onClick={() => {
-          // An orange tick confirms the auto-finished set. An empty-reps tick
-          // is usually a mis-tap; ticking a done set means the athlete wants
-          // to fix it. Both of those ask first.
           if (unconfirmed) onConfirm()
           else if (completed) setConfirm('edit')
           else if (repsText.trim() === '') setConfirm('empty')
@@ -147,7 +132,6 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
   )
 }
 
-/** Timed hold (e.g. plank): a stopwatch you stop when you're done. */
 function TimedSetRow({ setIndex, plannedSet, loggedSet, onComplete, onUncomplete }: SetRowProps) {
   const completed = loggedSet?.completed ?? false
   const skipped = loggedSet?.skipped ?? false
@@ -176,7 +160,6 @@ function TimedSetRow({ setIndex, plannedSet, loggedSet, onComplete, onUncomplete
     const seconds = startRef.current != null ? Math.round((Date.now() - startRef.current) / 1000) : elapsed
     setRunning(false)
     startRef.current = null
-    // Record the time and complete in one go so the rest timer kicks in.
     onComplete({ actualSeconds: seconds, completed: true })
   }
 
@@ -184,13 +167,11 @@ function TimedSetRow({ setIndex, plannedSet, loggedSet, onComplete, onUncomplete
     <div className={rowClass(completed, skipped)} data-set={setIndex}>
       <span className="text-xs text-[#858585] w-6 shrink-0 font-medium">#{setIndex + 1}</span>
 
-      {/* Target hold — no reps, no weight */}
       <div className="text-xs text-[#949494] shrink-0 w-16">
         {secondsToDisplay(target)} hold
       </div>
       <RowBreak />
 
-      {/* Live stopwatch / recorded time */}
       <div className="flex-1 min-w-0 @max-[17rem]:basis-0 text-center">
         {completed ? (
           <span className="text-sm font-semibold text-emerald-400 tabular-nums">
@@ -203,7 +184,6 @@ function TimedSetRow({ setIndex, plannedSet, loggedSet, onComplete, onUncomplete
         )}
       </div>
 
-      {/* Start / Stop */}
       {completed ? (
         <CompleteButton setIndex={setIndex} completed onClick={() => setConfirmEdit(true)} />
       ) : running ? (
@@ -258,7 +238,6 @@ function EditSetDialog({
   )
 }
 
-/** The set timer, in place of the set number while the set is being timed. */
 function SetClock({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -275,9 +254,6 @@ function SetClock({ since }: { since: number }) {
 }
 
 function rowClass(completed: boolean, skipped: boolean, timing = false, unconfirmed = false): string {
-  // Rows sit 1rem inside a 2rem-radius tile, so their corners are 1rem
-  // (concentric). They then declare their own radius/inset so the inputs and
-  // tick ~0.625rem inside pick up the remainder via rounded-nested.
   return `flex items-center @max-[17rem]:flex-wrap gap-2 rounded-2xl [--nest-radius:1rem] [--nest-inset:0.625rem] px-3 py-2.5 transition-all ${
     completed
       ? 'bg-emerald-500/8 border border-emerald-500/15'
@@ -311,12 +287,6 @@ function CompleteButton({ setIndex, completed, unconfirmed, onClick }: { setInde
   )
 }
 
-/**
- * Line break used when large text leaves the row too narrow for one line
- * (the set list is a size container; 17rem tracks the text size, so this only
- * kicks in when the athlete's text setting is large). The set number and
- * target sit on the first line, the inputs and tick on the second.
- */
 function RowBreak() {
   return <span aria-hidden className="hidden @max-[17rem]:block basis-full h-0" />
 }

@@ -15,7 +15,6 @@ describe('BetaFeedbackTile', () => {
   it('links the whole tile to the WhatsApp feedback group', () => {
     const { html, href } = render()
     expect(href).toBe(GROUP)
-    // One link wraps the whole tile.
     expect(html.match(/<a\b/g)).toHaveLength(1)
     expect(html).toMatch(/^<a\b[\s\S]*<\/a>$/)
     expect(html).toContain('Join the WhatsApp group')

@@ -19,22 +19,11 @@ const EMPTY: BasicAnswers = {
   name: '', activity: '1-2x', where: [], injuries: '', medical: false, cleared: false, notes: '',
 }
 
-/**
- * First-run onboarding: one short form with the basics (name, gender, age,
- * how active you are, where you train, injuries, anything else), then a
- * finish screen with install-to-home-screen tips. Everything else is asked
- * when it matters (the planner).
- *
- * An onboarded athlete reaching this page (Settings, or sent here once from
- * an older build) gets the same form
- * pre-filled, and saving goes straight home.
- */
 export function Onboarding() {
   const navigate = useNavigate()
   const profile = useAppStore((s) => s.profile)
   const setProfile = useAppStore((s) => s.setProfile)
   const returning = !!profile.onboarded
-  // An athlete from an older build is sent here once: there's nowhere to cancel back to.
   const [required] = useState(() => needsBasicsForm(profile))
 
   const [now] = useState(() => new Date())
@@ -65,7 +54,6 @@ export function Onboarding() {
 
   function handleFinish() {
     save()
-    // Play the flight, then drop the athlete on the home screen.
     setFinishing(true)
     setTimeout(() => navigate('/', { replace: true }), 950)
   }
@@ -92,7 +80,6 @@ export function Onboarding() {
         )}
       </div>
 
-      {/* Footer nav */}
       <div className="px-5 pb-edge">
         <div className="flex items-center gap-3">
           {step === 'finish' ? (
@@ -120,7 +107,6 @@ export function Onboarding() {
   )
 }
 
-// --- steps ------------------------------------------------------------------
 
 function StepHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
@@ -140,13 +126,11 @@ function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   )
 }
 
-/** A field's visible label: a real `<label>` when it names one input (`htmlFor`). */
 function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: React.ReactNode }) {
   const className = 'block text-xs font-medium text-[#a8a29e] mb-2'
   return htmlFor ? <label htmlFor={htmlFor} className={className}>{children}</label> : <p className={className}>{children}</p>
 }
 
-/** One option: a native radio (`name` shared by the group) or checkbox. */
 function Chip({ type = 'radio', name, value, on, onClick, children }: {
   type?: 'radio' | 'checkbox'
   name: string
@@ -169,7 +153,6 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
   set: (patch: Partial<BasicAnswers>) => void
   activityChosen: boolean
   onActivity: (v: ActivityLevel) => void
-  /** Next was pressed: show what's missing. */
   tried: boolean
   returning: boolean
 }) {
@@ -302,10 +285,8 @@ function FinishStep({ name }: { name: string }) {
   )
 }
 
-/** Collapsible "add to home screen" instructions for the athlete's platform. */
 function InstallTips() {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  // iPadOS Safari reports a Mac user agent; a touch-capable "Mac" is an iPad.
   const isIOS =
     /iphone|ipad|ipod/i.test(ua) ||
     (typeof navigator !== 'undefined' && /Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
@@ -403,10 +384,6 @@ function InstallCard({
   )
 }
 
-/**
- * The closing flourish — Clawde flies from the centre of the finish screen up to
- * the spot it lives in on the home header, then we navigate home.
- */
 function FlightToHome({ name }: { name: string }) {
   const [landed, setLanded] = useState(false)
   useEffect(() => {
@@ -425,8 +402,6 @@ function FlightToHome({ name }: { name: string }) {
         <div
           className="clawde-flight absolute"
           style={{
-            // Landing point tracks Home's mascot: below the status bar, and
-            // centred in the content column (offset by the sidebar on iPad).
             left: 'var(--flight-x)',
             top: landed ? 'var(--flight-landing-y)' : '42vh',
             transform: `translate(-50%, 0) scale(${landed ? 0.72 : 1.2})`,

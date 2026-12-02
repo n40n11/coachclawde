@@ -5,30 +5,16 @@ import { useFlick } from '../../hooks/useFlick'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { SheetContext, type SheetMotion } from './sheetMotion'
 
-/** How long the sheet takes to slide away once it's let go. */
 const SHEET_CLOSE_MS = 300
 const EASE = 'cubic-bezier(0.32,0.72,0,1)'
 
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/**
- * The workout as a sheet: it slides up over the screen it was opened from,
- * with rounded top corners and a grab handle. Pull the header down (or flick
- * it), tap the chevron, press Escape or squeeze the rest timer bar to the
- * left, and it slides back down and `onClose` runs once it's gone.
- *
- * It's modal: the page underneath (`#root`) is inert while it's up. Overlays
- * opened from inside it (sheets, dialogs, the rest timer) sit above it in the
- * fixed layer and keep working.
- */
 export function WorkoutSheet({ title, subtitle, right, onClose, below, children }: {
   title: string
   subtitle?: string
-  /** Shown at the right of the header (the intensity badge). */
   right?: ReactNode
-  /** Runs once the sheet has slid away: the navigation back. */
   onClose: () => void
-  /** Pinned under the header, above the scrolling content (the progress bar). */
   below?: ReactNode
   children: ReactNode
 }) {
@@ -51,14 +37,12 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
     [progress, dragging],
   )
 
-  // Once it's off screen, go back.
   useEffect(() => {
     if (!closing) return
     const t = window.setTimeout(() => close.current(), reduceMotion() ? 0 : SHEET_CLOSE_MS)
     return () => clearTimeout(t)
   }, [closing])
 
-  // The page underneath is out of reach while the sheet is up.
   useEffect(() => {
     const root = document.getElementById('root')
     if (!root || root.inert) return
@@ -66,12 +50,10 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
     return () => { root.inert = false }
   }, [])
 
-  // Focus lands on the title, which tells a screen reader where it is.
   useEffect(() => {
     if (!panel.current?.contains(document.activeElement)) heading.current?.focus({ preventScroll: true })
   }, [])
 
-  // Escape closes it, unless something opened over it (they answer first).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -89,7 +71,6 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
     <SheetContext.Provider value={motion}>
       <FixedLayer>
         <div className="absolute inset-0 z-30">
-          {/* The screen underneath, dimmed: it brightens as the sheet comes down. */}
           <div
             aria-hidden
             style={{ opacity: 1 - progress, transition: ease === 'none' ? 'none' : `opacity ${ease}` }}
@@ -106,7 +87,6 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
             }}
             className={`${progress ? '' : 'vt-workout-sheet'} sheet-enter absolute inset-x-0 bottom-0 top-[calc(max(0.5rem,var(--safe-top))+0.5rem)] mx-auto w-full max-w-md @3xl/app:max-w-xl @5xl/app:max-w-2xl flex flex-col overflow-hidden rounded-t-[2rem] bg-[#0a0a0a] ring-1 ring-[#262626] shadow-[0_-12px_40px_rgba(0,0,0,0.6)]`}
           >
-            {/* Header: the handle to pull it down by. */}
             <div
               {...drag.handlers}
               onPointerDown={(e) => {

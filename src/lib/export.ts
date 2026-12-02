@@ -21,11 +21,6 @@ export function exportSessions(loggedSessions: AppState['loggedSessions']) {
   downloadJson('sessions.json', loggedSessions)
 }
 
-/**
- * Warm-up / cool-down moves are a guided checklist, so a slightly-off shape
- * shouldn't lose them. Claude occasionally returns plain strings or a numeric
- * prescription: coerce those into RoutineItems, and drop entries without a name.
- */
 function normalizeRoutine(items: unknown): RoutineItem[] | undefined {
   if (!Array.isArray(items)) return undefined
   const out = items.flatMap((item): RoutineItem[] => {
@@ -62,7 +57,6 @@ export function importPlanFromJson(jsonString: string): WeekPlan {
       if (items) s[key] = items
       else delete s[key]
     }
-    // Structured workouts are validated; legacy `intervals` get a workout too.
     if ('workout' in s) {
       const workout = normalizeWorkout(s.workout)
       if (workout) s.workout = workout

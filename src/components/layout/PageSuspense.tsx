@@ -3,13 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '../shared/Button'
 
-/**
- * Wraps routes whose pages load lazily (lib/lazyPage). While a page's chunk
- * loads (from the service-worker cache, so normally a few milliseconds)
- * nothing is shown: in-app navigation keeps the previous screen up anyway.
- * If the chunk can't be loaded (offline before the app was ever cached, or a
- * broken deploy), the page area offers a reload instead of the app going blank.
- */
 export function PageSuspense({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   return (
@@ -27,7 +20,6 @@ class PageErrorBoundary extends Component<{ resetKey: string; children: ReactNod
   }
 
   componentDidUpdate(prev: { resetKey: string }) {
-    // Navigating elsewhere gets a fresh try.
     if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ failed: false })
   }
 

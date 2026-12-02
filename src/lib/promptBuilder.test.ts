@@ -41,7 +41,6 @@ describe('buildWeekPlanPrompt', () => {
 describe('Goal section', () => {
   it('embeds the goal, the phase skeleton and the deload flag', () => {
     const profile = { ...DEFAULT_PROFILE, ...LEGACY_GOAL_PATCHES.halfMarathoner } as UserProfile
-    // Week 8 of the block: 2026-11-16.
     const p = buildWeekPlanPrompt(['Mon'], '', 60, undefined, new Date('2026-11-16T00:00:00'), profile, [])
     expect(p).toMatch(/## Goal\n- Half marathon on 2027-03-14 \(17 weeks from this week\)\. Aim: 1:45:00 \(current fitness predicts ~1:52:\d\d\)\./)
     expect(p).toMatch(/Week 8 of 24 · Phase: Base \(weeks 1–8\) → Build \(weeks 9–18\) → Peak \(weeks 19–22\) → Taper \(weeks 23–24\)\. This week: Base, deload week/)

@@ -19,19 +19,11 @@ type GuideState =
   | { status: 'offline' }
 
 interface MovementGuideProps {
-  /** The exercise name as written in the plan. */
   name: string
-  /** Coach notes / cues from the plan, shown alongside the guide. */
   notes?: string
   onClose: () => void
 }
 
-/**
- * Bottom sheet explaining how to do an exercise: start/end photos, muscles and
- * step-by-step instructions from free-exercise-db, plus a YouTube search as a
- * backup alongside a Google Images search (always offered, since a library
- * match is only a best guess).
- */
 export function MovementGuide({ name, notes, onClose }: MovementGuideProps) {
   const [state, setState] = useState<GuideState>({ status: 'loading' })
   const units = useUnits()
@@ -45,7 +37,6 @@ export function MovementGuide({ name, notes, onClose }: MovementGuideProps) {
     return () => { cancelled = true }
   }, [name])
 
-  // Skip the spinner flash when the library is already in memory.
   const loading = state.status === 'loading' && !isExerciseDbLoaded()
   const match = state.status === 'ready' ? state.match : null
 
@@ -89,7 +80,6 @@ export function MovementGuide({ name, notes, onClose }: MovementGuideProps) {
       </div>
 
       <div className="px-5 pt-3 pb-safe border-t border-[#1a1a1a]">
-        {/* Two searches side by side: pictures on the left, videos on the right. */}
         <div className="mb-2 grid grid-cols-2 gap-2">
           <a
             href={googleImagesUrl(name)}

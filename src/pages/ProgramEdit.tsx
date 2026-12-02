@@ -18,11 +18,9 @@ function toggle<T>(list: T[], value: T): T[] {
 
 export function ProgramEdit() {
   const { profile, setProfile } = useAppStore()
-  // Each change saves to the store at once and reaches the account on its own (lib/pushOnChange).
   const program = profile.program ?? DEFAULT_PROFILE.program!
 
   function update(patch: Partial<ProgramConfig>) {
-    // Facilities and days a week also live in the goal: lib/trainingSetup keeps both copies in step.
     const { facilities, daysPerWeek, ...rest } = patch
     setProfile(withTrainingSetup({ ...profile, program: { ...program, ...rest } }, {
       ...(facilities ? { facilities } : {}),
@@ -50,7 +48,6 @@ export function ProgramEdit() {
             />
             <ChipGroup
               label="Training types"
-              // Weights-first: cardio isn't scheduled any more (log it by hand).
               options={EXERCISE_OPTIONS.filter((o) => o.value !== 'cardio')}
               selected={program.exerciseTypes}
               onToggle={(v) => update({ exerciseTypes: toggle(program.exerciseTypes, v) })}
@@ -110,7 +107,6 @@ function LengthGroup({ value, onChange }: { value: number; onChange: (v: number)
   )
 }
 
-/** Checkboxes (any number), or radios (`type="radio"`, exactly one). */
 function ChipGroup<T extends string>({
   label, options, selected, onToggle, type = 'checkbox',
 }: {

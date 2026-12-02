@@ -1,11 +1,6 @@
 import { ExternalLink, MessagesSquare } from 'lucide-react'
 import { BETA_FEEDBACK_URL } from '../../lib/betaFeedback'
 
-/**
- * Home tile asking beta testers to join the WhatsApp feedback group. The whole
- * tile is one link and opens in a new tab, so the app stays open behind it.
- * Callers render it only when a group link is configured (BETA_FEEDBACK_URL).
- */
 export function BetaFeedbackTile({ href = BETA_FEEDBACK_URL }: { href?: string }) {
   return (
     <a

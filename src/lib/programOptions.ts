@@ -2,10 +2,6 @@ import type {
   CoachingStyle, ExperienceLevel, ProgramExerciseType, ProgramFacility, ProgramGoal,
 } from '../types'
 
-/**
- * Display labels for the program preference enums. Shared by onboarding and
- * Program setup so the two always offer the same choices.
- */
 
 export const GOAL_OPTIONS: { value: ProgramGoal; label: string }[] = [
   { value: 'get-fit', label: 'Get fit' },
@@ -40,7 +36,6 @@ export const EXPERIENCE_OPTIONS: { value: ExperienceLevel; label: string; hint: 
 
 export const LENGTH_OPTIONS = [4, 8, 12, 16] as const
 
-/** Training-frequency choices; 6 stands for "6 or more". */
 export const DAYS_PER_WEEK_OPTIONS = [2, 3, 4, 5, 6] as const
 
 export function daysPerWeekLabel(days: number): string {

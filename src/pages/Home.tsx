@@ -29,7 +29,6 @@ export function Home() {
   const tracker = profile.goal?.tracker
   const plan = getCurrentWeekPlan()
   const { bump } = useScrollDirection()
-  // Minutes are all Home shows, so a slow tick is enough.
   const now = useNow(true, 15_000)
   const current = useCurrentWorkout(now)
   const [showLog, setShowLog] = useState(false)
@@ -49,13 +48,8 @@ export function Home() {
 
   const today = toLocalISODate(new Date())
 
-  // Greet by first name, but degrade gracefully if no name is set so the
-  // header never shows a dangling "Afternoon, ".
   const firstName = (profile.name ?? '').trim().split(' ')[0]
 
-  // Completed sessions live in History only. Home shows what's still to do:
-  // the next workout, the rest of the week ahead, and anything missed.
-  // The workout under way gets its own card at the top, not a second one below.
   const week = plan ? weekStatus(plan, loggedSessions) : null
   const pending = (week?.sessions ?? [])
     .filter((x) => (x.status === 'to-do' || x.status === 'in-progress') && x.session.id !== current?.plannedSessionId)
@@ -75,9 +69,7 @@ export function Home() {
 
   return (
     <div className="flex flex-col pb-tabbar min-h-svh bg-[#0a0a0a]">
-      {/* Header */}
       <div className="px-4 pt-safe">
-        {/* Top bar with plan action */}
         <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
@@ -96,7 +88,6 @@ export function Home() {
           </Link>
         </div>
 
-        {/* Centered greeting hero — Clawde, seamless on the background */}
         <div className="flex flex-col items-center text-center pt-8 short:pt-5 pb-6">
           <div className="relative mb-3">
             <div
@@ -161,7 +152,6 @@ export function Home() {
           </>
         )}
 
-        {/* Week stats pill */}
         {week && (
           <div className="flex items-center justify-between bg-[#161616] rounded-2xl px-4 py-3 border border-[#2a2a2a]">
             <span className="text-sm text-[#949494]">Week {program.week} of {program.length}</span>
@@ -181,7 +171,6 @@ export function Home() {
   )
 }
 
-/** Tracker athletes who log as they go: logging is the main action. */
 function TrackerLogCTA({ onLog, onConvert }: { onLog: () => void; onConvert: () => void }) {
   return (
     <div className="rounded-3xl bg-gradient-to-br from-[#d97756]/10 to-[#1a1a1a] border border-[#d97756]/20 p-6 flex flex-col items-center text-center gap-4">
@@ -258,7 +247,6 @@ function ProgramCompleteBanner({ length, onRestart }: { length: number; onRestar
   )
 }
 
-/** The workout the athlete left mid-way: one tap back into it. */
 function CurrentWorkoutCard({ session, now }: { session: LoggedSession; now: number }) {
   const units = useUnits()
   const minutes = Math.max(0, Math.floor((now - Date.parse(session.startedAt)) / 60000))

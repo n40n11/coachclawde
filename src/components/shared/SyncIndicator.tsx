@@ -10,7 +10,6 @@ export function SyncIndicator() {
   const { syncStatus, syncError, lastSyncAt } = useSettingsStore()
   const pending = useAppStore((s) => s.outbox.length)
 
-  // Signed out (or running in local-only mode) — nothing is syncing.
   if (!configured || !user) {
     return (
       <div className="flex items-center gap-1.5 text-[#858585]">
@@ -32,7 +31,6 @@ export function SyncIndicator() {
   }
 
   if (badge.kind === 'waiting') {
-    // Sent again when the signal or the app comes back (lib/retryPending).
     return (
       <div className="flex items-center gap-1.5 text-amber-400" title={syncError ?? ''}>
         <CloudUpload size={13} aria-hidden />
@@ -42,8 +40,6 @@ export function SyncIndicator() {
   }
 
   if (badge.kind === 'failed') {
-    // The reason is shown on hover and read out with the label (a `title`
-    // alone is mouse-only).
     return (
       <div className="flex items-center gap-1.5 text-red-400" title={syncError ?? ''}>
         <AlertCircle size={13} aria-hidden />

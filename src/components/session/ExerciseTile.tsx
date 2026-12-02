@@ -13,13 +13,10 @@ interface ExerciseTileProps {
   onUpdateSet: (setIndex: number, updates: Partial<LoggedExercise['sets'][0]>) => void
   onSetComplete: (setIndex: number, payload?: Partial<LoggedExercise['sets'][0]>) => void
   onSetUncomplete: (setIndex: number) => void
-  /** Confirms an auto-finished (orange-ticked) set. */
   onSetConfirm: (setIndex: number) => void
   isActive: boolean
   onActivate: () => void
-  /** Bumped to open this tile from outside (a rest alert opening the workout here). */
   revealNonce?: number
-  /** The set under way in this exercise since the last rest, if any (see SetClock). */
   timedSet?: { setIndex: number; startedAt: number }
 }
 
@@ -30,8 +27,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
     setPrevReveal(revealNonce)
     if (revealNonce) setExpanded(true)
   }
-  // The timed set's tile opens so the orange tick is in view. The tap that
-  // started the timer may be on this header: its click mustn't close it again.
   const [prevTimed, setPrevTimed] = useState(timedSet)
   const [autoOpenedAt, setAutoOpenedAt] = useState(0)
   if (timedSet !== prevTimed) {
@@ -51,7 +46,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
   return (
     <div
       data-exercise={planned.id}
-      // Scrolled to from a rest alert: a little clear of the sheet's header.
       className={`scroll-mt-3 rounded-[2rem] border overflow-hidden transition-all duration-200 ${
         isActive
           ? 'border-[#d97756]/40 bg-gradient-to-br from-[#d97756]/5 to-[#161616]'
@@ -60,7 +54,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
           : 'border-[#2a2a2a] bg-[#161616]'
       }`}
     >
-      {/* Header */}
       <div className="flex items-center pr-2">
         <button
           type="button"
@@ -71,7 +64,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
             onActivate()
           }}
         >
-          {/* Set progress indicator */}
           <div aria-hidden className="flex gap-1 shrink-0">
             {planned.sets.map((_, i) => (
               <span
@@ -107,7 +99,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
 
       {expanded && (
         <div className="px-4 pb-4 flex flex-col gap-2 [--nest-radius:2rem] [--nest-inset:1rem]">
-          {/* Coach notes */}
           {planned.coachNotes && (
             <div className="flex items-start gap-2 bg-[#d97756]/8 rounded-nested px-3 py-2.5 mb-1">
               <Info size={13} className="text-[#d97756] mt-0.5 shrink-0" aria-hidden />
@@ -115,8 +106,6 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
             </div>
           )}
 
-          {/* Set rows */}
-          {/* Size container: set rows reflow to two lines when text is large. */}
           <div className="@container flex flex-col gap-1.5">
             {planned.sets.map((plannedSet, i) => (
               <SetRow

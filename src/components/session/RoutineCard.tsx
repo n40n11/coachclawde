@@ -6,18 +6,11 @@ import { useUnits } from '../../store/useSettingsStore'
 import { localize } from '../../lib/units'
 
 interface RoutineCardProps {
-  /** e.g. "Warmup" / "Cooldown" */
   title: string
-  /** The brief one-line summary from the plan. */
   summary?: string
-  /** The detailed moves. Older plans don't have these; the card then shows just the summary. */
   items?: RoutineItem[]
 }
 
-/**
- * Warm-up / cool-down card: the brief summary up front, expandable to the full
- * list of moves, each with a movement guide.
- */
 export function RoutineCard({ title, summary, items }: RoutineCardProps) {
   const [expanded, setExpanded] = useState(false)
   const [guide, setGuide] = useState<RoutineItem | null>(null)

@@ -10,7 +10,6 @@ describe('swipeCommits', () => {
 
   it('acts on a quick little flick', () => {
     expect(swipeCommits(-30, 50, -1)).toBe(true)
-    // A gentle flick: 45 px in about a tenth of a second.
     expect(swipeCommits(-45, 110, -1)).toBe(true)
   })
 

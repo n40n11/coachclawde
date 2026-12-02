@@ -1,9 +1,5 @@
 import type { UserProfile } from '../types'
 
-/**
- * The profile a new store starts with, until onboarding (or the database) fills
- * it in. Deliberately blank: injuries, goals and background come from the athlete.
- */
 export const DEFAULT_PROFILE: UserProfile = {
   name: 'Athlete',
   sex: 'male',
@@ -24,9 +20,6 @@ export const DEFAULT_PROFILE: UserProfile = {
     lengthWeeks: 12,
   },
   experienceLevel: 'returning',
-  // New stores start un-onboarded so the first-run slideshow is shown. Existing
-  // accounts are grandfathered in by the Supabase column default (see
-  // migration 0002) / by completing onboarding once.
   onboarded: false,
   updatedAt: new Date().toISOString(),
 }

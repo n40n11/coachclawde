@@ -1,10 +1,5 @@
-// Pure rules behind the PR merge checks (.github/workflows/pr-body.yml and
-// tests-fail-on-main.yml). The CI scripts beside this file do the I/O.
-
-/** Release type labels: a PR carries exactly one; the Release step reads them. */
 export const TYPE_LABELS = ['feature', 'fix', 'internal']
 
-/** Labels whose PRs need no test that fails on main. */
 const NO_NEW_TEST_LABELS = {
   'manual-test': 'labelled manual-test: UI only, checked on the phone.',
   internal: 'labelled internal: nothing visible changed.',
@@ -26,16 +21,11 @@ export function labelVerdict(labels) {
   }
 }
 
-/** Why the fail-on-main check doesn't apply to this PR, or null when it does. */
 export function skipReason(labels) {
   const label = Object.keys(NO_NEW_TEST_LABELS).find((l) => labels.includes(l))
   return label ? NO_NEW_TEST_LABELS[label] : null
 }
 
-/**
- * Flattens a Vitest JSON report into `"<file> :: <full name>" → status`, plus
- * the files that failed before running any test (an import or syntax error).
- */
 export function collectResults(report, root) {
   const tests = new Map()
   const brokenFiles = new Set()
@@ -50,12 +40,6 @@ export function collectResults(report, root) {
   return { tests, brokenFiles }
 }
 
-/**
- * head: the PR's tests on the PR's code. base: main's versions of those test
- * files on main. onMain: the PR's tests on main's code.
- * `failing` are the PR's tests that fail on main; `hollow` are newly named
- * tests that pass there. ok when something fails and nothing new is hollow.
- */
 export function newTestVerdict({ head, base, onMain }) {
   const failsOnMain = (key) =>
     onMain.tests.has(key) ? onMain.tests.get(key) === 'failed' : onMain.brokenFiles.has(key.split(' :: ')[0])

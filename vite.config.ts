@@ -7,13 +7,6 @@ import { readFileSync } from 'node:fs'
 const APP_VERSION: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 
 export default defineConfig(({ mode }) => {
-  // Vite only inlines VITE_-prefixed env vars into the client bundle. The
-  // Supabase Vercel Marketplace integration injects its credentials under
-  // non-prefixed names (e.g. SUPABASE_URL) — and Next-flavoured ones too — so the
-  // browser would never see them. Load *all* env (the empty prefix pulls in both
-  // .env files and process.env) and expose the value under the VITE_ name the app
-  // reads, whichever source it came from. This means the app works once the
-  // integration is installed, without hand-adding VITE_ aliases.
   const env = loadEnv(mode, process.cwd(), '')
   const pick = (...names: string[]) => {
     for (const n of names) {
@@ -21,28 +14,16 @@ export default defineConfig(({ mode }) => {
     }
     return ''
   }
-  // Vercel preview builds (every PR, and anything not on the production
-  // branch) run in local mode with demo data (lib/demoData), so trying a PR
-  // can never touch the production database. VITE_DEMO_DATA=true does the
-  // same for `npm run dev`.
   const DEMO_DATA = env.VERCEL_ENV === 'preview' || pick('VITE_DEMO_DATA') === 'true'
   const SUPABASE_URL = DEMO_DATA ? '' : pick('VITE_SUPABASE_URL', 'SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL')
   const SUPABASE_ANON_KEY = DEMO_DATA
     ? ''
     : pick('VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY')
 
-  // Magic-link sign-in is hidden unless this is explicitly 'true'. Magic links
-  // need working SMTP, and Supabase's built-in mailer allows only a couple of
-  // messages an hour — so while the beta runs on hand-delivered passwords,
-  // offering the button would mostly hand testers a link that never arrives.
   const ENABLE_MAGIC_LINK = pick('VITE_ENABLE_MAGIC_LINK', 'ENABLE_MAGIC_LINK')
 
-  // The testers' WhatsApp group invite. Kept out of the repo, which is public:
-  // anyone with the link could join and see the testers' phone numbers.
   const BETA_FEEDBACK_URL = pick('VITE_BETA_FEEDBACK_URL', 'BETA_FEEDBACK_URL')
 
-  // Surfaced in the Vercel build log so it's easy to confirm whether credentials
-  // were present at build time (never prints the values themselves).
   console.log(
     `[coach-clawde] ${
       DEMO_DATA
@@ -57,9 +38,6 @@ export default defineConfig(({ mode }) => {
   build: {
     rolldownOptions: {
       output: {
-        // Framework and Supabase in chunks of their own: they change far less
-        // often than the app, so an update only re-downloads the app's code.
-        // Pages off the workout path are split out in App.tsx (lib/lazyPage).
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/ },
@@ -82,13 +60,9 @@ export default defineConfig(({ mode }) => {
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Registered in code (lib/appUpdate) so the app can check for updates
-      // on resume and reload only at a safe moment.
       injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
-        // The install's identity. Equal to the id browsers computed from
-        // start_url before it was set, so existing installs are unaffected.
         id: '/',
         name: 'Coach Clawde',
         short_name: 'Coach',
@@ -104,12 +78,8 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
-        // A new version takes over as soon as it's installed (lib/appUpdate
-        // then reloads the page at a safe moment). Explicit because with
-        // injectRegister off the plugin otherwise waits for a prompt.
         skipWaiting: true,
         clientsClaim: true,
-        // Rest-alert push and notification-click handlers (src/lib/restAlerts).
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
@@ -119,8 +89,6 @@ export default defineConfig(({ mode }) => {
             options: { cacheName: 'fonts', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
-            // Movement-guide library (free-exercise-db): the ~1 MB exercise
-            // JSON and its start/end photos, so guides work offline mid-workout.
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/yuhonas\/free-exercise-db@/,
             handler: 'CacheFirst',
             options: {

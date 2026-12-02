@@ -1,11 +1,6 @@
 import type { ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
 
-/**
- * A − value + stepper: big tap targets instead of a free-text box, for sweaty
- * hands mid-session. `format` renders the value; the buttons clamp to
- * [min, max].
- */
 export function Stepper({
   value, onChange, step = 1, min = 0, max = Number.POSITIVE_INFINITY, format = String, label, disabled, size = 'md',
 }: {
@@ -15,7 +10,6 @@ export function Stepper({
   min?: number
   max?: number
   format?: (v: number) => string
-  /** Accessible name, e.g. "Minutes". */
   label: string
   disabled?: boolean
   size?: 'sm' | 'md'
@@ -37,11 +31,6 @@ export function Stepper({
   )
 }
 
-/**
- * At the end of its range a step button is `aria-disabled`, not `disabled`:
- * a held-down "less" that reaches the minimum keeps keyboard focus instead of
- * dropping it. Its hit area is at least the touch-target size.
- */
 function StepButton({ label, size, off, onPress, children }: {
   label: string
   size: string
@@ -62,11 +51,6 @@ function StepButton({ label, size, off, onPress, children }: {
   )
 }
 
-/**
- * Minutes and seconds as two steppers, replacing free-text "mm:ss" (where
- * "2:15" could be 2 min 15 s or 2 h 15 min). Seconds step by 5 and roll over
- * into minutes.
- */
 export function DurationStepper({
   seconds, onChange, disabled, secondStep = 5,
 }: {

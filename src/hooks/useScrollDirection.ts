@@ -2,13 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 export type ScrollDirection = 'up' | 'down'
 
-/**
- * Tracks vertical scroll direction on a scrollable element (defaults to the
- * window). Used to give the Clawde mark its playful scroll-up reaction.
- *
- * `bump` flips to true briefly each time the user scrolls up, so a component
- * can re-trigger a one-shot animation without managing timers itself.
- */
 export function useScrollDirection(threshold = 6) {
   const [direction, setDirection] = useState<ScrollDirection>('up')
   const [atTop, setAtTop] = useState(true)

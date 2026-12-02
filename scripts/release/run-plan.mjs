@@ -1,15 +1,3 @@
-// Release button, step 1: what would ship.
-//
-// Each release is one commit on the `production` branch, "Release vX.Y.Z",
-// made on top of the `main` commit it ships and tagged vX.Y.Z. So the last
-// release shipped main up to `v<last>^`, and this one ships everything on
-// main's first-parent history since then.
-//
-// Writes `version` to $GITHUB_OUTPUT (empty when there's nothing to release)
-// and a summary to the job page. A real run (DRY_RUN=false) fails while the
-// release has database or Edge Function changes not marked applied
-// (APPLIED=true). Needs GH_TOKEN for the GitHub API. The rules live in plan.mjs.
-
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { changedAreas, latestRelease, nextVersion, releaseBlocker } from './plan.mjs'
@@ -51,7 +39,6 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${version ?? ''}\n`)
 if (blocker && process.env.DRY_RUN === 'false') fail(blocker)
 
-/** PRs GitHub links to a commit; none for a commit GitHub doesn't have. */
 function prsForCommit(sha) {
   try {
     return JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/commits/${sha}/pulls`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))

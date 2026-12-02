@@ -3,11 +3,7 @@ import { describeZones, runZones, describeDistance, type RunZones } from './zone
 import { formatClock } from './cardioUtils'
 import type { DistanceUnit } from './units'
 
-/**
- * Helpers over the athlete's GoalProfile that more than one screen needs.
- */
 
-/** The athlete's running zones, when there's a recent result to base them on. */
 export function athleteZones(profile: Pick<UserProfile, 'goal'>): RunZones | undefined {
   const r = profile.goal?.starting.recentResult
   if (!r || !(r.meters > 0) || !(r.seconds > 0)) return undefined
@@ -16,11 +12,6 @@ export function athleteZones(profile: Pick<UserProfile, 'goal'>): RunZones | und
 
 const DISTANCE_TOOLS: RunsWith[] = ['watch', 'track', 'treadmill']
 
-/**
- * Plans may only ask for what the athlete can measure. A phone in a pocket
- * can't end an 800 m rep (GPS needs the screen on and drifts), so until the
- * profile says there's a GPS watch, a track or a treadmill, reps go by time.
- */
 export function canMeasureDistance(profile: Pick<UserProfile, 'goal'>): boolean {
   return (profile.goal?.constraints.runsWith ?? []).some((t) => DISTANCE_TOOLS.includes(t))
 }
@@ -32,7 +23,6 @@ const RUNS_WITH_LABEL: Record<RunsWith, string> = {
   treadmill: 'a treadmill',
 }
 
-/** The prompt's measurement rule, one line. */
 export function measurementLine(profile: Pick<UserProfile, 'goal'>): string {
   const tools = profile.goal?.constraints.runsWith ?? []
   if (!canMeasureDistance(profile)) {
@@ -47,7 +37,6 @@ export function measurementLine(profile: Pick<UserProfile, 'goal'>): string {
   return `Runs with: ${parts} → ${extra}.`
 }
 
-/** "From a 5K in 24:30 (VDOT 39.2)" */
 export function resultSource(profile: Pick<UserProfile, 'goal'>): string | null {
   const r = profile.goal?.starting.recentResult
   const z = athleteZones(profile)
@@ -55,7 +44,6 @@ export function resultSource(profile: Pick<UserProfile, 'goal'>): string | null 
   return `${describeDistance(r.meters)} in ${formatClock(r.seconds)}, VDOT ${z.vdot.toFixed(1)}`
 }
 
-/** The prompt's pace-zone line (always /km there), or a by-feel fallback. */
 export function zonesLine(profile: Pick<UserProfile, 'goal'>, d: DistanceUnit = 'km'): string {
   const z = athleteZones(profile)
   if (!z) {
@@ -75,11 +63,6 @@ const PURSUIT_STATEMENT: Record<Pursuit, string> = {
   tracker: 'Track my own plan',
 }
 
-/**
- * Best-effort GoalProfile for a profile onboarded before v1.0.2
- * (get-strong → strength, look-great → physique, get-fit → fitness). Nothing
- * is invented: unknowns stay unset, and the migration check-in fills them in.
- */
 export function goalFromLegacyProfile(profile: UserProfile, now: Date = new Date()): GoalProfile {
   const program = profile.program
   const goals = program?.goals ?? []
@@ -103,7 +86,6 @@ export function goalFromLegacyProfile(profile: UserProfile, now: Date = new Date
   }
 }
 
-/** The athlete's goal, or a legacy mapping to edit when there isn't one yet. */
 export function goalOrLegacy(profile: UserProfile): GoalProfile {
   return profile.goal ?? goalFromLegacyProfile(profile)
 }

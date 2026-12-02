@@ -1,26 +1,3 @@
-// Create (or re-password) Coach Clawde beta accounts.
-//
-// Beta testers sign in with an email + password you hand them directly, so no
-// email delivery is involved — nothing to rate-limit, nothing to land in spam.
-// Accounts are created already-confirmed, so they can sign in immediately.
-//
-// This uses the SERVICE ROLE key and the Supabase admin API, which bypass Row-
-// Level Security. Run it locally and never ship that key to the client.
-//
-// Usage:
-//   SUPABASE_URL=https://xxxx.supabase.co \
-//   SUPABASE_SERVICE_ROLE_KEY=eyJ... \
-//   node scripts/create-beta-user.mjs alice@example.com bob@example.com
-//
-// Options:
-//   --password <pw>    Use this password for every account listed.
-//                      Omitted: a random one is generated per account.
-//   --reset            If an account already exists, set its password instead
-//                      of skipping it. (Use when a tester loses theirs.)
-//
-// Passwords are printed once, to this terminal, and are not stored anywhere by
-// this script — copy them before you close it.
-
 import { randomBytes } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
@@ -31,7 +8,6 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   process.exit(1)
 }
 
-// --- args -------------------------------------------------------------------
 const argv = process.argv.slice(2)
 let sharedPassword = null
 let reset = false
@@ -66,8 +42,6 @@ if (invalid.length) {
   process.exit(1)
 }
 
-// Supabase enforces a 6-character minimum by default; this comfortably clears
-// it while staying short enough to read out over a message.
 function generatePassword() {
   return randomBytes(9).toString('base64url')
 }
@@ -76,7 +50,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
-/** Finds an existing auth user by email, paging until found or exhausted. */
 async function findUserByEmail(email) {
   const target = email.toLowerCase()
   for (let page = 1; ; page++) {
@@ -88,12 +61,6 @@ async function findUserByEmail(email) {
   }
 }
 
-/**
- * Makes sure the athlete lands in the onboarding slideshow on first sign-in.
- * The `on_auth_user_created` trigger provisions the profile row; migration 0003
- * has it write `onboarded = false`, but setting it here too means the script
- * still does the right thing against a database that hasn't been migrated yet.
- */
 async function ensureOnboardingPending(userId) {
   const { error } = await supabase
     .from('profiles')
@@ -126,7 +93,6 @@ async function main() {
       const { data, error } = await supabase.auth.admin.createUser({
         email,
         password,
-        // Pre-confirm: no verification email, so they can sign in right away.
         email_confirm: true,
       })
       if (error) throw error

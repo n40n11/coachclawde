@@ -5,7 +5,6 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** A UTC timestamp for a local wall-clock time in the current timezone. */
 const localTime = (y: number, m: number, d: number, h: number, min = 0) =>
   new Date(y, m - 1, d, h, min).toISOString()
 
@@ -21,7 +20,7 @@ describe('sessionDayKey', () => {
 
   it('counts a session finished just after midnight in a UK summer on the new day', () => {
     vi.stubEnv('TZ', 'Europe/London')
-    const completedAt = localTime(2026, 7, 15, 0, 20) // 23:20 UTC on the 14th
+    const completedAt = localTime(2026, 7, 15, 0, 20)
     expect(sessionDayKey({ date: '2026-07-14', completedAt })).toBe('2026-07-15')
   })
 })

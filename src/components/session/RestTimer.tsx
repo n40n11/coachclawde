@@ -11,18 +11,6 @@ import { useFlick } from '../../hooks/useFlick'
 import { rubberBand } from '../../lib/swipe'
 import { SheetContext } from './sheetMotion'
 
-/**
- * The rest timer: a full-screen countdown, or (minimised) a pill docked where
- * the tab bar sits on other screens, so the athlete can keep logging, read a
- * movement guide or scroll while resting. The choice sticks for the next rest.
- * Flick the bar up to open the timer full screen, and the timer down to
- * tuck it away again.
- *
- * Inside the workout sheet, dragging the bar left squeezes it towards the
- * dock circle on its left while the sheet slides down in step; let go far
- * enough (or flick) and the workout closes. Pulling the sheet down squeezes
- * the bar the same way.
- */
 export function RestTimerOverlay() {
   const { remaining, progress, isActive, label, skipTimer } = useRestTimer()
   const minimised = useSettingsStore((s) => s.restTimerMinimised)
@@ -33,7 +21,6 @@ export function RestTimerOverlay() {
   const focusBar = useRef(false)
   const drag = useFlick({ up: () => setMinimised(false), left: sheet?.dismiss })
   const lift = rubberBand(drag.y, 40)
-  // How far the bar's right end can travel before the bar is a circle.
   const [span, setSpan] = useState(0)
   const squeezing = drag.dragging && drag.x < 0 && span > 0
   const squeeze = squeezing ? Math.min(1, -drag.x / span) : null
@@ -43,10 +30,6 @@ export function RestTimerOverlay() {
   }, [follow, squeeze])
   useEffect(() => () => follow?.(null), [follow])
 
-  // Full screen it's modal (RestCard): on close, focus goes back to what had
-  // it (usually the set's tick), or to the minimised bar when that's gone
-  // (the timer was opened from the bar). This runs after the card's cleanup
-  // in the same commit, once the bar is mounted.
   useEffect(() => {
     if (!focusBar.current) return
     focusBar.current = false
@@ -55,24 +38,17 @@ export function RestTimerOverlay() {
 
   if (!isActive) return null
 
-  // Draining ring: full at the start of the rest, empty when it runs out.
   const elapsed = Math.min(1, Math.max(0, progress))
   const time = secondsToDisplay(remaining)
   const pulse = remaining <= 5 ? 'timer-pulse' : ''
 
   if (minimised) {
-    // 0 = the full bar, 1 = squeezed into a circle at its left end.
     const p = sheet?.progress ?? 0
     const still = drag.dragging || sheet?.dragging
     const ease = still ? '' : 'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
     const squeezeBy = `calc((100% - var(--tabbar-h)) * ${p})`
     return (
       <FixedLayer>
-        {/* Same dock, height and pill as the tab bar (index.css tabbar-dock),
-            so it sits concentric with the screen's rounded corners. The ring
-            and Skip are inset so their curves follow the pill's ends. Only
-            the full bar takes part in the morph into the Home dock: once
-            squeezed it already sits where the dock circle will be. */}
         <div
           ref={dockRef}
           {...drag.handlers}
@@ -138,11 +114,6 @@ export function RestTimerOverlay() {
   )
 }
 
-/**
- * The full-screen timer. Modal for keyboard and screen readers (see
- * `useModal`); Escape, the chevron, a tap outside and a flick down all
- * minimise it.
- */
 function RestCard({
   label, time, elapsed, pulse, onMinimise, onSkip, onOpenerGone,
 }: {
@@ -161,7 +132,6 @@ function RestCard({
   return (
     <FixedLayer>
       <div className="absolute inset-0 z-50 flex items-end short:items-center justify-center pb-edge short:pt-safe">
-        {/* Tapping outside the card tucks the timer away. */}
         <div aria-hidden className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={onMinimise} />
         <div
           ref={dialogRef}
@@ -230,11 +200,6 @@ function Ring({ elapsed, className, strokeWidth }: { elapsed: number; className:
   )
 }
 
-/**
- * Offers rest alerts once, where they're most obviously useful. Only when the
- * device can do them and the athlete hasn't answered the permission prompt:
- * afterwards it's a Settings switch.
- */
 function RestAlertOffer() {
   const restAlerts = useSettingsStore((s) => s.restAlerts)
   const dismissed = useSettingsStore((s) => s.restAlertsOfferDismissed)
@@ -242,7 +207,6 @@ function RestAlertOffer() {
   const [busy, setBusy] = useState(false)
   const [justEnabled, setJustEnabled] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Captured once: answering the prompt changes the permission mid-render.
   const [offer] = useState(
     () => !restAlerts && !dismissed && restAlertSupport() === 'available' && Notification.permission === 'default',
   )
@@ -262,8 +226,6 @@ function RestAlertOffer() {
     else setError(result.message)
   }
 
-  // The status and alert containers stay in the page while the offer shows,
-  // so the outcome of "Turn on" is announced.
   return (
     <div className="w-full border-t border-[#2a2a2a] pt-4 short:pt-3">
       <div role="status">
