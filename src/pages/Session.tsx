@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
+import { useAuth } from '../auth/AuthProvider'
+import { buildWorkoutPost, companionNames } from '../lib/workoutFeed'
 import { track } from '../lib/track'
 import { WorkoutSheet } from '../components/session/WorkoutSheet'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
@@ -43,6 +45,7 @@ function usePlannedSession(sessionId: string | undefined): PlannedSession | unde
 }
 
 export function Session() {
+  const { user } = useAuth()
   const { id, exerciseId: revealId } = useParams<{ id: string; exerciseId?: string }>()
   const navigate = useNavigate()
   const planned = usePlannedSession(id)
@@ -213,15 +216,20 @@ export function Session() {
     const log = currentLog()
     if (!log) return
     if (log.status !== 'complete') track('workout_completed')
+    const finishedAt = summary?.finishedAt ?? new Date().toISOString()
+    const companions = data.companions.friends.length || data.companions.others ? data.companions : undefined
+    const feedPost = data.postToFeed
+      ? buildWorkoutPost(useAppStore.getState().profile.name, { ...log, completedAt: finishedAt }, data.comments)
+      : undefined
     run({
       kind: 'finish',
-      finishedAt: summary?.finishedAt ?? new Date().toISOString(),
+      finishedAt,
       updates: {
         status: 'complete',
-        feelings: data.feelings,
-        painNotes: data.painNotes || undefined,
-        generalNotes: data.generalNotes || undefined,
-        outcome: data.outcome,
+        generalNotes: data.comments || undefined,
+        companions,
+        feedPost,
+        outcome: 'as-planned',
       },
     })
   }
@@ -355,6 +363,8 @@ export function Session() {
             <CheckCircle2 size={18} className="text-emerald-400 shrink-0" aria-hidden />
             <div>
               <p className="text-sm font-semibold text-emerald-400">Session complete</p>
+              {existingLog?.companions && <p className="mt-0.5 wrap-anywhere text-xs text-[#a8a29e]">Worked out with {companionNames(existingLog.companions)}</p>}
+              {existingLog?.generalNotes && <p className="mt-0.5 whitespace-pre-wrap wrap-anywhere text-sm text-[#a8a29e]">{existingLog.generalNotes}</p>}
               {existingLog?.feelings && <p className="text-xs text-[#949494] mt-0.5">Felt {['', 'terrible', 'poor', 'ok', 'good', 'great'][existingLog.feelings]}</p>}
               {existingLog?.substitute && <p className="text-xs text-[#a8a29e] mt-0.5">Did something else: {describeSubstitute(existingLog.substitute)}</p>}
             </div>
@@ -446,6 +456,7 @@ export function Session() {
       {summary && (
         <WorkoutComplete
           summary={summary}
+          userId={user?.id}
           onSave={handleSessionSave}
           onFinish={finishAndLeave}
           onCancel={() => setSummary(null)}

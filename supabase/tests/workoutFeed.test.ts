@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
@@ -24,13 +24,15 @@ beforeAll(async () => {
   `)
   await db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'))
   await db.exec(`
-    grant select on public.logged_sessions to authenticated;
+    grant select, insert, update on public.logged_sessions to authenticated;
     insert into auth.users (id) values ('${alex}'), ('${sam}'), ('${stranger}');
     insert into public.logged_sessions (user_id, id, date, type, status, session)
     values ('${alex}', 'log', current_date, 'weights', 'complete', '{"painNotes":"private"}'),
            ('${alex}', 'draft', current_date, 'weights', 'in-progress', '{}');
   `)
   await db.exec(readFileSync(new URL('../migrations/0010_workout_feed.sql', import.meta.url), 'utf8'))
+  const jointWorkouts = new URL('../migrations/0011_joint_workouts.sql', import.meta.url)
+  if (existsSync(jointWorkouts)) await db.exec(readFileSync(jointWorkouts, 'utf8'))
 }, 30_000)
 
 afterAll(() => db.close())
@@ -74,4 +76,42 @@ it('shares only posted workouts with connected friends and revokes access when t
   await expect(db.query('select title from public.workout_posts')).rejects.toThrow(/permission denied/)
   await expect(db.query('select public.connect_feed_friend($1)', [code])).rejects.toThrow(/permission denied/)
 
+})
+
+it('posts completed workouts on sync, resolves friend tags, and respects private or removed posts', async () => {
+  await signIn(sam)
+  const invite = await db.query<{ code: string }>('insert into public.feed_invites (user_id) values ($1) returning code', [sam])
+  await signIn(alex)
+  await db.query('select public.connect_feed_friend($1)', [invite.rows[0].code])
+
+  const session = {
+    generalNotes: 'Good session',
+    painNotes: 'private',
+    companions: { friends: [{ id: sam, name: 'Forged name' }, { id: stranger, name: 'Stranger' }], others: 'Jo' },
+    feedPost: { title: 'Upper A', authorName: 'Alex', caption: 'Good session', durationSeconds: 3180 },
+  }
+  const sync = (id: string, status: string, payload: object) => db.query(`
+    insert into public.logged_sessions (user_id, id, date, type, status, session)
+    values ($1, $2, current_date, 'weights', $3, $4)
+    on conflict (user_id, id) do update set status = excluded.status, session = excluded.session
+  `, [alex, id, status, JSON.stringify(payload)])
+
+  await sync('draft', 'complete', session)
+  await sync('offline', 'complete', session)
+  await sync('private', 'complete', { companions: session.companions, generalNotes: 'Private comments' })
+  await sync('draft', 'complete', session)
+  await db.query("delete from public.workout_posts where session_id = 'offline'")
+  await sync('offline', 'complete', session)
+
+  await signIn(sam)
+  expect((await db.query('select session_id from public.workout_posts')).rows).toEqual([{ session_id: 'draft' }])
+  expect((await db.query('select session_id, title, duration_seconds, caption, worked_out_with, tagged_friends from public.workout_posts')).rows)
+    .toEqual([{
+      session_id: 'draft', title: 'Upper A', duration_seconds: 3180, caption: 'Good session',
+      worked_out_with: 'Jo', tagged_friends: [{ id: sam, name: 'Athlete' }],
+    }])
+  expect((await db.query('select session from public.logged_sessions')).rows).toEqual([])
+
+  await signIn(stranger)
+  expect((await db.query('select tagged_friends from public.workout_posts')).rows).toEqual([])
 })

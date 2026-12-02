@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Dumbbell, List, RefreshCw, Trash2, UsersRound } from 'lucide-react'
+import { ArrowUpRight, Dumbbell, RefreshCw, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader } from '../components/layout/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
-import { Card, CardSection } from '../components/shared/Card'
 import { FriendsSheet } from '../components/feed/FriendsSheet'
 import { formatWorkoutTime } from '../lib/workoutSummary'
-import { loadWorkoutPosts, removeWorkoutPost, type WorkoutPost } from '../lib/workoutFeed'
+import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
 
 const example: WorkoutPost = {
   author_id: 'demo',
   session_id: 'demo-upper-a',
   author_name: 'Alex',
   title: 'Upper A',
-  caption: 'I realised while I was working out that the weights are in lbs in the US.',
+  caption: 'Bench felt strong today. We kept each other honest on the last set.',
   duration_seconds: 53 * 60,
   created_at: new Date().toISOString(),
+  worked_out_with: '',
+  tagged_friends: [{ id: 'demo-sam', name: 'Sam' }],
 }
 
 export function Feed() {
@@ -27,14 +28,15 @@ export function Feed() {
     <div className="min-h-svh">
       {user ? <FriendsFeed key={user.id} userId={user.id} /> : (
         <>
-          <PageHeader title="Feed" />
-          <div className="px-4 pt-4 pb-tabbar">
+          <PageHeader title="Home" />
+          <div className="pb-tabbar">
             {import.meta.env.VITE_DEMO_DATA === 'true' ? (
               <>
-                <p className="mb-3 text-sm text-[#949494]">Example workout post</p>
-                <PostCard post={example} />
+                <FriendPrompt />
+                <p className="px-4 pt-4 text-xs font-medium text-[#949494]">Example workout post</p>
+                <WorkoutPostRow post={example} />
               </>
-            ) : <FeedNotice>Friends and workout sharing are available with a connected account.</FeedNotice>}
+            ) : <FeedNotice>Connect your account to add friends and share workouts.</FeedNotice>}
           </div>
         </>
       )}
@@ -48,8 +50,17 @@ function FriendsFeed({ userId }: { userId: string }) {
   const [friendsOpen, setFriendsOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<WorkoutPost>()
   const [removeError, setRemoveError] = useState('')
-  const current = result?.revision === revision ? result : undefined
-  const refresh = () => setRevision((n) => n + 1)
+  const loading = result?.revision !== revision
+
+  function refresh() {
+    setRevision((n) => n + 1)
+  }
+
+  useEffect(() => {
+    const refreshPosts = () => setRevision((n) => n + 1)
+    window.addEventListener(WORKOUT_POSTS_CHANGED, refreshPosts)
+    return () => window.removeEventListener(WORKOUT_POSTS_CHANGED, refreshPosts)
+  }, [])
 
   useEffect(() => {
     const request = new AbortController()
@@ -73,40 +84,34 @@ function FriendsFeed({ userId }: { userId: string }) {
 
   return (
     <>
-      <PageHeader
-        title="Feed"
-        right={
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="size-11" aria-label="Refresh feed" disabled={!current} onClick={refresh}>
-              <RefreshCw size={16} aria-hidden />
-            </Button>
-            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setFriendsOpen(true)}>
-              <UsersRound size={16} aria-hidden /> Friends
-            </Button>
-          </div>
-        }
-      />
-      <div className="flex flex-col gap-3 px-4 pt-4 pb-tabbar">
-        <Link to="/you/past-activities" className="min-h-11 self-start inline-flex items-center gap-2 text-sm font-semibold text-[#d97756] hover:underline">
-          <Dumbbell size={16} aria-hidden /> Share a workout
-        </Link>
-        <div role="status" className="empty:hidden text-sm text-[#949494]">
-          {!current && 'Loading workouts…'}
+      <PageHeader title="Home" right={
+        <Button variant="ghost" size="sm" className="size-11" aria-label="Refresh workouts" disabled={loading} onClick={refresh}>
+          <RefreshCw size={17} aria-hidden />
+        </Button>
+      } />
+      <div className="pb-tabbar">
+        <FriendPrompt onAdd={() => setFriendsOpen(true)} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#252525] px-4 py-1">
+          <h2 className="text-sm font-semibold text-[#f5f5f0]">Workout activity</h2>
+          <Link to="/you/past-activities" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#e39479] hover:underline">
+            Share a workout <ArrowUpRight size={14} aria-hidden />
+          </Link>
         </div>
-        <div role="alert" className="text-sm text-red-400 empty:hidden">{removeError}</div>
-        {current?.posts === null && (
-          <FeedNotice>
-            <p role="alert">Could not load workouts.</p>
-            <Button variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-          </FeedNotice>
-        )}
-        {current?.posts?.length === 0 && (
-          <FeedNotice>Workouts you and your friends share will show up here.</FeedNotice>
-        )}
-        {current?.posts?.map((post) => (
-          <PostCard key={`${post.author_id}/${post.session_id}`} post={post}
-            onRemove={post.author_id === userId ? () => setSelectedPost(post) : undefined} />
-        ))}
+        <p role="alert" className="px-4 pt-3 text-sm text-red-400 empty:hidden">{removeError}</p>
+        <section aria-label="Workout posts" aria-busy={loading}>
+          {!result && <p role="status" className="px-4 pt-4 text-sm text-[#949494]">Loading workouts…</p>}
+          {result?.posts === null && (
+            <FeedNotice>
+              <p role="alert">Could not load workouts.</p>
+              <Button variant="secondary" size="sm" disabled={loading} onClick={refresh}>Try again</Button>
+            </FeedNotice>
+          )}
+          {result?.posts?.length === 0 && <FeedNotice>Workouts you and your friends share will show up here.</FeedNotice>}
+          {result?.posts?.map((post) => (
+            <WorkoutPostRow key={post.author_id + '/' + post.session_id} post={post}
+              onRemove={post.author_id === userId ? () => setSelectedPost(post) : undefined} />
+          ))}
+        </section>
       </div>
       {friendsOpen && <FriendsSheet userId={userId} onClose={() => setFriendsOpen(false)} onChange={refresh} />}
       {selectedPost && (
@@ -119,51 +124,72 @@ function FriendsFeed({ userId }: { userId: string }) {
   )
 }
 
-function FeedNotice({ children }: { children: React.ReactNode }) {
+function FriendPrompt({ onAdd }: { onAdd?: () => void }) {
   return (
-    <Card>
-      <CardSection className="flex flex-col items-start gap-3 text-sm text-[#a8a29e]">
-        <List size={22} className="text-[#d97756]" aria-hidden />
-        {children}
-      </CardSection>
-    </Card>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252525] bg-[#121110] px-4 py-4">
+      <div className="flex min-w-36 flex-1 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#d97756]/15 text-[#efa78d]">
+          <UsersRound size={19} aria-hidden />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-[#f5f5f0]">Friends</p>
+          <p className="text-xs leading-relaxed text-[#a8a29e]">{onAdd ? 'See their workouts and tag them in yours.' : 'Connect an account to add friends.'}</p>
+        </div>
+      </div>
+      {onAdd && (
+        <Button variant="secondary" size="sm" className="min-h-11 whitespace-nowrap" onClick={onAdd}>
+          <UserRoundPlus size={16} aria-hidden /> Add friends
+        </Button>
+      )}
+    </div>
   )
 }
 
-function PostCard({ post, onRemove }: { post: WorkoutPost; onRemove?: () => void }) {
+function FeedNotice({ children }: { children: React.ReactNode }) {
   return (
-    <article>
-      <Card>
-        <CardSection className="flex gap-3">
-          <div aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#d97756]/15 font-semibold text-[#d97756]">
-            {Array.from(post.author_name)[0]?.toLocaleUpperCase()}
+    <div className="flex flex-col items-start gap-3 px-4 py-5 text-sm text-[#a8a29e]">
+      {children}
+    </div>
+  )
+}
+
+function WorkoutPostRow({ post, onRemove }: { post: WorkoutPost; onRemove?: () => void }) {
+  const companions = companionNames({ friends: post.tagged_friends, others: post.worked_out_with })
+  return (
+    <article className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 border-b border-[#252525] px-4 py-4">
+      <div aria-hidden className="grid size-11 place-items-center rounded-full border border-[#d97756]/20 bg-[#d97756]/15 text-sm font-bold text-[#efa78d]">
+        {Array.from(post.author_name)[0]?.toLocaleUpperCase()}
+      </div>
+      <div className="min-w-0 space-y-2.5">
+        <header className="flex min-h-5 items-start justify-between gap-2">
+          <h3 className="wrap-anywhere text-sm font-semibold text-[#f5f5f0]">{post.author_name}</h3>
+          <div className="flex shrink-0 items-center gap-2">
+            <time dateTime={post.created_at} className="text-xs text-[#949494]">{format(new Date(post.created_at), 'MMM d, yyyy')}</time>
+            {onRemove && (
+              <button type="button" aria-label="Remove post" onClick={onRemove}
+                className="relative hit-target grid size-7 -my-1 place-items-center rounded-lg text-[#949494] hover:bg-[#222] hover:text-[#f5f5f0]">
+                <Trash2 size={15} aria-hidden />
+              </button>
+            )}
           </div>
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="wrap-anywhere text-sm font-semibold text-[#f5f5f0]">{post.author_name}</h2>
-                <time dateTime={post.created_at} className="text-xs text-[#949494]">{format(new Date(post.created_at), 'MMM d, yyyy')}</time>
-              </div>
-              {onRemove && (
-                <button type="button" aria-label="Remove post" onClick={onRemove}
-                  className="relative hit-target grid size-9 shrink-0 place-items-center rounded-xl text-[#949494] hover:bg-[#222] hover:text-[#f5f5f0]">
-                  <Trash2 size={16} aria-hidden />
-                </button>
-              )}
-            </div>
-            {post.caption && <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-[#f5f5f0]">{post.caption}</p>}
-            <div className="flex gap-3 rounded-xl border border-[#2a2a2a] bg-[#111] p-3">
-              <Dumbbell size={18} className="mt-0.5 shrink-0 text-[#d97756]" aria-hidden />
-              <div className="min-w-0">
-                <p className="wrap-anywhere text-sm font-semibold text-[#f5f5f0]">{post.title}</p>
-                <p className="text-xs text-[#949494]">
-                  {post.duration_seconds === null ? 'Completed workout' : `${formatWorkoutTime(post.duration_seconds)} workout`}
-                </p>
-              </div>
-            </div>
+        </header>
+        {post.caption && <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-[#f5f5f0]">{post.caption}</p>}
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#292522] bg-[#151312] px-3 py-2">
+          <Dumbbell size={17} className="shrink-0 text-[#efa78d]" aria-hidden />
+          <div className="min-w-0">
+            <p className="wrap-anywhere text-sm font-semibold text-[#f5f5f0]">{post.title}</p>
+            <p className="text-xs text-[#949494]">
+              {post.duration_seconds === null ? 'Completed workout' : formatWorkoutTime(post.duration_seconds)}
+            </p>
           </div>
-        </CardSection>
-      </Card>
+        </div>
+        {companions && (
+          <p className="flex items-start gap-2 wrap-anywhere text-xs leading-relaxed text-[#a8a29e]">
+            <UsersRound size={15} className="mt-0.5 shrink-0 text-[#efa78d]" aria-hidden />
+            <span>Worked out with <strong className="font-medium text-[#f5f5f0]">{companions}</strong></span>
+          </p>
+        )}
+      </div>
     </article>
   )
 }

@@ -250,6 +250,11 @@ export interface WeekReflection {
   nextWeekFocus: string;
 }
 
+export interface WorkoutCompanions {
+  friends: { id: string; name: string }[];
+  others: string;
+}
+
 export interface LoggedSession {
   id: string;
   plannedSessionId: string;
@@ -267,6 +272,8 @@ export interface LoggedSession {
   feelings?: Rating;
   painNotes?: string;
   generalNotes?: string;
+  companions?: WorkoutCompanions;
+  feedPost?: { authorName: string; title: string; durationSeconds: number | null; caption: string };
   weekReflection?: WeekReflection;
   rpe?: number;
   outcome?: SessionOutcome;

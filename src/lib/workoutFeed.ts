@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { LoggedSession } from '../types'
+import type { LoggedSession, WorkoutCompanions } from '../types'
 
 export interface WorkoutPost {
   author_id: string
@@ -9,6 +9,8 @@ export interface WorkoutPost {
   caption: string
   duration_seconds: number | null
   created_at: string
+  worked_out_with: string
+  tagged_friends: WorkoutCompanions['friends']
 }
 
 interface Friendship {
@@ -19,6 +21,14 @@ interface Friendship {
 }
 
 export const FEED_CAPTION_LIMIT = 280
+export const WORKOUT_COMPANION_LIMIT = 160
+export const WORKOUT_POSTS_CHANGED = 'workout-posts-changed'
+
+export function companionNames(companions: WorkoutCompanions): string {
+  const names = companions.friends.map(({ name }) => name)
+  if (companions.others) names.push(companions.others)
+  return names.join(', ')
+}
 
 function client() {
   if (!supabase) throw new Error('The feed requires a connected account.')
@@ -27,7 +37,7 @@ function client() {
 
 export async function loadWorkoutPosts(signal: AbortSignal): Promise<WorkoutPost[]> {
   const { data, error } = await client().from('workout_posts')
-    .select('author_id, session_id, author_name, title, caption, duration_seconds, created_at')
+    .select('author_id, session_id, author_name, title, caption, duration_seconds, created_at, worked_out_with, tagged_friends')
     .order('created_at', { ascending: false }).order('author_id').order('session_id')
     .limit(50).abortSignal(signal)
   if (error) throw error
@@ -45,15 +55,25 @@ export function workoutPostDetails(session: LoggedSession) {
   }
 }
 
-export async function publishWorkout(authorId: string, authorName: string, session: LoggedSession, caption: string) {
-  const { title, durationSeconds } = workoutPostDetails(session)
+export function buildWorkoutPost(authorName: string, session: LoggedSession, caption: string): NonNullable<LoggedSession['feedPost']> {
+  return {
+    ...workoutPostDetails(session),
+    authorName: authorName.trim().slice(0, 100) || 'Athlete',
+    caption: caption.trim().slice(0, FEED_CAPTION_LIMIT),
+  }
+}
+
+export async function publishWorkout(authorId: string, authorName: string, session: LoggedSession, caption: string, companions: WorkoutCompanions) {
+  const post = buildWorkoutPost(authorName, session, caption)
   const { error } = await client().from('workout_posts').insert({
     author_id: authorId,
     session_id: session.id,
-    author_name: authorName.trim().slice(0, 100) || 'Athlete',
-    title,
-    duration_seconds: durationSeconds,
-    caption: caption.trim(),
+    author_name: post.authorName,
+    title: post.title,
+    duration_seconds: post.durationSeconds,
+    caption: post.caption,
+    tagged_friends: companions.friends.map(({ id }) => ({ id })),
+    worked_out_with: companions.others.trim(),
   })
   if (error?.code === '23505') throw new Error('This workout is already in the feed.')
   if (error?.code === '42501' || error?.code === '23503') {

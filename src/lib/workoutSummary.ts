@@ -116,6 +116,12 @@ export function formatWorkoutTime(seconds: number): string {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m`
 }
 
+export function formatVolume(kg: number, unit: WeightUnit): string {
+  const v = toWeight(kg, unit)
+  if (unit === 'kg' && v >= 10000) return `${(v / 1000).toFixed(1)} t`
+  return `${Math.round(v).toLocaleString('en-GB')} ${unit}`
+}
+
 export function formatVolumeCompact(kg: number, unit: WeightUnit): string {
   const v = Math.round(toWeight(kg, unit))
   if (v < 1000) return `${v}${unit}`
