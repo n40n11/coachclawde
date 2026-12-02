@@ -90,6 +90,7 @@ export const PROGRAM_FIT = {
   tooLong: -2,
   allOutWhenCareful: -4,
   balanced: 1,
+  goalMatch: 2,
   bestKit: 2,
   olderAdultsFit: 3,
   olderAdultsMinAge: 60,
