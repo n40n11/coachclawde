@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.0.0-dev",
   "description": "Workout tracker PWA that plans your training week with Claude, then coaches you through every set, rep and interval.",
-  "homepage": "https://n40tech.github.io/coachclawde/",
+  "homepage": "https://n40n11.github.io/coachclawde/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/n40tech/coachclawde.git"
+    "url": "git+https://github.com/n40n11/coachclawde.git"
   },
   "type": "module",
   "scripts": {

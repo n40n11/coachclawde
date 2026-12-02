@@ -11,13 +11,13 @@
 </p>
 
 <p align="center">
-  <a href="https://n40tech.github.io/coachclawde/">Website</a> ·
+  <a href="https://n40n11.github.io/coachclawde/">Website</a> ·
   <a href="https://coachclawde.almostprint.com">Open the app</a> ·
   <a href="docs/DEPLOYMENT.md">Run your own</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/n40tech/coachclawde/actions/workflows/ci.yml"><img src="https://github.com/n40tech/coachclawde/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/n40n11/coachclawde/actions/workflows/ci.yml"><img src="https://github.com/n40n11/coachclawde/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/status-invite--only%20beta-d97756" alt="Status: invite-only beta">
 </p>
 
