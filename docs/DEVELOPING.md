@@ -221,10 +221,10 @@ things are the way they are.
   records nothing without a participant id, which the athlete gets by ticking
   the required pilot consent in onboarding (`lib/pilotConsent` gates the app
   until they have). Table: migration `0008`.
-- **Muscle Profile (ADR 0019):** the Recovery tab (`pages/MuscleProfile`). Pure,
+- **Muscle Profile (ADR 0020):** the Recovery tab (`pages/MuscleProfile`). Pure,
   tested estimates in `lib/muscleRegistry` (the 28 canonical muscles),
   `lib/exerciseMuscleMap` (exercise name → muscles; unmapped names are listed
-  on the page), `lib/recoveryEngine`, `lib/strengthEngine` and `lib/muscleState`;
+  on the page), `lib/recoveryEngine`, `lib/muscleDevelopment` and `lib/muscleState`;
   coefficients in `coachingConfig`. `lib/anatomyModel` + `lib/muscleScene` build
   the procedural development figure; `components/muscles/MuscleViewer` is the
   only code that imports Three.js, and it is lazy-loaded. Preferences live in
@@ -374,6 +374,12 @@ things are the way they are.
   - `lib/coachingConfig` — **every coaching number** (min weeks, ambition
     thresholds, zones, tapers, deloads). Must be reviewed by a qualified coach.
   - `lib/quickLog` — "Did something else?" and "Log a session".
+- **Strength engine (ADR 0019):** `lib/strengthEngine` recommends each
+  set's weight from the athlete's own logged sets (no model call);
+  `lib/exerciseLoad` maps exercise names to load semantics and equipment
+  grids; `lib/loadEnrichment` turns logs into observations and applies the
+  result to the plan the Session page shows (never to the stored plan).
+  `VITE_STRENGTH_ENGINE` = `off` | `assist` (default) | `full`.
 - **Rest alerts (v1.0.6)** — a push notification when a rest ends with the app
   in the background (setup: `docs/DEPLOYMENT.md` §7):
   - `lib/restAlerts` — device support, turning alerts on (permission + push

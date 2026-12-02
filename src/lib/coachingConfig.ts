@@ -184,3 +184,27 @@ export const DEVELOPMENT_COLOUR_STOPS: [number, string][] = [
 
 export const NO_DATA_COLOUR = '#5d5a56'
 export const ANATOMY_COLOUR = '#8c3f34'
+
+export const STRENGTH_ENGINE = {
+  modelVersion: 'se-1.0.0',
+  historyWindowDays: 42,
+  recencyHalfLifeDays: 14,
+  rirRange: [0, 4] as [number, number],
+  effectiveRepsRange: [2, 12] as [number, number],
+} as const
+
+export type StrengthEngineMode = 'off' | 'assist' | 'full'
+
+export type LoadGridSpec = { min: number; step: number; max: number } | { listKg: number[] }
+
+const KETTLEBELLS_KG = { listKg: [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 48] }
+
+export const LOAD_GRIDS: Record<string, { kg: LoadGridSpec; lb: LoadGridSpec }> = {
+  barbell: { kg: { min: 20, step: 2.5, max: 400 }, lb: { min: 45, step: 5, max: 900 } },
+  'ez-bar': { kg: { min: 10, step: 2.5, max: 150 }, lb: { min: 20, step: 5, max: 330 } },
+  'trap-bar': { kg: { min: 25, step: 2.5, max: 400 }, lb: { min: 55, step: 5, max: 900 } },
+  dumbbell: { kg: { min: 2, step: 2, max: 60 }, lb: { min: 5, step: 5, max: 130 } },
+  kettlebell: { kg: KETTLEBELLS_KG, lb: KETTLEBELLS_KG },
+  machine: { kg: { min: 5, step: 5, max: 300 }, lb: { min: 10, step: 10, max: 660 } },
+  cable: { kg: { min: 2.5, step: 2.5, max: 120 }, lb: { min: 5, step: 5, max: 260 } },
+}

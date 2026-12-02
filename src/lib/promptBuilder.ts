@@ -4,6 +4,7 @@ import { WEEK_DAYS_MON, addDays, toLocalISODate } from './weekUtils'
 import { historyForPrompt } from './historySummary'
 import { profileForPrompt } from './goalPrompt'
 import { trainingSetup } from './trainingSetup'
+import { strengthEngineMode } from './loadEnrichment'
 
 export interface PromptScope {
   cardio: boolean
@@ -46,7 +47,7 @@ function dayLines(selectedDays: DayOfWeek[], weekStart: Date): string {
     .join('\n')
 }
 
-function schema(weekStartISO: string, selectedDays: DayOfWeek[], s: PromptScope): string {
+function schema(weekStartISO: string, selectedDays: DayOfWeek[], s: PromptScope, loads = true): string {
   const days = JSON.stringify([...selectedDays].sort((a, b) => WEEK_DAYS_MON.indexOf(a) - WEEK_DAYS_MON.indexOf(b)))
   const types = s.sessionTypes.map((t) => `"${t}"`).join(' | ')
   const work = s.cardio
@@ -61,7 +62,7 @@ WeekPlan { id: "plan-${weekStartISO}", weekStartDate: "${weekStartISO}", availab
 PlannedSession { id, date, dayOfWeek: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun", type: ${types}, title, focus, estimatedMinutes: number, intensity: "easy" | "moderate" | "hard", warmup, warmupExercises: RoutineItem[], cooldown?, cooldownExercises?: RoutineItem[], ${work} }
 RoutineItem { name, prescription, notes? }
 PlannedExercise { id, name, coachNotes?, sets: PlannedSet[] }
-PlannedSet { reps, rpe?: number, restSeconds: number, suggestedWeightKg?: number, durationSeconds?: number }${cardio}
+PlannedSet { reps, rpe?: number, restSeconds: number, ${loads ? 'suggestedWeightKg?: number, ' : ''}durationSeconds?: number }${cardio}
 \`\`\``
 }
 
@@ -93,6 +94,7 @@ export function buildWeekPlanPrompt(
   profile: UserProfile,
   loggedSessions: LoggedSession[],
   now: Date = new Date(),
+  { loads = strengthEngineMode() !== 'full' }: { loads?: boolean } = {},
 ): string {
   const s = promptScope(profile)
   const weekStartISO = toLocalISODate(weekStart)
@@ -109,11 +111,11 @@ One session on each of these dates, about ${sessionMinutes} min each including t
 ${dayLines(selectedDays, weekStart) || '- —'}${notes ? `\n\nThe user's notes for this week (follow them): ${notes}` : ''}
 
 # Output
-Each session has a 2–4 move warm-up in \`warmupExercises\` (ramp-up sets before the main lift; warm-ups aren't logged, so don't repeat them in \`exercises\`), then exercises with sets, reps, weights where supported, rest periods, rpe targets and an honest \`estimatedMinutes\`. Timed holds set \`durationSeconds\`, \`reps: ""\` and no weight.
+Each session has a 2–4 move warm-up in \`warmupExercises\` (ramp-up sets before the main lift; warm-ups aren't logged, so don't repeat them in \`exercises\`), then exercises with sets, reps, ${loads ? 'weights where supported, ' : ''}rest periods, rpe targets and an honest \`estimatedMinutes\`. Timed holds set \`durationSeconds\`, \`reps: ""\` and no weight.
 
-Return only JSON conforming to this schema, in one \`\`\`json block: strict JSON (no comments, trailing commas or nulls; omit optional fields), unique ids (date in session ids, e.g. \`"session-${weekStartISO}-upper"\`), weights in kg. Untyped fields are strings.
+Return only JSON conforming to this schema, in one \`\`\`json block: strict JSON (no comments, trailing commas or nulls; omit optional fields), unique ids (date in session ids, e.g. \`"session-${weekStartISO}-upper"\`)${loads ? ', weights in kg' : ''}. Untyped fields are strings.
 
-${schema(weekStartISO, selectedDays, s)}
+${schema(weekStartISO, selectedDays, s, loads)}
 
 <user_profile>
 ${promptJson(profileForPrompt(profile, weekStart))}

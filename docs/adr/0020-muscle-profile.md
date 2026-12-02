@@ -9,7 +9,7 @@ code, and nothing new is saved except three preferences.
 ## Pipeline
 
 Logged sessions → `exerciseMuscleMap` (name → muscles, contribution 0–1,
-versioned) → `recoveryEngine` and `strengthEngine` → `muscleState` (one
+versioned) → `recoveryEngine` and `muscleDevelopment` → `muscleState` (one
 `MuscleState` per canonical muscle in `muscleRegistry`) → colours
 (`muscleColours`) and morph influences → `muscleScene` (Three.js meshes) →
 `components/muscles/MuscleViewer` (renderer, camera, picking). The renderer

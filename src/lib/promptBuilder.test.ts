@@ -72,3 +72,12 @@ describe('the block in the profile', () => {
     expect(u.event).toBe('Half marathon on 2027-03-14 (17 weeks away)')
   })
 })
+
+describe('load prescription in the prompt', () => {
+  it('asks Claude for weights unless the strength engine owns them', () => {
+    expect(prompt(DEFAULT_PROFILE)).toContain('suggestedWeightKg')
+    const p = buildWeekPlanPrompt(['Mon', 'Thu'], '', 45, undefined, monday, DEFAULT_PROFILE, [], monday, { loads: false })
+    expect(p).not.toContain('suggestedWeightKg')
+    expect(p).not.toMatch(/weights where supported/)
+  })
+})

@@ -2,7 +2,7 @@ import type { LoggedSession, MuscleProfilePrefs } from '../types'
 import { MUSCLE_IDS, type MuscleId } from './muscleRegistry'
 import { MUSCLE_ALGORITHM_VERSION, MUSCLE_RECOVERY } from './coachingConfig'
 import { muscleRecovery } from './recoveryEngine'
-import { muscleDevelopment } from './strengthEngine'
+import { muscleDevelopment } from './muscleDevelopment'
 import { unmappedExercises } from './exerciseMuscleMap'
 
 export type FatigueBand = 'no-data' | 'low' | 'mild' | 'moderate' | 'high'
