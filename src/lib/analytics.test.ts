@@ -73,12 +73,4 @@ describe('analytics', () => {
     await analytics.flush()
     expect(sent[1].map((r) => r.event_type)).toEqual(['workout_completed'])
   })
-
-  it('drops queued events of a participant who leaves the pilot', () => {
-    const { analytics } = setup()
-    analytics.record('p1', 'plan_imported', at)
-    analytics.record('p2', 'plan_imported', at)
-    analytics.forget('p1')
-    expect(analytics.pending()).toBe(1)
-  })
 })

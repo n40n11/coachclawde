@@ -18,6 +18,8 @@ import { lazyPage } from './lib/lazyPage'
 import { focusNewScreen } from './lib/viewTransition'
 import { resetDocumentTitle } from './hooks/useDocumentTitle'
 import { needsBasicsForm } from './lib/basicOnboarding'
+import { needsPilotConsent } from './lib/pilotConsent'
+import { isSupabaseConfigured } from './lib/supabase'
 
 const Login = lazyPage(() => import('./pages/Login'), 'Login')
 const SetPassword = lazyPage(() => import('./pages/SetPassword'), 'SetPassword')
@@ -80,7 +82,7 @@ function PasswordGate({ children }: { children: ReactNode }) {
 }
 
 function RequireOnboarded({ children }: { children: ReactNode }) {
-  const needsForm = useAppStore((s) => needsBasicsForm(s.profile))
+  const needsForm = useAppStore((s) => needsBasicsForm(s.profile) || needsPilotConsent(s.profile, isSupabaseConfigured))
   if (needsForm) return <Navigate to="/onboarding" replace />
   return <>{children}</>
 }

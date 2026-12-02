@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
 import { track } from '../lib/track'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { needsPilotConsent } from '../lib/pilotConsent'
+import { PilotConsent } from '../components/onboarding/PilotConsent'
 import { Button } from '../components/shared/Button'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -25,7 +28,9 @@ export function Onboarding() {
   const profile = useAppStore((s) => s.profile)
   const setProfile = useAppStore((s) => s.setProfile)
   const returning = !!profile.onboarded
-  const [required] = useState(() => needsBasicsForm(profile))
+  const askConsent = needsPilotConsent(profile, isSupabaseConfigured)
+  const [required] = useState(() => needsBasicsForm(profile) || askConsent)
+  const [consented, setConsented] = useState(false)
 
   const [now] = useState(() => new Date())
   const [a, setA] = useState<BasicAnswers>(() => (returning ? basicsFromProfile(profile, now) : EMPTY))
@@ -36,9 +41,13 @@ export function Onboarding() {
   const [tried, setTried] = useState(false)
 
   const set = (patch: Partial<BasicAnswers>) => setA((x) => ({ ...x, ...patch }))
-  const valid = activityChosen && a.where.length > 0
+  const valid = activityChosen && a.where.length > 0 && (consented || !askConsent)
 
   function save() {
+    if (askConsent) {
+      setProfile({ pilotParticipantId: crypto.randomUUID() })
+      track('pilot_enrolled')
+    }
     setProfile(profileFromBasics(a, now, profile))
   }
 
@@ -76,7 +85,10 @@ export function Onboarding() {
 
       <div key={step} className={`flex-1 flex flex-col px-5 pb-6 fade-in ${returning ? 'pt-safe' : 'pt-6'}`}>
         {step === 'form' ? (
-          <BasicsForm a={a} set={set} activityChosen={activityChosen} onActivity={(v) => { set({ activity: v }); setActivityChosen(true) }} tried={tried} returning={returning} />
+          <>
+            <BasicsForm a={a} set={set} activityChosen={activityChosen} onActivity={(v) => { set({ activity: v }); setActivityChosen(true) }} tried={tried} returning={returning} />
+            {askConsent && <PilotConsent checked={consented} onChange={setConsented} tried={tried} />}
+          </>
         ) : (
           <FinishStep name={a.name} />
         )}

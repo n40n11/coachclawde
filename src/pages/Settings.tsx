@@ -18,7 +18,7 @@ import { ageFromBirthDate, isValidBirthDate } from '../lib/dateUtils'
 import { toLocalISODate } from '../lib/weekUtils'
 import { fromWeight, toWeight, type DistanceUnit, type WeightUnit } from '../lib/units'
 import { checkRestAlerts, disableRestAlerts, enableRestAlerts, prepareRestAlerts, restAlertSupport, sendTestAlert } from '../lib/restAlerts'
-import { analytics, track } from '../lib/track'
+import { PILOT_STUDY_TEXT } from '../components/onboarding/PilotConsent'
 import type { UserProfile } from '../types'
 
 export function Settings() {
@@ -465,32 +465,20 @@ function BetaFeatures() {
 }
 
 function PilotStudy() {
-  const participantId = useAppStore((s) => s.profile.pilotParticipantId)
-  const setProfile = useAppStore((s) => s.setProfile)
-
-  function setJoined(on: boolean) {
-    if (on) {
-      setProfile({ pilotParticipantId: crypto.randomUUID() })
-      track('pilot_enrolled')
-    } else {
-      setProfile({ pilotParticipantId: undefined })
-      if (participantId) analytics.forget(participantId)
-    }
-  }
-
+  const joined = useAppStore((s) => !!s.profile.pilotParticipantId)
+  if (!joined) return null
   return (
     <div>
       <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Pilot study</h2>
       <Card>
-        <CardSection className="flex items-center gap-3">
+        <CardSection className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#d97756]/15 flex items-center justify-center shrink-0">
             <FlaskConical size={18} className="text-[#d97756]" />
           </div>
           <div className="flex-1 min-w-0">
-            <p id="pilot-title" className="text-sm font-semibold text-[#f5f5f0]">Take part in the pilot study</p>
-            <p id="pilot-desc" className="text-xs text-[#949494] mt-0.5">Records when you finish onboarding, copy or import a plan, and complete a workout, under a random ID instead of your name or email. Never your workouts, weights or health answers. Switch it off to stop.</p>
+            <p className="text-sm font-semibold text-[#f5f5f0]">You’re taking part</p>
+            <p className="text-xs text-[#949494] mt-0.5 leading-relaxed">{PILOT_STUDY_TEXT}</p>
           </div>
-          <Switch checked={!!participantId} onChange={setJoined} labelledBy="pilot-title" describedBy="pilot-desc" />
         </CardSection>
       </Card>
     </div>

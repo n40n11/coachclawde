@@ -1,11 +1,14 @@
 # Pilot analytics: opt-in, pseudonymous, eight events
 
-The pilot study needs a few usage counts, and nothing else. An athlete opts in
-with the Settings switch "Take part in the pilot study" (off by default); only
-then does the app record anything. Opting in gives them a random participant
-id (`crypto.randomUUID()`), saved on their profile so all their devices count
-as one participant. Opting out clears it and drops anything still queued;
-events already sent stay, as the table can't be read or deleted from the app.
+Taking part in the pilot study is a condition of using the app with an
+account. Onboarding has a required "I agree to take part in the pilot study"
+checkbox (`components/onboarding/PilotConsent`, its own block so the basics
+form can change around it), and `RequireOnboarded` sends any signed-in athlete
+without a participant id back to the form, so testers who joined before this
+consent once. Agreeing gives them a random participant id
+(`crypto.randomUUID()`) saved on their profile, so all their devices count as
+one participant. Settings shows that they're taking part; there's no in-app
+way to leave.
 
 Each event is the participant id, one of eight event types
 (`lib/analytics`) and a timestamp. Nothing about the workout, plan or person.
@@ -23,7 +26,8 @@ group, outside the app. Wire them up when those come back into the app.
   nothing", so a retried send is stored once.
 - **Insert-only.** Signed-in users may insert events but not read them; the
   operator reads the table with the service role.
-- **Not in demo mode.** Without Supabase (previews, local mode) the switch is
-  hidden and nothing is recorded.
-- **Onboarding conversion.** New athletes onboard before they can reach
-  Settings, so `onboarding_completed` only counts athletes who opted in first.
+- **Not in demo mode.** Without Supabase (previews, local mode) consent isn't
+  asked and nothing is recorded.
+- **Onboarding conversion.** Consent and `pilot_enrolled` come with the
+  onboarding form, so `onboarding_completed` counts every new athlete who
+  finishes it.

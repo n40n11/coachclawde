@@ -57,9 +57,6 @@ export function createAnalytics({ load, save, send }: AnalyticsDeps) {
       const queue = load()
       if (!queue.some((e) => same(e, event))) save([...queue, event])
     },
-    forget(participantId: string) {
-      save(load().filter((e) => e.participantId !== participantId))
-    },
     pending: () => load().length,
     flush(): Promise<void> {
       if (!inFlight) inFlight = sendQueued().finally(() => (inFlight = null))
