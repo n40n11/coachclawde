@@ -83,8 +83,13 @@ its own material and one morph target that thickens the belly along the
 surface normal while the attachment ends stay fixed (no uniform scaling).
 Its outline is a slightly larger patch just under it, so it shows as a
 groove line on the body; a second morph target widens it for the selected
-muscle. Untracked muscles and tendons (neck, rotator cuff, peroneals, IT
-band, Achilles, triceps tendon) are drawn in body tones and can't be picked.
+muscle. Untracked muscles (neck, rotator cuff, teres major, TFL,
+sartorius, peroneals) and tendons and bare bone (linea alba, lumbar fascia,
+IT band, knee and Achilles tendons, sternum, clavicles, tibia, elbow) are
+drawn in body tones and can't be picked. Proportions follow a standard
+7.5-head figure: crotch at about 48% of height, shoulders about two and a
+half head widths across. The head has sculpted features, and the feet have
+toes.
 The UI labels it a simplified development
 model. Replacing it with a GLB needs only a loader that produces the same
 mesh names (checked by `validateMuscleMeshes`) and a morph target per mesh.
