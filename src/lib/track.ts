@@ -32,6 +32,7 @@ export const analytics = createAnalytics({ load, save, send })
 
 export function track(type: AnalyticsEventType) {
   if (!supabase) return
-  analytics.record(useAppStore.getState().profile.pilotParticipantId, type, new Date())
-  void analytics.flush()
+  const { profile, outbox } = useAppStore.getState()
+  analytics.record(profile.pilotParticipantId, type, new Date())
+  if (!outbox.length) void analytics.flush()
 }

@@ -24,8 +24,12 @@ group, outside the app. Wire them up when those come back into the app.
 - **Deduplication.** The queue never holds the same event twice, and the
   table's primary key is all three fields, with inserts made "on conflict do
   nothing", so a retried send is stored once.
-- **Insert-only.** Signed-in users may insert events but not read them; the
-  operator reads the table with the service role.
+- **Insert-only, own id only.** Signed-in users may insert events only under
+  the participant id on their own profile, and can't read any; the operator
+  reads the table with the service role. So the profile has to reach the
+  database first: an event recorded alongside a change in the store waits
+  for that change's push, which sends the queue after it. The policy is
+  tested against real Postgres (PGlite) in `supabase/tests`.
 - **Not in demo mode.** Without Supabase (previews, local mode) consent isn't
   asked and nothing is recorded.
 - **Onboarding conversion.** Consent and `pilot_enrolled` come with the
