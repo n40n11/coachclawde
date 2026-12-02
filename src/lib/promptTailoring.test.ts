@@ -96,18 +96,15 @@ describe('the plan prompt carries only what Claude cannot infer', () => {
   }, monday), dietaryNotes: ['Vegan'] } as UserProfile
   const p = buildWeekPlanPrompt(['Mon', 'Wed', 'Fri'], '', 60, undefined, monday, newLifter, [], monday)
 
-  it('gives the starting point in the profile', () => {
-    expect(profileJson(p)).toMatchObject({
-      goal: 'Get stronger and build a balanced physique', sex: 'female', age: 34, heightCm: 168, weightKg: 62,
-      pushUpsInOneGo: '6–15', notes: 'Want a bigger deadlift',
-    })
-  })
-
   it('has no constraints section and names no exercises', () => {
     expect(p).not.toMatch(/# Constraints|Respect|Romanian Deadlift|\bplanks?\b|\bhangs?\b/i)
   })
 
   it('states height and weight only when the athlete gave them', () => {
+    expect(profileJson(p)).toMatchObject({
+      goal: 'Get stronger and build a balanced physique', sex: 'female', age: 34, heightCm: 168, weightKg: 62,
+      pushUpsInOneGo: '6–15', notes: 'Want a bigger deadlift',
+    })
     const unknown = profileJson(buildWeekPlanPrompt(['Mon'], '', 60, undefined, monday, { ...newLifter, heightCm: 0, weightKg: 0 }, [], monday))
     expect(unknown).not.toHaveProperty('heightCm')
     expect(unknown).not.toHaveProperty('weightKg')
