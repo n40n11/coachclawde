@@ -155,12 +155,17 @@ one in a converted plan, is logged by hand in the app. If a converted plan
 has cardio, write it as `workout` steps with effort words, exactly as the
 athlete's plan describes it.
 
-Besides a fresh week, the planner offers three other ways to plan (the app
+Besides a fresh week, the planner offers four other ways to plan (the app
 shows the one used last first): **repeat last week** (done in the app, no
 prompt), **"Modify my training plan"** (last week's plan as JSON plus the
 changes the athlete wants: make only those changes, keep everything else,
-exercise names included, and move it onto the new dates) and **"Convert my
-training plan"**.
+exercise names included, and move it onto the new dates), **"Convert my
+training plan"** and a **proven program** (a free, published program such as
+GZCLP or 5/3/1 for Beginners, recommended from the athlete's onboarding and
+built in the app with weights from their logs). A proven program can be
+"tailored with Claude": that arrives as a normal week prompt whose notes say
+"Follow the program …" and list each session. Keep its exercises, sets, reps,
+order and loads, and change only an exercise that provokes a niggle (rule 1).
 
 Athletes who follow their own plan paste a **"Convert my training plan"**
 prompt. Convert it into a `WeekPlan` exactly as

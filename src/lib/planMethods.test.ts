@@ -18,8 +18,8 @@ const plan = (week: string, sessions: { date: string; day: 'Mon' | 'Wed' | 'Fri'
 
 describe('orderMethods', () => {
   it('puts the last method used first', () => {
-    expect(orderMethods('convert')).toEqual(['convert', 'generate', 'repeat', 'modify'])
-    expect(orderMethods(null)).toEqual(['generate', 'repeat', 'modify', 'convert'])
+    expect(orderMethods('convert')).toEqual(['convert', 'generate', 'repeat', 'modify', 'program'])
+    expect(orderMethods(null)).toEqual(['generate', 'repeat', 'modify', 'convert', 'program'])
   })
 })
 
