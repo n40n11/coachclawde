@@ -91,6 +91,15 @@ describe('recommendPrograms', () => {
     expect(top(p, 3)).toBe('wendler531')
   })
 
+  it('leans towards the main goal picked at onboarding', () => {
+    expect(top(athlete({ goal: 'muscle' }))).toBe('fierce5')
+    expect(top(athlete({ goal: 'strength' }))).toBe('gzclp')
+    expect(top(athlete({ goal: 'muscle', activity: '3x+' }), 4)).toBe('gbr')
+    expect(top(athlete({ goal: 'strength', activity: '3x+' }), 4)).toBe('gzclp')
+    const [best] = recommendPrograms(athlete({ goal: 'fat-loss' }), { now })
+    expect(best.reasons).toContain('Built for your goal: keeping muscle while you lose fat')
+  })
+
   it('explains each recommendation in plain words', () => {
     const [best] = recommendPrograms(athlete({ activity: 'sitting' }), { now })
     expect(best.reasons).toContain('Made for people starting out or coming back')

@@ -2,6 +2,7 @@ import type { RoutineItem } from '../types'
 import type { ActivityLevel } from './basicOnboarding'
 
 export type ProgramKit = 'barbell' | 'dumbbells' | 'bodyweight'
+export type ProgramFocus = 'strength' | 'muscle' | 'health'
 
 export const KIT_LABEL: Record<ProgramKit, string> = { barbell: 'Gym', dumbbells: 'Dumbbells', bodyweight: 'Bodyweight' }
 
@@ -32,6 +33,7 @@ export interface ProgramTemplate {
   provenance: string
   progression: string
   kit: ProgramKit
+  focus: ProgramFocus[]
   activity: ActivityLevel[]
   days: { ideal: number; min: number; max: number }
   minutes: number
@@ -58,6 +60,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'The r/Fitness wiki’s default first program for complete beginners. Run it for up to 3 months, then move on.',
     progression: 'Add 1.25kg to upper-body lifts and 2.5kg to squat and deadlift each time you hit every rep. Under 15 total reps on a lift: take 10% off it next time.',
     kit: 'barbell',
+    focus: ['strength'],
     activity: ['sitting', 'light'],
     days: { ideal: 3, min: 2, max: 4 },
     minutes: 45,
@@ -85,6 +88,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'A free variant of 5/3/1, one of the most widely run strength programs. Slower, steadier progress than session-to-session programs.',
     progression: 'Weights come from a training max (90% of your best estimated single). Each 3-week wave goes 5s, 3s, then 5/3/1; your top sets push the training max up.',
     kit: 'barbell',
+    focus: ['strength'],
     activity: ['3x+'],
     days: { ideal: 3, min: 3, max: 3 },
     minutes: 60,
@@ -123,6 +127,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'A free linear progression from the GZCL method, recommended by the r/Fitness wiki for its balanced exercise choice.',
     progression: 'Add 2.5kg to bench and press, 5kg to squat and deadlift each session. Miss the reps on a main lift: go to 6 × 2, then 10 × 1. Back work goes up when the last set reaches 25.',
     kit: 'barbell',
+    focus: ['strength'],
     activity: ['1-2x', '3x+'],
     days: { ideal: 3, min: 3, max: 4 },
     minutes: 60,
@@ -160,6 +165,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'A long-running free beginner program aimed at building muscle and looking better while getting stronger.',
     progression: 'Add 1.25kg to upper-body lifts and 2.5kg to lower-body lifts once you hit every rep. Miss reps two sessions running: drop that lift 10–15% and rebuild. Accessories: add reps, then weight.',
     kit: 'barbell',
+    focus: ['muscle'],
     activity: ['light', '1-2x'],
     days: { ideal: 3, min: 2, max: 4 },
     minutes: 60,
@@ -193,6 +199,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'A popular free 4-day upper/lower split mixing low-rep strength work with 8–12 rep size work.',
     progression: 'Work up through each rep range: when every set reaches the top of the range, add weight next time.',
     kit: 'barbell',
+    focus: ['strength', 'muscle'],
     activity: ['3x+'],
     days: { ideal: 4, min: 4, max: 4 },
     minutes: 75,
@@ -242,6 +249,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'A free, long-standing upper/lower template from a well-known sports nutrition and training author.',
     progression: 'Double progression: when every set reaches the top of the rep range, add weight next time.',
     kit: 'barbell',
+    focus: ['muscle'],
     activity: ['1-2x', '3x+'],
     days: { ideal: 4, min: 4, max: 4 },
     minutes: 60,
@@ -275,6 +283,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'The r/Fitness wiki’s recommended push/pull/legs program since 2015, for lifters who want 6 days a week.',
     progression: 'Main lifts: add 2.5kg each session you hit every rep (5kg on deadlift). Accessories: when every set reaches the top of the range, add weight. Miss reps 3 sessions running: take 10% off.',
     kit: 'barbell',
+    focus: ['muscle'],
     activity: ['3x+'],
     days: { ideal: 6, min: 3, max: 6 },
     minutes: 70,
@@ -338,6 +347,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'The r/Fitness wiki’s pick for dumbbell-only training. Needs dumbbells you can load up in small steps.',
     progression: 'Each set: as many reps as you can, up to 10. At 3 × 10, go up one dumbbell step. Stuck for 3 workouts: drop two steps and build back.',
     kit: 'dumbbells',
+    focus: ['strength', 'muscle'],
     activity: ['sitting', 'light', '1-2x', '3x+'],
     days: { ideal: 3, min: 2, max: 4 },
     minutes: 35,
@@ -367,6 +377,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'The r/bodyweightfitness community’s free routine, refined over a decade. Needs a pull-up bar (or rings) and something to dip on.',
     progression: 'Use the hardest version you can do 3 × 5–8. At 3 × 8 with good form, move to the next harder version and start again at 3 × 5.',
     kit: 'bodyweight',
+    focus: ['strength', 'muscle'],
     activity: ['sitting', 'light', '1-2x', '3x+'],
     days: { ideal: 3, min: 2, max: 4 },
     minutes: 60,
@@ -400,6 +411,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     provenance: 'Developed at Tufts University with the CDC and tested in studies of older adults. Public domain.',
     progression: 'Two sets of 10, slowly (2 up, pause, 4 down). When 10 reps feel easy, do the second set a little heavier; when you could do all 20 in one go, go heavier on both.',
     kit: 'bodyweight',
+    focus: ['health'],
     activity: ['sitting', 'light'],
     days: { ideal: 3, min: 2, max: 3 },
     minutes: 40,

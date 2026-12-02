@@ -20,10 +20,12 @@ that estimate. "Tailor with Claude" exists because the app can't judge
 niggles: it sends the built week to Claude as notes on a normal week prompt.
 
 **Recommended by a score, not a model.** `recommendPrograms` adds points for
-fit with the onboarding answers: how active they are now, the days they can
-train (picked in the planner, else the profile), session length, equipment
-(barbell programs only with a gym), and a bonus for programs that train
-every muscle group. Programs with all-out sets lose points while a medical
+fit with the onboarding answers: their main goal (each program is tagged
+strength, muscle or health; losing fat counts as keeping muscle), how active
+they are now, the days they usually train (from the profile: the planner
+asks for days only after a program is chosen), session length, equipment
+(programs needing kit they lack are listed last) and a bonus for programs
+that train every muscle group. Programs with all-out sets lose points while a medical
 flag is uncleared or the athlete is 65+, and the building itself drops the
 all-out sets and caps RPE at 7 in that case. Growing Stronger is only
 favoured for adults 60+ or with a medical flag. The weights live in

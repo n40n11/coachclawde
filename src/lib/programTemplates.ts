@@ -1,9 +1,9 @@
 import type { DayOfWeek, LoggedSession, PlannedExercise, PlannedSet, PlannedSession, RoutineItem, UserProfile, WeekPlan } from '../types'
 import { PROGRAM_FIT, STARTING_RESERVE_REPS, TRAINING_MAX_LOOKBACK_DAYS, TRAINING_MAX_PCT, WARMUP_RAMP } from './coachingConfig'
-import type { ActivityLevel } from './basicOnboarding'
+import { basicsFromProfile, type ActivityLevel, type GoalChoice } from './basicOnboarding'
 import { ageFromBirthDate } from './dateUtils'
 import { liftKey } from './prComputations'
-import { PROGRAM_LIBRARY, programById, type ProgramKit, type ProgramTemplate, type TemplateExercise } from './programLibrary'
+import { PROGRAM_LIBRARY, programById, type ProgramFocus, type ProgramKit, type ProgramTemplate, type TemplateExercise } from './programLibrary'
 import { trainingSetup } from './trainingSetup'
 import { WEEK_DAYS_MON, addDays, toLocalISODate } from './weekUtils'
 
@@ -42,6 +42,13 @@ function activityOf(profile: UserProfile): ActivityLevel {
   return profile.goal?.starting.activity ?? LEVEL_ACTIVITY[profile.experienceLevel ?? 'returning']
 }
 
+const GOAL_FOCUS: Partial<Record<GoalChoice, [ProgramFocus, string]>> = {
+  strength: ['strength', 'getting stronger'],
+  muscle: ['muscle', 'building muscle'],
+  'fat-loss': ['muscle', 'keeping muscle while you lose fat'],
+  fitness: ['health', 'feeling fitter and healthier'],
+}
+
 export function isCareful(profile: UserProfile): boolean {
   return !!profile.goal?.health.conservative
 }
@@ -54,6 +61,7 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
   const age = ageFromBirthDate(profile.birthDate, opts.now ?? new Date())
   const conservative = isCareful(profile)
   const careful = conservative || (age ?? 0) >= PROGRAM_FIT.carefulAge
+  const wants = GOAL_FOCUS[basicsFromProfile(profile, opts.now ?? new Date()).goal ?? 'all-round']
   const F = PROGRAM_FIT
 
   return PROGRAM_LIBRARY
@@ -73,6 +81,7 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
       if (program.minutes > setup.sessionMinutes + F.tooLongBy) score += F.tooLong
       if (program.maxEffort && careful) score += F.allOutWhenCareful
       if (!program.maxEffort && conservative) reasons.push('No all-out sets while your medical flag is on')
+      if (wants && program.focus.includes(wants[0])) { score += F.goalMatch; reasons.unshift(`Built for your goal: ${wants[1]}`) }
       if (program.balanced) { score += F.balanced; reasons.push('Trains every major muscle group') }
       if (program.kit === kits[0]) { score += F.bestKit; reasons.push(KIT_REASON[program.kit]) }
       if (program.olderAdults) {
