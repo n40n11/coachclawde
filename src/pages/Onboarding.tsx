@@ -8,8 +8,8 @@ import { ChoiceChip, ChoiceGroup } from '../components/shared/Choice'
 import { chipLook } from '../components/shared/chipLook'
 import { FixedLayer } from '../components/layout/FixedLayer'
 import {
-  ACTIVITY_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
-  type ActivityLevel, type BasicAnswers, type TrainWhere,
+  ACTIVITY_LABEL, GOAL_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
+  type ActivityLevel, type BasicAnswers, type GoalChoice, type TrainWhere,
 } from '../lib/basicOnboarding'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { fromWeight, toWeight } from '../lib/units'
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 
 const EMPTY: BasicAnswers = {
-  name: '', activity: '1-2x', where: [], injuries: '', medical: false, cleared: false, notes: '',
+  name: '', goal: 'all-round', activity: '1-2x', where: [], injuries: '', medical: false, cleared: false, notes: '',
 }
 
 export function Onboarding() {
@@ -177,6 +177,12 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
           <TextInput id="ob-name" autoComplete="given-name" autoCapitalize="words" value={a.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your name" />
         </div>
 
+        <ChoiceGroup legend="What’s your main goal?" legendClassName={GROUP_LEGEND} className="flex flex-wrap gap-2">
+          {(Object.keys(GOAL_LABEL) as GoalChoice[]).map((v) => (
+            <Chip key={v} name="ob-goal" value={v} on={(a.goal ?? 'all-round') === v} onClick={() => set({ goal: v })}>{GOAL_LABEL[v]}</Chip>
+          ))}
+        </ChoiceGroup>
+
         <div className="grid grid-cols-[1fr_6rem] gap-3">
           <ChoiceGroup legend="Gender" legendClassName={GROUP_LEGEND} className="grid grid-cols-3 gap-1.5">
             <Chip name="ob-gender" value="male" on={a.sex === 'male'} onClick={() => set({ sex: 'male' })}>Male</Chip>
@@ -291,7 +297,7 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
               aria-label="Anything else Clawde should know"
               value={a.notes}
               onChange={(e) => set({ notes: e.target.value })}
-              placeholder="Goals, sports you play, lifts you love or hate…"
+              placeholder="A specific goal, sports you play, lifts you love or hate…"
               rows={3}
               className="mt-2 w-full bg-[#1a1a1a] border border-[#666666] rounded-2xl px-4 py-3 text-base text-[#f5f5f0] placeholder-[#858585] resize-y field-sizing-content min-h-24 max-h-[50svh] focus:outline-none focus:border-[#d97756] focus:ring-1 focus:ring-[#d97756] fade-in"
             />

@@ -1,13 +1,15 @@
-import type { ExperienceLevel, GoalProfile, HealthFlag, ProgramFacility, PushUpBand, UserProfile } from '../types'
+import type { ExperienceLevel, GoalProfile, HealthFlag, ProgramFacility, ProgramGoal, PushUpBand, UserProfile } from '../types'
 import { blockLengthWeeks } from './goalFlow'
 import { getMonday, toLocalISODate } from './weekUtils'
 
 
 export type ActivityLevel = 'sitting' | 'light' | '1-2x' | '3x+'
 export type TrainWhere = 'gym' | 'home' | 'bodyweight'
+export type GoalChoice = 'all-round' | 'strength' | 'muscle' | 'fat-loss' | 'fitness'
 
 export interface BasicAnswers {
   name: string
+  goal?: GoalChoice
   sex?: 'male' | 'female' | 'other'
   age?: number
   heightCm?: number
@@ -45,7 +47,30 @@ export const PUSH_UP_LABEL: Record<PushUpBand, string> = {
 const LEVEL: Record<ActivityLevel, ExperienceLevel> = { sitting: 'beginner', light: 'beginner', '1-2x': 'returning', '3x+': 'intermediate' }
 const DAYS: Record<ActivityLevel, number> = { sitting: 3, light: 3, '1-2x': 3, '3x+': 4 }
 const FACILITY: Record<TrainWhere, ProgramFacility> = { gym: 'full-gym', home: 'weights-at-home', bodyweight: 'yoga-mat' }
-const STATEMENT = 'Get stronger and build a balanced physique'
+
+export const GOAL_LABEL: Record<GoalChoice, string> = {
+  'all-round': 'A bit of everything',
+  strength: 'Get stronger',
+  muscle: 'Build muscle',
+  'fat-loss': 'Lose fat',
+  fitness: 'Feel fitter and healthier',
+}
+
+const GOAL: Record<GoalChoice, { statement: string; goals: ProgramGoal[]; shape: Pick<GoalProfile, 'pursuit' | 'strength' | 'physique'> }> = {
+  'all-round': { statement: 'Get stronger and build a balanced physique', goals: ['get-strong', 'look-great'], shape: { pursuit: 'strength', strength: { kind: 'all-round' } } },
+  strength: { statement: 'Get stronger', goals: ['get-strong'], shape: { pursuit: 'strength', strength: { kind: 'all-round' } } },
+  muscle: { statement: 'Build muscle', goals: ['look-great'], shape: { pursuit: 'physique', physique: { change: 'build-muscle' } } },
+  'fat-loss': { statement: 'Lose fat and keep my muscle', goals: ['look-great', 'get-fit'], shape: { pursuit: 'physique', physique: { change: 'lose-fat' } } },
+  fitness: { statement: 'Get fitter and healthier', goals: ['get-fit'], shape: { pursuit: 'fitness' } },
+}
+
+function goalChoiceOf(goal: GoalProfile | undefined): GoalChoice {
+  if (goal?.physique) return goal.physique.change === 'build-muscle' ? 'muscle' : 'fat-loss'
+  if (goal?.pursuit === 'physique') return 'muscle'
+  if (goal?.pursuit === 'fitness') return 'fitness'
+  if (goal?.pursuit === 'strength' && goal.strength?.kind && goal.strength.kind !== 'all-round') return 'strength'
+  return 'all-round'
+}
 
 export function birthDateFromAge(age: number, now: Date): string {
   return `${now.getFullYear() - age}-01-01`
@@ -61,11 +86,12 @@ export const injuryLines = (text: string) => text.split(/\n+/).map((l) => l.trim
 export function basicsFromProfile(p: UserProfile, now: Date): BasicAnswers {
   const stored = (p.goal?.answers as { basic?: BasicAnswers } | undefined)?.basic
   const body = { heightCm: p.heightCm || undefined, weightKg: p.weightKg || undefined }
-  if (stored) return { ...stored, ...body, sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
+  if (stored) return { ...stored, ...body, goal: stored.goal ?? goalChoiceOf(p.goal), sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
   const born = p.birthDate ? Number(p.birthDate.slice(0, 4)) : undefined
   const f = p.program?.facilities ?? []
   return {
     name: p.name,
+    goal: goalChoiceOf(p.goal),
     sex: p.sex,
     age: born ? now.getFullYear() - born : undefined,
     ...body,
@@ -92,12 +118,12 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
   const removed = (prev?.injuries ?? []).filter((i) => !injuries.includes(i))
   const pastInjuries = [...new Set([...(prev?.goal?.health.pastInjuries ?? []), ...removed])]
 
+  const picked = GOAL[a.goal ?? 'all-round']
   const goal: GoalProfile = {
     version: 1,
     origin: 'onboarding',
-    pursuit: 'strength',
-    statement: STATEMENT,
-    strength: { kind: 'all-round' },
+    ...picked.shape,
+    statement: picked.statement,
     starting: { level: LEVEL[a.activity], activity: a.activity, ...(a.pushUps ? { pushUps: a.pushUps } : {}) },
     constraints: {
       daysPerWeek: prev?.program?.daysPerWeek ?? DAYS[a.activity],
@@ -133,14 +159,14 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
     weightKg: a.weightKg ?? prev?.weightKg ?? 0,
     birthDate: a.age && a.age > 0 && a.age < 120 ? birthDateFromAge(a.age, now) : prev?.birthDate,
     goal,
-    goals: [STATEMENT],
+    goals: [picked.statement],
     experienceLevel: goal.starting.level,
     fitnessBackground: background,
     injuries,
     gymAccess: facilities.includes('full-gym') || facilities.includes('weights-at-home'),
     programWeek: prev?.programWeek ?? 1,
     program: {
-      goals: ['get-strong', 'look-great'],
+      goals: picked.goals,
       exerciseTypes: ['weights'],
       facilities,
       sports: [],

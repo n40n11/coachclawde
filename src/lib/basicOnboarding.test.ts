@@ -122,3 +122,36 @@ describe('gender Other', () => {
     expect(profileFromBasics(again, now, before).sex).toBe('other')
   })
 })
+
+describe('the goal question', () => {
+  it('records the goal the athlete picks and sets the program goals from it', () => {
+    const fat = profileFromBasics({ ...basics, goal: 'fat-loss' }, now)
+    expect(fat.goal).toMatchObject({ pursuit: 'physique', physique: { change: 'lose-fat' }, statement: 'Lose fat and keep my muscle' })
+    expect(fat.goals).toEqual(['Lose fat and keep my muscle'])
+    expect(fat.program?.goals).toEqual(['look-great', 'get-fit'])
+    expect(profileFromBasics({ ...basics, goal: 'muscle' }, now).goal).toMatchObject({ pursuit: 'physique', physique: { change: 'build-muscle' } })
+    expect(profileFromBasics({ ...basics, goal: 'strength' }, now).program?.goals).toEqual(['get-strong'])
+    expect(profileFromBasics({ ...basics, goal: 'fitness' }, now).goal?.pursuit).toBe('fitness')
+  })
+
+  it('defaults to all-round strength and a balanced physique, and reads that back', () => {
+    const p = profileFromBasics(basics, now)
+    expect(p.goal).toMatchObject({ pursuit: 'strength', strength: { kind: 'all-round' }, statement: 'Get stronger and build a balanced physique' })
+    expect(basicsFromProfile({ ...DEFAULT_PROFILE, ...p } as UserProfile, now).goal).toBe('all-round')
+  })
+
+  it('reads the picked goal back for re-onboarding', () => {
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goal: 'muscle' }, now) } as UserProfile
+    expect(basicsFromProfile(p, now).goal).toBe('muscle')
+  })
+
+  it('maps an older account’s goal onto the closest choice', () => {
+    const legacy = goalFromLegacyProfile({ ...DEFAULT_PROFILE, program: { ...DEFAULT_PROFILE.program!, goals: ['look-great'] } })
+    expect(basicsFromProfile({ ...DEFAULT_PROFILE, goal: { ...legacy, physique: { change: 'lose-fat' } } }, now).goal).toBe('fat-loss')
+  })
+
+  it('gives Claude the picked goal in the plan prompt', () => {
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goal: 'muscle' }, now) } as UserProfile
+    expect(buildWeekPlanPrompt(['Mon'], '', 60, undefined, now, p, [], now)).toMatch(/"goal": "Build muscle"/)
+  })
+})
