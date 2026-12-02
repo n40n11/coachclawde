@@ -99,6 +99,7 @@ export function MuscleProfile() {
                 selected={selected}
                 onSelect={(id) => select(id)}
                 onLost={() => setViewerLost(true)}
+                details={selectedState ? <MuscleDetails state={selectedState} now={now} headingId="muscle-details-full-screen" /> : null}
               />
             </Suspense>
           </ViewerBoundary>

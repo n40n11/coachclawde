@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   AmbientLight,
   Color,
@@ -15,7 +15,7 @@ import {
   type MeshStandardMaterial,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Maximize2, Minimize2, RotateCcw } from 'lucide-react'
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, RotateCcw } from 'lucide-react'
 import type { AnatomyModel } from '../../types'
 import { muscleDef, type MuscleId } from '../../lib/muscleRegistry'
 import {
@@ -50,13 +50,14 @@ interface Stage {
 }
 
 export function MuscleViewer({
-  variant, visuals, selected, onSelect, onLost,
+  variant, visuals, selected, onSelect, onLost, details,
 }: {
   variant: AnatomyModel
   visuals: MuscleVisuals
   selected: MuscleId | null
   onSelect: (id: MuscleId) => void
   onLost: () => void
+  details?: ReactNode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const stage = useRef<Stage | null>(null)
@@ -64,6 +65,7 @@ export function MuscleViewer({
   const [ready, setReady] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(true)
 
   useEffect(() => {
     latest.current = { visuals, selected, onSelect, onLost }
@@ -275,12 +277,12 @@ export function MuscleViewer({
   return (
     <div
       ref={frame}
-      className={expanded ? 'fixed inset-0 z-[60] bg-[#0a0a0a] p-[max(0.75rem,env(safe-area-inset-top))_0.75rem_max(0.75rem,env(safe-area-inset-bottom))]' : 'relative'}
+      className={expanded ? 'fixed inset-0 z-[60] flex flex-col gap-2 bg-[#0a0a0a] p-[max(0.75rem,env(safe-area-inset-top))_0.75rem_max(0.75rem,env(safe-area-inset-bottom))]' : 'relative'}
       role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined}
       aria-label={expanded ? 'Muscle model, full screen' : undefined}
     >
-      <div className="relative h-full">
+      <div className={expanded ? 'relative flex-1 min-h-0' : 'relative'}>
       <div
         ref={host}
         tabIndex={0}
@@ -291,7 +293,7 @@ export function MuscleViewer({
         className={`${expanded ? 'h-full' : 'h-[26rem] @3xl/app:h-[32rem]'} w-full rounded-3xl bg-[radial-gradient(ellipse_at_50%_40%,#232120_0%,#141414_70%)] outline-none focus-visible:ring-2 focus-visible:ring-[#d97756]`}
       />
       {!ready && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#949494]">Loading the model…</p>}
-      {expanded && selected && (
+      {expanded && selected && !detailsOpen && (
         <p className="absolute top-3 left-3 rounded-full bg-[#0a0a0a]/80 border border-[#2a2a2a] px-3 py-1.5 text-xs font-semibold text-[#f5f5f0]">
           {muscleDef(selected).name}
         </p>
@@ -307,6 +309,24 @@ export function MuscleViewer({
         <ViewButton onClick={() => view('reset')} label="Reset view"><RotateCcw size={14} aria-hidden /></ViewButton>
       </div>
       </div>
+      {expanded && (
+        <section aria-label="Muscle details" className="shrink-0 flex flex-col gap-2 max-h-[45%] min-h-0">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((o) => !o)}
+            aria-expanded={detailsOpen}
+            className="min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#2a2a2a] bg-[#141414] text-xs font-semibold text-[#f5f5f0] hover:border-[#d97756]/60"
+          >
+            {detailsOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronUp size={14} aria-hidden />}
+            {detailsOpen ? 'Hide details' : 'Show details'}
+          </button>
+          {detailsOpen && (
+            <div className="min-h-0 overflow-y-auto overscroll-contain rounded-3xl">
+              {details ?? <p className="py-3 text-center text-sm text-[#949494]">Tap a muscle to see its details.</p>}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   )
 }

@@ -82,7 +82,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-export function MuscleDetails({ state, now }: { state: MuscleState; now: number }) {
+export function MuscleDetails({ state, now, headingId = 'muscle-details' }: { state: MuscleState; now: number; headingId?: string }) {
   const m = muscleDef(state.muscleId)
   const hasData = state.status !== 'no-data'
   return (
@@ -91,7 +91,7 @@ export function MuscleDetails({ state, now }: { state: MuscleState; now: number 
         <div className="flex items-start gap-3">
           <span aria-hidden className="mt-1 w-3 h-3 rounded-full shrink-0 ring-1 ring-[#f5f5f0]/40" style={{ background: recoveryColour(state.fatigueScore) }} />
           <div className="min-w-0">
-            <h3 id="muscle-details" tabIndex={-1} className="text-base font-semibold text-[#f5f5f0] outline-none">{m.name}</h3>
+            <h3 id={headingId} tabIndex={-1} className="text-base font-semibold text-[#f5f5f0] outline-none">{m.name}</h3>
             <p className="text-xs text-[#949494]">{m.anatomical}{m.onModel ? '' : ' · deep muscle, not shown on the model'}</p>
           </div>
           <span className="ml-auto text-xs font-semibold text-[#d97756] shrink-0">{BAND_LABEL[state.status]}</span>
