@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { UserProfile, WeekPlan, LoggedSession, ProgramConfig, ExperienceLevel, GoalProfile } from '../types'
+import { WORKOUT_POSTS_CHANGED } from './workoutFeed'
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error'
 
@@ -117,6 +118,7 @@ export async function pushLoggedSession(userId: string, session: LoggedSession) 
     .from('logged_sessions')
     .upsert(loggedSessionRow(userId, session), { onConflict: 'user_id,id' })
   if (error) throw new Error(`Failed to save session: ${error.message}`)
+  if (session.feedPost) window.dispatchEvent(new Event(WORKOUT_POSTS_CHANGED))
 }
 
 export async function deleteLoggedSession(userId: string, sessionId: string) {
@@ -126,6 +128,7 @@ export async function deleteLoggedSession(userId: string, sessionId: string) {
     .eq('user_id', userId)
     .eq('id', sessionId)
   if (error) throw new Error(`Failed to delete session: ${error.message}`)
+  window.dispatchEvent(new Event(WORKOUT_POSTS_CHANGED))
 }
 
 

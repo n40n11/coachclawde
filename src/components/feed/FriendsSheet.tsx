@@ -79,7 +79,7 @@ export function FriendsSheet({ userId, onClose, onChange }: { userId: string; on
         <SheetCloseButton onClose={onClose} />
       </div>
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-edge">
-        <p className="text-sm text-[#a8a29e]">Share your single-use invite code with a friend so you can see each other's workout posts.</p>
+        <p className="text-sm text-[#a8a29e]">Send your single-use code or enter a friend's code to see each other's workouts and tag each other.</p>
         {invite && (
           <div className="space-y-1.5">
             <label htmlFor="feed-your-code" className="text-sm font-semibold text-[#f5f5f0]">Your invite code</label>
