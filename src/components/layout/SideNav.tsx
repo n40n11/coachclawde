@@ -1,11 +1,8 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Settings } from 'lucide-react'
 import { ClawdeMark } from '../shared/ClawdeMark'
 import { NAV_ITEMS, hidesSideNav, type NavItem } from './navItems'
 import { WorkoutDockButton } from './WorkoutDock'
 import { useWorkoutDock } from '../../hooks/useWorkoutDock'
-
-const SETTINGS_ITEM: NavItem = { path: '/settings', icon: Settings, label: 'Settings' }
 
 export function SideNav() {
   const location = useLocation()
@@ -17,7 +14,7 @@ export function SideNav() {
     <li key={path}>
       <NavLink
         to={path}
-        end
+        end={path === '/'}
         className={({ isActive }) => `w-full flex items-center gap-3 h-11 px-3 rounded-2xl text-sm font-medium transition-colors duration-150 ${
           isActive ? 'bg-[#d97756]/15 text-[#d97756]' : 'text-[#949494] hover:bg-[#161616] hover:text-[#a8a29e]'
         }`}
@@ -49,7 +46,6 @@ export function SideNav() {
             <span className="text-xs text-[#a8a29e]">Back to workout</span>
           </div>
         )}
-        <ul>{item(SETTINGS_ITEM)}</ul>
       </div>
     </nav>
   )

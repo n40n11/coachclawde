@@ -202,7 +202,7 @@ export function WeekPlanner() {
   function savePlaced({ plan, replaces }: PlacedPlan) {
     if (replaces) updateWeekPlan(replaces, plan)
     else addWeekPlan(plan)
-    navigate('/')
+    navigate('/workout')
   }
 
   function handleImport() {
@@ -376,7 +376,7 @@ export function WeekPlanner() {
       <PageHeader
         title="Plan Your Week"
         subtitle={weekLabel}
-        backTo="/"
+        backTo="/workout"
       />
 
       <div className="flex flex-col gap-5 px-4 pt-4">

@@ -2,14 +2,12 @@ import { Link } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
 import { useUnits } from '../store/useSettingsStore'
 import { toWeight, type WeightUnit } from '../lib/units'
-import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
 import { Card, CardSection } from '../components/shared/Card'
-import { SyncIndicator } from '../components/shared/SyncIndicator'
 import { WeightPRCard } from '../components/progress/PRCards'
 import { computeWeightPRs, totalVolumeKg } from '../lib/prComputations'
 import { getProgramProgress } from '../lib/programProgress'
 import { logWeekStart } from '../lib/weekStatus'
-import { Dumbbell, Layers, TrendingUp, Trophy, Zap, Settings, ChevronRight } from 'lucide-react'
+import { Dumbbell, Layers, TrendingUp, Trophy, Zap, ChevronRight } from 'lucide-react'
 import { getMonday, addDays, toLocalISODate, WEEK_DAYS_MON } from '../lib/weekUtils'
 import { sessionDayKey } from '../lib/dateUtils'
 import type { LoggedSession } from '../types'
@@ -38,20 +36,7 @@ export function Progress() {
   const program = getProgramProgress(profile)
 
   return (
-    <div className="flex flex-col min-h-svh bg-[#0a0a0a]">
-      <PageHeader
-        title="Progress"
-        subtitle={program.isComplete ? 'Program complete' : `Week ${program.week} of ${program.length}`}
-        right={
-          <div className="flex items-center gap-2">
-            <SyncIndicator />
-            <HeaderIconLink to="/settings" label="Settings">
-              <Settings size={16} aria-hidden />
-            </HeaderIconLink>
-          </div>
-        }
-      />
-
+    <div className="flex flex-col flex-1">
       <div className="flex flex-col gap-6 w-full px-4 pt-4 pb-tabbar">
         <Card accent to="/program">
           <CardSection>
@@ -130,7 +115,7 @@ export function Progress() {
             <div className="flex flex-col gap-3">
               {weightPRs.length > 0 && <WeightPRCard prs={weightPRs} limit={3} />}
               <Link
-                to="/progress/best-efforts"
+                to="/you/progress/best-efforts"
                 className="flex items-center justify-center gap-1 py-2 text-sm font-medium text-[#d97756] hover:underline"
               >
                 View all<span className="sr-only"> best efforts</span>

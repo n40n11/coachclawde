@@ -10,9 +10,10 @@ interface PageHeaderProps {
   backTo?: string
   onBack?: () => void
   right?: ReactNode
+  below?: ReactNode
 }
 
-export function PageHeader({ title, subtitle, backTo, onBack, right }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, backTo, onBack, right, below }: PageHeaderProps) {
   const navigate = useNavigate()
   const showBack = onBack || backTo
   useDocumentTitle(title)
@@ -22,23 +23,26 @@ export function PageHeader({ title, subtitle, backTo, onBack, right }: PageHeade
   useEffect(() => (showBack ? setBackAction(() => backRef.current()) : undefined), [showBack])
 
   return (
-    <div className="flex items-center gap-3 px-4 pt-safe pb-2 sticky top-0 bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
-      {showBack && (
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="relative hit-target w-9 h-9 flex items-center justify-center rounded-2xl bg-[#1a1a1a] text-[#a8a29e] hover:text-[#f5f5f0] transition-colors shrink-0"
-        >
-          <ArrowLeft size="1.125em" aria-hidden />
-        </button>
-      )}
-      <div className="flex-1 min-w-0">
-        <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{title}</h1>
-        {subtitle && <p className="text-xs text-[#949494] mt-0.5">{subtitle}</p>}
+    <header className="sticky top-0 bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
+      <div className="flex items-center gap-3 px-4 pt-safe pb-2">
+        {showBack && (
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Back"
+            className="relative hit-target w-9 h-9 flex items-center justify-center rounded-2xl bg-[#1a1a1a] text-[#a8a29e] hover:text-[#f5f5f0] transition-colors shrink-0"
+          >
+            <ArrowLeft size="1.125em" aria-hidden />
+          </button>
+        )}
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{title}</h1>
+          {subtitle && <p className="text-xs text-[#949494] mt-0.5">{subtitle}</p>}
+        </div>
+        {right && <div className="shrink-0">{right}</div>}
       </div>
-      {right && <div className="shrink-0">{right}</div>}
-    </div>
+      {below}
+    </header>
   )
 }
 
