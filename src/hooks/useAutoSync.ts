@@ -3,9 +3,29 @@ import { useAppStore } from '../store/useAppStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useAuth } from '../auth/AuthProvider'
 import { pushWeekPlans, pushLoggedSession, pushProfile, pullAll, deleteLoggedSession } from '../lib/supabaseSync'
-import { flushOutbox, mergeRemote, seedOutbox, type Pusher } from '../lib/outbox'
+import { flushOutbox, mergeRemote, oneAtATime, seedOutbox, type Pusher } from '../lib/outbox'
 
 export type SyncTarget = 'sessions' | 'plans' | 'profile' | 'all'
+
+/**
+ * Pushes the outbox, one flush at a time across every screen using this hook,
+ * so a slow earlier autosave can't land after (and overwrite) a newer one.
+ * Each flush reads the store when its turn comes. True when nothing is left.
+ */
+const flushInOrder = oneAtATime(async (userId: string): Promise<boolean> => {
+  const state = useAppStore.getState()
+  const outbox = state.outbox
+  if (!outbox.length) return true
+  const push: Pusher = {
+    profile: (p) => pushProfile(userId, p),
+    plan: (p) => pushWeekPlans(userId, [p]),
+    session: (s) => pushLoggedSession(userId, s),
+    deleteSession: (id) => deleteLoggedSession(userId, id),
+  }
+  const left = await flushOutbox(outbox, state, push)
+  state.clearPushed(outbox.filter((e) => !left.includes(e)))
+  return left.length === 0
+})
 
 /**
  * Pushes/pulls the signed-in user's data to/from Supabase. The local Zustand
@@ -32,18 +52,7 @@ export function useAutoSync() {
   /** Pushes every pending change; true when nothing is left pending. */
   const flush = useCallback(async (): Promise<boolean> => {
     if (!user) return true
-    const state = useAppStore.getState()
-    const outbox = state.outbox
-    if (!outbox.length) return true
-    const push: Pusher = {
-      profile: (p) => pushProfile(user.id, p),
-      plan: (p) => pushWeekPlans(user.id, [p]),
-      session: (s) => pushLoggedSession(user.id, s),
-      deleteSession: (id) => deleteLoggedSession(user.id, id),
-    }
-    const left = await flushOutbox(outbox, state, push)
-    state.clearPushed(outbox.filter((e) => !left.includes(e)))
-    return left.length === 0
+    return flushInOrder(user.id)
   }, [user])
 
   const pushPending = useCallback(async () => {
