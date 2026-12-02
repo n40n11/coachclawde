@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
   settings: 'coach-clawde-settings',
   runTourSeen: 'coach-clawde-run-tour-seen',
   analytics: 'coach-clawde-analytics',
+  feed: 'coach-clawde-feed',
 } as const
 
 const RENAMED: [from: string, to: string][] = [
