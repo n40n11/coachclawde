@@ -20,7 +20,10 @@ model call. Claude still chooses exercises, sets, reps, RPE and rest.
   have one. Without it the engine reuses the most recent load that met at
   least the target reps, takes one grid step down after missed reps, and
   otherwise asks for calibration. It never goes above a recent comparable
-  load. Pain notes on a session block the lifts in it; an uncleared medical
+  load. Until sets record RIR, this means weights hold at the
+  last successful load: the engine adds no progression of its own, and
+  Claude's warm-up text can still name the plan's heavier weight. The
+  maintainer chose to ship it on regardless (December 2026). Pain notes on a session block the lifts in it; an uncleared medical
   flag or a niggle marked worse is reported as `escalation_blocked`.
 - **Rounding only goes down.** The greatest available load at or below the
   candidate; below the smallest load the result is empty, never the bar.
