@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
+import { track } from '../lib/track'
 import { Button } from '../components/shared/Button'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -54,6 +55,7 @@ export function Onboarding() {
 
   function handleFinish() {
     save()
+    track('onboarding_completed')
     setFinishing(true)
     setTimeout(() => navigate('/', { replace: true }), 950)
   }

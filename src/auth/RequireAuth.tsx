@@ -6,6 +6,7 @@ import { useAutoSync } from '../hooks/useAutoSync'
 import { useAppStore } from '../store/useAppStore'
 import { retryPendingOnReturn } from '../lib/retryPending'
 import { pushOnChange } from '../lib/pushOnChange'
+import { analytics } from '../lib/track'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -42,6 +43,18 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       push: syncNow,
     })
   }, [configured, identity, syncNow])
+
+  useEffect(() => {
+    if (!configured || !identity) return
+    void analytics.flush()
+    return retryPendingOnReturn({
+      win: window,
+      doc: document,
+      isOnline: () => navigator.onLine,
+      hasPending: () => analytics.pending() > 0,
+      push: analytics.flush,
+    })
+  }, [configured, identity])
 
   useEffect(() => {
     if (!configured || !identity) return

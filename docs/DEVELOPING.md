@@ -215,6 +215,11 @@ things are the way they are.
   to the WhatsApp feedback group. The invite link is build-time config
   (`VITE_BETA_FEEDBACK_URL`, read in `lib/betaFeedback`), never source, and
   the tile is hidden when it's unset.
+- **Pilot analytics (ADR 0017):** `lib/analytics` (the offline queue and its
+  rules, pure, tested) and `lib/track` (wired to `localStorage`, Supabase and
+  the profile's `pilotParticipantId`). Pages call `track('<event>')`; it
+  records nothing unless the athlete switched on "Take part in the pilot
+  study" in Settings. Table: migration `0008`.
 - `lib/storageKeys` — every `localStorage` key. They were `coach-claude-*`
   before the rename; importing the module carries old values over once.
 - `src/components/session/MovementGuide` + `src/lib/exerciseGuide` — per-exercise
