@@ -11,7 +11,7 @@ import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
 import { FixedLayer } from './components/layout/FixedLayer'
 import { PageSuspense } from './components/layout/PageSuspense'
 import { useAppStore } from './store/useAppStore'
-import { You, Recovery } from './pages/You'
+import { You } from './pages/You'
 import { Home } from './pages/Home'
 import { Session } from './pages/Session'
 import { useKeyboardInset } from './hooks/useKeyboardInset'
@@ -32,6 +32,7 @@ const Progress = lazyPage(() => import('./pages/Progress'), 'Progress')
 const Program = lazyPage(() => import('./pages/Program'), 'Program')
 const ProgramEdit = lazyPage(() => import('./pages/ProgramEdit'), 'ProgramEdit')
 const BestEfforts = lazyPage(() => import('./pages/BestEfforts'), 'BestEfforts')
+const MuscleProfile = lazyPage(() => import('./pages/MuscleProfile'), 'MuscleProfile')
 const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
 
 function App() {
@@ -170,7 +171,7 @@ function MainApp() {
               <Route path="/you" element={<You />}>
                 <Route index element={<Navigate to="progress" replace />} />
                 <Route path="progress" element={<Progress />} />
-                <Route path="recovery" element={<Recovery />} />
+                <Route path="recovery" element={<MuscleProfile />} />
                 <Route path="past-activities" element={<History />} />
               </Route>
               <Route path="/you/progress/best-efforts" element={<BestEfforts />} />

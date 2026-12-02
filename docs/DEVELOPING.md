@@ -221,6 +221,15 @@ things are the way they are.
   records nothing without a participant id, which the athlete gets by ticking
   the required pilot consent in onboarding (`lib/pilotConsent` gates the app
   until they have). Table: migration `0008`.
+- **Muscle Profile (ADR 0020):** the Recovery tab (`pages/MuscleProfile`). Pure,
+  tested estimates in `lib/muscleRegistry` (the 28 canonical muscles),
+  `lib/exerciseMuscleMap` (exercise name → muscles; unmapped names are listed
+  on the page), `lib/recoveryEngine`, `lib/muscleDevelopment` and `lib/muscleState`;
+  coefficients in `coachingConfig`. `lib/anatomyModel` + `lib/muscleScene` build
+  the procedural development figure; `components/muscles/MuscleViewer` is the
+  only code that imports Three.js, and it is lazy-loaded. Preferences live in
+  `profile.program.muscleProfile` (`lib/musclePrefs`). Asset plan:
+  `docs/MUSCLE-PROFILE-ASSETS.md`.
 - `lib/storageKeys` — every `localStorage` key. They were `coach-claude-*`
   before the rename; importing the module carries old values over once.
 - `src/components/session/MovementGuide` + `src/lib/exerciseGuide` — per-exercise

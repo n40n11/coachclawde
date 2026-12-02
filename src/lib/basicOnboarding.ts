@@ -174,6 +174,7 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
       lengthWeeks: prev?.program?.lengthWeeks ?? blockLengthWeeks(goal, now),
       startDate: prev?.program?.startDate ?? toLocalISODate(getMonday(now)),
       daysPerWeek: goal.constraints.daysPerWeek,
+      ...(prev?.program?.muscleProfile ? { muscleProfile: prev.program.muscleProfile } : {}),
     },
     ...(prev ? {} : { dietaryNotes: [] }),
     onboarded: true,

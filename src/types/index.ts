@@ -20,6 +20,16 @@ export interface ProgramConfig {
   lengthWeeks?: number;
   startDate?: string;
   daysPerWeek?: number;
+  muscleProfile?: MuscleProfilePrefs;
+}
+
+export type AnatomyModel = 'male' | 'female';
+export type RecoverySpeed = 'faster' | 'typical' | 'slower';
+
+export interface MuscleProfilePrefs {
+  model?: AnatomyModel;
+  recoverySpeed?: RecoverySpeed;
+  baselineFrom?: string;
 }
 
 
