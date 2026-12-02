@@ -1,6 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 
-export function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+export function lazyPage<K extends string, P extends object = object>(load: () => Promise<Record<K, ComponentType<P>>>, name: K) {
   return lazy(() => load().then((m) => ({ default: m[name] }), reloadIntoNewVersion))
 }
 

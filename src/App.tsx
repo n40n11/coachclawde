@@ -45,6 +45,7 @@ function App() {
           </FixedLayer>
           <Routes>
             <Route path="/login" element={<PhoneColumn><Login /></PhoneColumn>} />
+            <Route path="/signup" element={<PhoneColumn><Login key="sign-up" startMode="sign-up" /></PhoneColumn>} />
             <Route
               path="/*"
               element={

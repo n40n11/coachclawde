@@ -45,9 +45,9 @@ const INTROS: Record<Mode, string> = {
   forgot: "Enter your email and we'll send you a link to choose a new password.",
 }
 
-export function Login() {
+export function Login({ startMode = 'password' }: { startMode?: Mode }) {
   const { user, loading, configured, signInWithPassword, signInWithEmail, signUp, sendPasswordReset, linkError, clearLinkError } = useAuth()
-  const [mode, setMode] = useState<Mode>('password')
+  const [mode, setMode] = useState<Mode>(startMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
