@@ -15,9 +15,9 @@ import {
   type MeshStandardMaterial,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RotateCcw } from 'lucide-react'
+import { Maximize2, Minimize2, RotateCcw } from 'lucide-react'
 import type { AnatomyModel } from '../../types'
-import type { MuscleId } from '../../lib/muscleRegistry'
+import { muscleDef, type MuscleId } from '../../lib/muscleRegistry'
 import {
   buildMuscleScene,
   disposeMuscleScene,
@@ -62,6 +62,8 @@ export function MuscleViewer({
   const stage = useRef<Stage | null>(null)
   const latest = useRef({ visuals, selected, onSelect, onLost })
   const [ready, setReady] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     latest.current = { visuals, selected, onSelect, onLost }
@@ -220,6 +222,32 @@ export function MuscleViewer({
     s.render()
   }, [selected, variant])
 
+  useEffect(() => {
+    host.current?.querySelector('canvas')?.style.setProperty('touch-action', expanded ? 'none' : 'pan-y')
+    if (!expanded) return
+    document.body.classList.add('overflow-hidden')
+    const onKeyDown = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setExpanded(false) }
+    const onChange = () => { if (!document.fullscreenElement) setExpanded(false) }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('fullscreenchange', onChange)
+    host.current?.focus()
+    return () => {
+      document.body.classList.remove('overflow-hidden')
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('fullscreenchange', onChange)
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+    }
+  }, [expanded])
+
+  function toggleExpanded() {
+    if (expanded) {
+      setExpanded(false)
+      return
+    }
+    setExpanded(true)
+    frame.current?.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+  }
+
   function view(v: View) {
     if (stage.current) placeCamera(stage.current, v, true)
   }
@@ -245,7 +273,14 @@ export function MuscleViewer({
   }
 
   return (
-    <div className="relative">
+    <div
+      ref={frame}
+      className={expanded ? 'fixed inset-0 z-[60] bg-[#0a0a0a] p-[max(0.75rem,env(safe-area-inset-top))_0.75rem_max(0.75rem,env(safe-area-inset-bottom))]' : 'relative'}
+      role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded || undefined}
+      aria-label={expanded ? 'Muscle model, full screen' : undefined}
+    >
+      <div className="relative h-full">
       <div
         ref={host}
         tabIndex={0}
@@ -253,13 +288,24 @@ export function MuscleViewer({
         aria-roledescription="3D model"
         aria-label="3D muscle model. Drag or use the arrow keys to turn it, pinch, scroll or use plus and minus to zoom, and tap a muscle to see its details."
         onKeyDown={onKey}
-        className="h-[26rem] @3xl/app:h-[32rem] w-full rounded-3xl bg-[radial-gradient(ellipse_at_50%_40%,#232120_0%,#141414_70%)] outline-none focus-visible:ring-2 focus-visible:ring-[#d97756]"
+        className={`${expanded ? 'h-full' : 'h-[26rem] @3xl/app:h-[32rem]'} w-full rounded-3xl bg-[radial-gradient(ellipse_at_50%_40%,#232120_0%,#141414_70%)] outline-none focus-visible:ring-2 focus-visible:ring-[#d97756]`}
       />
       {!ready && <p className="absolute inset-0 flex items-center justify-center text-sm text-[#949494]">Loading the model…</p>}
+      {expanded && selected && (
+        <p className="absolute top-3 left-3 rounded-full bg-[#0a0a0a]/80 border border-[#2a2a2a] px-3 py-1.5 text-xs font-semibold text-[#f5f5f0]">
+          {muscleDef(selected).name}
+        </p>
+      )}
+      <div className="absolute top-3 right-3">
+        <ViewButton onClick={toggleExpanded} label={expanded ? 'Exit full screen' : 'Full screen'}>
+          {expanded ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
+        </ViewButton>
+      </div>
       <div className="absolute bottom-3 inset-x-3 flex justify-center gap-2">
         <ViewButton onClick={() => view('front')}>Front</ViewButton>
         <ViewButton onClick={() => view('back')}>Back</ViewButton>
         <ViewButton onClick={() => view('reset')} label="Reset view"><RotateCcw size={14} aria-hidden /></ViewButton>
+      </div>
       </div>
     </div>
   )
