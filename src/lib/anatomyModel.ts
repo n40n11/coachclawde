@@ -39,7 +39,7 @@ export const MUSCLE_MORPH_GAIN = 0.6
 const MUSCLE_LIFT = 0.0025
 const OUTLINE_LIFT = 0.0012
 const DETAIL_LIFT = 0.0018
-const OUTLINE_GROW = { w: 0.1, s: 0.035 }
+const OUTLINE_GROW = { w: 0.055, s: 0.02 }
 const SELECTED_GROW = { w: 0.32, s: 0.1 }
 const FIBRE_REPEAT_M = 0.02
 const SUPERELLIPSE = 2.5
@@ -101,32 +101,34 @@ interface Proportions {
   scale: number
 }
 
-const TORSO_WIDTH_Y = [0.8, 0.95, 1.05, 1.2, 1.4, 1.6]
+const TORSO_WIDTH_Y = [0.83, 0.98, 1.08, 1.22, 1.42, 1.62]
 
 const PROPORTIONS: Record<AnatomyModel, Proportions> = {
-  male: { shoulderX: 0.19, hipX: 0.092, torsoWidth: [1, 1, 1, 1, 1, 1], upper: 1, lower: 1, scale: 1 },
-  female: { shoulderX: 0.168, hipX: 0.1, torsoWidth: [1.08, 1.07, 0.86, 0.88, 0.89, 0.9], upper: 0.84, lower: 0.97, scale: 0.94 },
+  male: { shoulderX: 0.182, hipX: 0.095, torsoWidth: [1, 1, 1, 1, 1, 1], upper: 1, lower: 1, scale: 1 },
+  female: { shoulderX: 0.162, hipX: 0.102, torsoWidth: [1.08, 1.07, 0.86, 0.88, 0.89, 0.9], upper: 0.84, lower: 0.97, scale: 0.94 },
 }
 
 const TORSO_SECTIONS: [number, number, number, number][] = [
-  [0.765, 0.02, 0.012, 0.02],
-  [0.8, 0.085, 0.05, 0.075],
-  [0.84, 0.128, 0.068, 0.1],
-  [0.9, 0.162, 0.086, 0.115],
-  [0.96, 0.152, 0.09, 0.1],
-  [1.02, 0.132, 0.092, 0.085],
-  [1.08, 0.13, 0.095, 0.084],
-  [1.14, 0.138, 0.1, 0.088],
-  [1.2, 0.152, 0.105, 0.095],
-  [1.28, 0.165, 0.108, 0.1],
-  [1.35, 0.172, 0.105, 0.1],
-  [1.41, 0.168, 0.086, 0.092],
-  [1.45, 0.13, 0.066, 0.076],
-  [1.49, 0.082, 0.058, 0.064],
-  [1.53, 0.066, 0.056, 0.058],
-  [1.57, 0.06, 0.054, 0.054],
-  [1.6, 0.04, 0.035, 0.035],
+  [0.815, 0.02, 0.012, 0.02],
+  [0.84, 0.07, 0.04, 0.07],
+  [0.88, 0.12, 0.055, 0.1],
+  [0.93, 0.15, 0.07, 0.115],
+  [0.98, 0.148, 0.085, 0.1],
+  [1.04, 0.132, 0.09, 0.086],
+  [1.1, 0.127, 0.095, 0.085],
+  [1.16, 0.136, 0.1, 0.088],
+  [1.22, 0.152, 0.106, 0.095],
+  [1.29, 0.165, 0.11, 0.1],
+  [1.36, 0.167, 0.107, 0.1],
+  [1.42, 0.162, 0.09, 0.094],
+  [1.46, 0.135, 0.07, 0.08],
+  [1.5, 0.078, 0.06, 0.066],
+  [1.54, 0.066, 0.057, 0.06],
+  [1.58, 0.06, 0.053, 0.054],
+  [1.61, 0.04, 0.035, 0.035],
 ]
+
+const torsoY = curve([0.75, 1.0, 1.15, 1.6], [0.78, 1.03, 1.165, 1.615])
 
 function torsoSurface(p: Proportions): Surface {
   const ys = TORSO_SECTIONS.map((s) => s[0])
@@ -140,7 +142,7 @@ function torsoSurface(p: Proportions): Surface {
     point(y, deg) {
       const c = Math.cos(rad(deg))
       const s = Math.sin(rad(deg))
-      const hips = clamp((1.02 - y) / 0.2, 0, 1)
+      const hips = clamp((1.05 - y) / 0.2, 0, 1)
       return [a(y) * width(y) * se(c), y, (s >= 0 ? zf(y) : zb(y) * (1 + 0.6 * (width(y) - 1) * hips)) * se(s)]
     },
   }
@@ -224,11 +226,12 @@ interface HeadOptions {
 type HeadSpec = [SurfaceKey, UV, UV, UV, UV, number, HeadOptions?]
 
 function patch(surf: Surface, spec: HeadSpec, thicknessScale: number, mode: 'muscle' | 'outline' | 'detail', spread = 1): Grid {
+  const torso = spec[0] === 'torso'
   const [, a0, a1, b0, b1, thick, o = {}] = spec
   const T = thick * thicknessScale
   const belly = o.belly ?? 0.45
   const bulge = o.bulge ?? 0.12
-  const pw = o.pw ?? 0.6
+  const pw = o.pw ?? 0.42
   const ps = o.ps ?? 0.7
   const k = Math.log(0.5) / Math.log(belly)
   const alongShape = (s: number) => s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s ** k) ** ps
@@ -242,6 +245,7 @@ function patch(surf: Surface, spec: HeadSpec, thicknessScale: number, mode: 'mus
     const c = lerp2(L, R, 0.5)
     const widen = 1 + bulge * Math.sin(Math.PI * clamp(s, 0, 1))
     const tw = lerp2(c, R, w * widen * spread)
+    if (torso) tw[0] = torsoY(tw[0])
     return { p: surf.point(tw[0], tw[1]), n: normalAt(surf, tw[0], tw[1]) }
   }
   const pos: Vec3[] = []
@@ -291,8 +295,8 @@ function patch(surf: Surface, spec: HeadSpec, thicknessScale: number, mode: 'mus
 type SurfaceKey = 'torso' | 'arm' | 'fore' | 'thigh' | 'shin'
 
 const MUSCLE_SPECS: Partial<Record<MuscleId, HeadSpec[]>> = {
-  pectoralis_upper: [['torso', [1.402, 87], [1.436, 46], [1.372, 19], [1.393, 21], 0.018, { belly: 0.45, bulge: 0.05 }]],
-  pectoralis_lower: [['torso', [1.396, 87], [1.238, 80], [1.386, 18], [1.352, 15], 0.025, { belly: 0.4, bulge: 0.06, pw: 0.5 }]],
+  pectoralis_upper: [['torso', [1.392, 88.5], [1.442, 58], [1.372, 19], [1.393, 21], 0.018, { belly: 0.45, bulge: 0.05 }]],
+  pectoralis_lower: [['torso', [1.396, 88.5], [1.238, 85], [1.386, 18], [1.352, 15], 0.025, { belly: 0.4, bulge: 0.06, pw: 0.5 }]],
   serratus_anterior: [0, 1, 2, 3].map((k): HeadSpec => {
     const y = 1.29 - 0.03 * k
     return ['torso', [y + 0.012, 40 - 3 * k], [y - 0.014, 42 - 3 * k], [y + 0.024, 0], [y, 0], 0.007, { belly: 0.4, bulge: 0.1, pw: 0.5, ps: 0.5 }]
@@ -309,15 +313,15 @@ const MUSCLE_SPECS: Partial<Record<MuscleId, HeadSpec[]>> = {
   gluteus_medius: [['torso', [1.0, -48], [0.99, -5], [0.915, -14], [0.905, -2], 0.016, { belly: 0.4, bulge: 0.05 }]],
   hip_flexors: [
     ['torso', [0.965, 44], [0.95, 64], [0.8, 50], [0.81, 72], 0.012, { belly: 0.45, bulge: 0.1 }],
-    ['thigh', [0.02, 100], [0.02, 132], [0.26, 135], [0.27, 148], 0.012, { belly: 0.4, bulge: 0.05 }],
+    ['thigh', [-0.04, 100], [-0.04, 132], [0.26, 135], [0.27, 148], 0.012, { belly: 0.4, bulge: 0.05 }],
   ],
   quadriceps: [
-    ['thigh', [0.07, -30], [0.06, 55], [0.9, 55], [0.93, 80], 0.028, { belly: 0.45, bulge: 0.1 }],
-    ['thigh', [0.03, 80], [0.03, 100], [0.93, 84], [0.93, 98], 0.026, { belly: 0.4, bulge: 0.35 }],
+    ['thigh', [0.0, -30], [-0.01, 55], [0.9, 55], [0.93, 80], 0.028, { belly: 0.45, bulge: 0.1 }],
+    ['thigh', [-0.03, 78], [-0.03, 102], [0.93, 84], [0.93, 98], 0.026, { belly: 0.4, bulge: 0.35 }],
     ['thigh', [0.42, 110], [0.45, 150], [0.95, 98], [0.88, 165], 0.027, { belly: 0.72, bulge: 0.25 }],
   ],
   adductors: [
-    ['thigh', [0.05, 150], [0.03, 205], [0.62, 160], [0.66, 185], 0.022, { belly: 0.35, bulge: 0.1 }],
+    ['thigh', [-0.01, 150], [-0.02, 205], [0.62, 160], [0.66, 185], 0.022, { belly: 0.35, bulge: 0.1 }],
     ['thigh', [0.05, 205], [0.05, 225], [0.93, 185], [0.95, 198], 0.012, { belly: 0.35, bulge: 0.2 }],
   ],
   hamstrings: [
@@ -330,20 +334,20 @@ const MUSCLE_SPECS: Partial<Record<MuscleId, HeadSpec[]>> = {
   ],
   soleus: [['shin', [0.18, -5], [0.18, -178], [0.88, -70], [0.88, -115], 0.02, { belly: 0.5, bulge: 0.05, pw: 0.4 }]],
   tibialis_anterior: [['shin', [0.04, 45], [0.04, 92], [0.86, 92], [0.83, 108], 0.018, { belly: 0.3, bulge: 0.2 }]],
-  deltoid_anterior: [['arm', [-0.12, 60], [-0.11, 128], [0.43, 15], [0.46, 38], 0.02, { belly: 0.4, bulge: 0.1 }]],
-  deltoid_lateral: [['arm', [-0.15, -28], [-0.15, 58], [0.47, -8], [0.47, 14], 0.022, { belly: 0.4, bulge: 0.15 }]],
-  deltoid_posterior: [['arm', [-0.11, -120], [-0.13, -30], [0.43, -30], [0.46, -10], 0.019, { belly: 0.4, bulge: 0.1 }]],
+  deltoid_anterior: [['arm', [-0.12, 60], [-0.11, 128], [0.43, 15], [0.46, 38], 0.017, { belly: 0.4, bulge: 0.1 }]],
+  deltoid_lateral: [['arm', [-0.15, -28], [-0.15, 58], [0.47, -8], [0.47, 14], 0.018, { belly: 0.4, bulge: 0.15 }]],
+  deltoid_posterior: [['arm', [-0.11, -120], [-0.13, -30], [0.43, -30], [0.46, -10], 0.016, { belly: 0.4, bulge: 0.1 }]],
   biceps: [
     ['arm', [0.12, 66], [0.12, 96], [0.9, 90], [0.9, 100], 0.028, { belly: 0.55, bulge: 0.3 }],
     ['arm', [0.14, 98], [0.14, 130], [0.9, 100], [0.9, 112], 0.027, { belly: 0.55, bulge: 0.3 }],
   ],
   brachialis: [
-    ['arm', [0.5, 25], [0.5, 62], [0.98, 70], [0.98, 92], 0.014, { belly: 0.55 }],
+    ['arm', [0.42, 0], [0.42, 62], [0.98, 60], [0.98, 92], 0.014, { belly: 0.55 }],
     ['arm', [0.5, 135], [0.5, 165], [0.98, 118], [0.98, 135], 0.012, { belly: 0.55 }],
   ],
   triceps: [
     ['arm', [0.06, -160], [0.06, -118], [0.88, -108], [0.88, -88], 0.026, { belly: 0.42, bulge: 0.15 }],
-    ['arm', [0.08, -100], [0.1, -25], [0.62, -88], [0.6, -50], 0.026, { belly: 0.4, bulge: 0.1 }],
+    ['arm', [0.08, -100], [0.1, -15], [0.72, -88], [0.78, -5], 0.026, { belly: 0.4, bulge: 0.1 }],
     ['arm', [0.55, -158], [0.55, -118], [0.95, -112], [0.95, -98], 0.016],
   ],
   forearm_extensors: [
@@ -368,14 +372,18 @@ const DETAIL_SPECS: { kind: DetailKind; spec: HeadSpec }[] = [
   { kind: 'tendon', spec: ['arm', [0.6, -105], [0.6, -70], [1.02, -100], [1.02, -80], 0.006, { belly: 0.6, pw: 0.4, ps: 0.3 }] },
 ]
 
-function head(): Grid {
+function head(): Grid[] {
   const shape = ([x, y, z]: Vec3): Vec3 => {
-    const jaw = y < 0 ? 1 - 0.3 * (-y) ** 1.4 : 1
-    const face = z > 0 && y < 0.3 ? 1 + 0.05 * (1 - Math.abs(y)) : 1
-    const skull = z < 0 && y > -0.3 ? 1.06 : 1
-    return [x * jaw, y, z * face * skull - (y < -0.6 && z < 0 ? 0.15 * (-y - 0.6) : 0)]
+    const jaw = y < 0 ? 1 - 0.32 * (-y) ** 1.3 : 1
+    const back = z < 0 ? 1.07 - 0.15 * Math.max(0, -y) : 1
+    const chin = z > 0 && y < -0.55 ? 1 + 0.25 * (-y - 0.55) : 1
+    const brow = z > 0.6 && y > 0.05 && y < 0.35 ? 1.025 : 1
+    return [x * jaw, y, z * back * chin * brow]
   }
-  return ellipsoidGrid([0, 1.64, 0.012], [0.078, 0.1, 0.095], shape)
+  return [
+    ellipsoidGrid([0, 1.625, 0.01], [0.08, 0.108, 0.1], shape, 28, 36),
+    ellipsoidGrid([0, 1.603, 0.098], [0.009, 0.019, 0.012], undefined, 10, 12),
+  ]
 }
 
 function handGrids(wrist: Vec3, along: Vec3, u: number): Grid[] {
@@ -411,22 +419,22 @@ export function anatomyFigure(variant: AnatomyModel): AnatomyFigure {
   const p = PROPORTIONS[variant]
   const u = p.upper
   const l = p.lower
-  const S: Vec3 = [p.shoulderX, 1.405, -0.005]
-  const E = add(S, mul(unit([Math.sin(rad(9)), -Math.cos(rad(9)), -0.06]), 0.285))
+  const S: Vec3 = [p.shoulderX, 1.43, -0.01]
+  const E = add(S, mul(unit([Math.sin(rad(9)), -Math.cos(rad(9)), -0.06]), 0.29))
   const forearmDir = unit([Math.sin(rad(16)), -Math.cos(rad(16)), 0.08])
-  const W = add(E, mul(forearmDir, 0.25))
-  const P: Vec3 = [p.hipX, 0.905, 0]
-  const K: Vec3 = [p.hipX + 0.008, 0.49, 0.008]
-  const A: Vec3 = [p.hipX + 0.012, 0.085, -0.02]
+  const W = add(E, mul(forearmDir, 0.26))
+  const P: Vec3 = [p.hipX, 0.935, 0]
+  const K: Vec3 = [p.hipX + 0.006, 0.505, 0.01]
+  const A: Vec3 = [p.hipX + 0.01, 0.085, -0.02]
 
   const surfaces: Record<SurfaceKey, Surface> = {
     torso: torsoSurface(p),
-    arm: tubeSurface(S, E, [0.05, 0.044, 0.04, 0.036, 0.034].map((r) => r * u), [0.047, 0.043, 0.04, 0.035, 0.033].map((r) => r * u)),
-    fore: tubeSurface(E, W, [0.036, 0.038, 0.033, 0.027, 0.025].map((r) => r * u), [0.033, 0.032, 0.027, 0.02, 0.017].map((r) => r * u)),
-    thigh: tubeSurface(P, K, [0.082, 0.078, 0.068, 0.056, 0.048].map((r) => r * l), [0.08, 0.075, 0.066, 0.054, 0.048].map((r) => r * l)),
-    shin: tubeSurface(K, A, [0.05, 0.05, 0.043, 0.033, 0.03].map((r) => r * l), [0.05, 0.052, 0.045, 0.032, 0.027].map((r) => r * l)),
+    arm: tubeSurface(S, E, [0.053, 0.048, 0.044, 0.038, 0.035].map((r) => r * u), [0.05, 0.047, 0.044, 0.037, 0.034].map((r) => r * u)),
+    fore: tubeSurface(E, W, [0.038, 0.041, 0.035, 0.028, 0.026].map((r) => r * u), [0.035, 0.035, 0.029, 0.021, 0.018].map((r) => r * u)),
+    thigh: tubeSurface(P, K, [0.086, 0.082, 0.072, 0.059, 0.05].map((r) => r * l), [0.087, 0.081, 0.071, 0.057, 0.05].map((r) => r * l)),
+    shin: tubeSurface(K, A, [0.052, 0.054, 0.046, 0.035, 0.03].map((r) => r * l), [0.052, 0.056, 0.048, 0.033, 0.027].map((r) => r * l)),
   }
-  const spread: Record<SurfaceKey, number> = { torso: 1, arm: 1.2, fore: 1.25, thigh: 1.28, shin: 1.15 }
+  const spread: Record<SurfaceKey, number> = { torso: 1.06, arm: 1.3, fore: 1.35, thigh: 1.38, shin: 1.25 }
   const scaleFor = (k: SurfaceKey) => k === 'arm' || k === 'fore' ? u : k === 'thigh' || k === 'shin' ? l : 1
 
   const heel: Vec3 = [A[0], 0.042, A[2] - 0.04]
@@ -441,12 +449,11 @@ export function anatomyFigure(variant: AnatomyModel): AnatomyFigure {
     tubeGrid(foot, 24, 24),
     ...handGrids(W, forearmDir, u),
     ellipsoidGrid(add(K, [0, -0.01, 0.045 * l]), [0.024 * l, 0.03 * l, 0.014 * l], undefined, 12, 16),
-    ellipsoidGrid([0.078, 1.634, 0.0], [0.011, 0.028, 0.017], undefined, 10, 12),
+    ellipsoidGrid([0.075, 1.612, -0.008], [0.009, 0.025, 0.015], undefined, 10, 12),
   ]
   const body: Grid[] = [
     surfaceGrid(surfaces.torso, TORSO_SECTIONS[0][0], TORSO_SECTIONS[TORSO_SECTIONS.length - 1][0], 72, 64),
-    head(),
-    ellipsoidGrid([0, 1.628, 0.104], [0.011, 0.02, 0.016], undefined, 10, 12),
+    ...head(),
     ...leftBody,
     ...leftBody.map(mirrorGrid),
   ]
@@ -468,7 +475,7 @@ export function anatomyFigure(variant: AnatomyModel): AnatomyFigure {
   return {
     variant,
     developmentAsset: true,
-    height: 1.75 * s,
+    height: 1.74 * s,
     focusY: 0.92 * s,
     muscles: muscles.map((m) => ({ ...m, heads: m.heads.map((g) => scaleGrid(g, s)), outline: m.outline.map((g) => scaleGrid(g, s)) })),
     body: body.map((g) => scaleGrid(g, s)),
