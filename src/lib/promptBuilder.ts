@@ -132,8 +132,8 @@ WorkoutStep {
   kind: "step",
   role: "warmup" | "work" | "recover" | "steady" | "cooldown",
   end: { by: "time", seconds: number }      // ends by itself
-     | { by: "distance", meters: number }   // I press LAP at the distance
-     | { by: "lap" },                       // ends when I press LAP
+     | { by: "distance", meters: number }   // a set distance
+     | { by: "lap" },                       // open-ended (e.g. "to the end of the loop")
   effort: "recovery" | "easy" | "steady" | "marathon" | "threshold"
         | "interval" | "repetition" | "sprint",
   target?: string,                // only to override the app's pace, e.g.
@@ -163,16 +163,15 @@ RepeatBlock {
 
 ## Cardio workouts
 
-The app plays the workout in **Run Mode**: it times every step and plays a
-tone at each change, so I never need a separate stopwatch. Build it like this:
+The app is weights-first: I log any cardio session by hand afterwards, so the
+\`workout\` steps are a clear description of the session. Build it like this:
 
 - The easy running (or rowing, cycling…) warm-up and cool-down are workout
-  steps (\`role: "warmup"\` / \`"cooldown"\`) so Run Mode times them. Drills and
-  strides stay in \`warmupExercises\`, done before I press Start.
+  steps (\`role: "warmup"\` / \`"cooldown"\`). Drills and strides stay in
+  \`warmupExercises\`.
 - A continuous run is just steps back to back, e.g. 30′ easy then 10′ steady.
 - Pick effort words, not paces: the app converts them to my pace zones for
   the modality I choose, or to RPE when it has no zones.
-- Respect what I can measure: with only a phone, end reps by **time**.
 
 Example ("15 min easy, 6 × 3 min at interval effort with 90 s jog, 10 min easy"):
 
@@ -499,8 +498,7 @@ ${flareUp}
 - Cardio goes in \`workout\` steps. Use effort words that match the plan's
   descriptions; put any explicit pace or split from the plan in \`target\`.
 - Keep distances and times exactly as the plan gives them: a distance rep
-  becomes \`end: { by: "distance" }\` (I press LAP at the distance), a timed one
-  \`end: { by: "time" }\`.
+  becomes \`end: { by: "distance" }\`, a timed one \`end: { by: "time" }\`.
 
 ${outputSection(weekStartISO, selectedDays, ALL)}`
 }

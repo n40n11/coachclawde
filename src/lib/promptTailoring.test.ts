@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildWeekPlanPrompt, promptScope } from './promptBuilder'
+import { buildConvertPlanPrompt, buildWeekPlanPrompt, promptScope } from './promptBuilder'
 import { LEGACY_GOAL_PATCHES as athletes } from './legacyGoalProfiles.testdata'
 import { DEFAULT_PROFILE } from './profileData'
 import type { UserProfile } from '../types'
@@ -88,5 +88,29 @@ describe('the plan prompt is tailored to the athlete', () => {
   it('keeps weights and mobility (never cardio) for profiles that predate onboarding', () => {
     const s = promptScope({ ...DEFAULT_PROFILE, program: { ...DEFAULT_PROFILE.program!, exerciseTypes: [] } })
     expect(s.sessionTypes).toEqual(['weights', 'active-recovery'])
+  })
+})
+
+describe('the plan prompt matches the current app', () => {
+  const weekOne = (patch: Partial<UserProfile>) => promptFor(patch, { program: { ...patch.program!, startDate: '2026-10-05' } })
+
+  it('uses the coaching style the athlete picked instead of a "not chosen yet" default', () => {
+    const p = promptFor(athletes.gymLifter, { program: { ...athletes.gymLifter.program!, coachingStyle: 'intense' } })
+    expect(p).toMatch(/Coaching style:\*\* intense/)
+    expect(p).not.toMatch(/not chosen yet/i)
+  })
+
+  it('never asks a runner for a benchmark run, walk–run sessions or running-only weeks', () => {
+    const runner = weekOne(athletes.runnerNoStrength)
+    const beginner = weekOne({ ...athletes.runnerNoStrength, goal: { ...athletes.runnerNoStrength.goal!, pursuit: 'fitness' } })
+    for (const p of [runner, beginner]) {
+      expect(p).not.toMatch(/benchmark|time trial|pace zones|walk.run|Couch-to-5K|running only/i)
+    }
+  })
+
+  it('has no Run Mode or LAP button in the convert prompt, since cardio is logged by hand', () => {
+    const p = buildConvertPlanPrompt('Mon: 5 km easy', ['Mon'], monday, { ...DEFAULT_PROFILE, ...athletes.gymLifter } as UserProfile)
+    expect(p).not.toMatch(/Run Mode|press LAP/)
+    expect(p).toMatch(/log(ged)? .*by hand/)
   })
 })

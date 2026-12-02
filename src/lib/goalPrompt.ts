@@ -84,9 +84,7 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
   if (goal.event && goal.pursuit === 'event') lines.push(...eventLine(goal, weekStart))
   else lines.push(`${goal.statement}.`)
 
-  if (goal.pursuit === 'fitness' && goal.event?.kind === '5k') {
-    lines.push('Couch-to-5K style: walk–run sessions building to 30 minutes of continuous running. Consistency and enjoyment over intensity.')
-  } else if (goal.pursuit === 'fitness') {
+  if (goal.pursuit === 'fitness') {
     lines.push('Priority: consistency and enjoyment over intensity; progress gently.')
   }
 
@@ -110,11 +108,8 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
   if (goal.strength?.lifts?.length) facts.push(`best lifts ${goal.strength.lifts.map((l) => `${l.name} ${l.kg}kg × ${l.reps}`).join(', ')}`)
   lines.push(`Starting point: ${facts.join(', ')}.`)
 
-  if (progress.week === 1) {
-    const runs = !!goal.event || goal.pursuit === 'fitness'
-    if (runs && !s.recentResult && s.runKmPerWeek?.[1] !== 0) lines.push('Week 1: include a short benchmark (e.g. a 20-minute steady time trial, or 5K) to set pace zones.')
-    if (goal.pursuit === 'strength' && !goal.strength?.lifts?.length) lines.push('Week 1: find working weights with ramp-up sets to a hard set of 5 on the main lifts.')
-    if (goal.pursuit === 'fitness' && !goal.event) lines.push('Week 1: include a simple benchmark (max press-ups, a timed walk/run) to calibrate.')
+  if (progress.week === 1 && !goal.strength?.lifts?.length) {
+    lines.push('Week 1: find working weights with ramp-up sets to a hard set of 5 on the main lifts.')
   }
 
   if (goal.physique) {
@@ -129,7 +124,6 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
     lines.push(`${goal.sport.name}, ${goal.sport.season}-season. Days already taken: ${fixed} — don't plan on them${goal.sport.fixed.some((f) => f.kind === 'match') ? ', and never put heavy lower-body work within 48 h before a match' : ''}. Wants from extra training: ${goal.sport.wants.join(', ') || '—'}.`)
   }
 
-  if (goal.pursuit === 'event' && goal.constraints.strengthWork === false) lines.push('No strength sessions wanted: running only (mobility inside warm-ups is fine).')
   const setup = trainingSetup(profile)
   lines.push(`Wants about ${daysPerWeekLabel(setup.daysPerWeek)} sessions a week of ~${setup.sessionMinutes} min (this week's days and length above take precedence).`)
 
@@ -137,6 +131,5 @@ export function buildGoalSection(profile: UserProfile, weekStart: Date): string 
     lines.push('Medical flag on the pre-exercise screen, not yet cleared by a GP or physio: keep everything at moderate intensity with no maximal efforts, whatever their coaching style.')
   }
 
-  if (goal.deferred.includes('coaching-tone')) lines.push("Coaching tone not chosen yet: use 'balanced'.")
   return lines.map((l) => `- ${l}`).join('\n')
 }
