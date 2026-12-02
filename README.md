@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://n40tech.github.io/coachclawde/">Website</a> ·
-  <a href="https://coachclawde.vercel.app">Open the app</a> ·
+  <a href="https://coachclawde.almostprint.com">Open the app</a> ·
   <a href="docs/DEPLOYMENT.md">Run your own</a>
 </p>
 
