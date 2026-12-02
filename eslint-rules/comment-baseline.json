@@ -1,8 +1,1 @@
-{
-  "supabase/functions/_shared/webpush.test.ts": 2,
-  "supabase/functions/_shared/webpush.ts": 20,
-  "supabase/functions/deno.d.ts": 3,
-  "supabase/functions/rest-alarm/handler.test.ts": 2,
-  "supabase/functions/rest-alarm/handler.ts": 18,
-  "supabase/functions/rest-alarm/index.ts": 8
-}
+{}
