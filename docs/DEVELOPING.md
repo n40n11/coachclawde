@@ -86,7 +86,9 @@ Sign-in and sync are only exercised in production. See [`DEPLOYMENT.md`](DEPLOYM
 `supabase/migrations/`.
 
 **Accounts:** Supabase is the only backend. Testers sign in with an email and
-password provisioned by an operator via `scripts/create-beta-user.mjs`.
+password provisioned by an operator via `scripts/create-beta-user.mjs`, or
+create their own from the login screen. "Forgot password?" emails a reset link;
+reset and invite links open `SetPassword` (ADR 0016, `lib/authLink`).
 Magic-link sign-in is fully wired (`signInWithEmail`, and the `magic-link` mode
 in `Login.tsx`) but **hidden unless `VITE_ENABLE_MAGIC_LINK` is `'true'`** — it
 needs working SMTP, which a free Supabase project doesn't have. The flag is

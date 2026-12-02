@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { supabase, isSupabaseConfigured, initialAuthLink } from '../lib/supabase'
+import { signUpOutcome } from '../lib/authLink'
 
 interface AuthContextValue {
   user: User | null
@@ -11,7 +12,13 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>
   signInWithPassword: (email: string, password: string) => Promise<void>
   signInWithEmail: (email: string) => Promise<void>
+  signUp: (email: string, password: string) => Promise<'signed-in' | 'check-inbox'>
+  sendPasswordReset: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
+  settingPassword: 'recovery' | 'invite' | null
+  skipSettingPassword: () => void
+  linkError: string
+  clearLinkError: () => void
   signOut: () => Promise<void>
 }
 
@@ -25,15 +32,27 @@ function requireClient() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(isSupabaseConfigured)
+  const [settingPassword, setSettingPassword] = useState<'recovery' | 'invite' | null>(
+    initialAuthLink?.kind === 'set-password' ? initialAuthLink.reason : null,
+  )
+  const [linkError, setLinkError] = useState(initialAuthLink?.kind === 'error' ? initialAuthLink.message : '')
+
+  useEffect(() => {
+    if (initialAuthLink?.kind !== 'error') return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  }, [])
 
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
+      if (!data.session) setSettingPassword(null)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
+      if (event === 'PASSWORD_RECOVERY') setSettingPassword((current) => current ?? 'recovery')
+      if (event === 'SIGNED_OUT') setSettingPassword(null)
     })
     return () => sub.subscription.unsubscribe()
   }, [])
@@ -59,10 +78,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
+  const signUp = useCallback(async (email: string, password: string) => {
+    const { data, error } = await requireClient().auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin },
+    })
+    if (error) throw error
+    return signUpOutcome(Boolean(data.session))
+  }, [])
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    const { error } = await requireClient().auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    })
+    if (error) throw error
+  }, [])
+
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await requireClient().auth.updateUser({ password })
     if (error) throw error
+    setSettingPassword(null)
   }, [])
+
+  const skipSettingPassword = useCallback(() => setSettingPassword(null), [])
+  const clearLinkError = useCallback(() => setLinkError(''), [])
 
   const signOut = useCallback(async () => {
     if (!supabase) return
@@ -79,7 +119,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithGoogle,
         signInWithPassword,
         signInWithEmail,
+        signUp,
+        sendPasswordReset,
         updatePassword,
+        settingPassword,
+        skipSettingPassword,
+        linkError,
+        clearLinkError,
         signOut,
       }}
     >
