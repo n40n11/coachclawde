@@ -72,6 +72,7 @@ export function ProgramCards({ fits, shown, currentId, kit, days, onKit, onDays,
                     <span className="text-2xs font-semibold uppercase tracking-wide text-amber-300 bg-amber-500/10 rounded-full px-2 py-0.5">Needs {KIT_LABEL[p.kit].toLowerCase()}</span>
                   )}
                 </span>
+                <span className="block text-lg mt-2 leading-none tracking-wider" aria-hidden>{[...new Set(p.workouts.map((w) => w.emoji))].join('')}</span>
                 <span className="block text-base font-semibold text-[#f5f5f0] mt-2 leading-tight">{p.name}</span>
                 <span className="block text-xs text-[#858585] mt-0.5">{p.author}</span>
                 <span className="block text-xs text-[#a8a29e] mt-2 leading-snug line-clamp-3">{p.summary}</span>

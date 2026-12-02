@@ -11,12 +11,14 @@ export interface TemplateExercise {
   sets: string
   rest: number
   step?: number
+  rpe?: number
   wave?: boolean
   note?: string
 }
 
 export interface TemplateDay {
   key: string
+  emoji: string
   title: string
   focus: string
   minutes: number
@@ -28,7 +30,7 @@ export interface ProgramTemplate {
   id: string
   name: string
   author: string
-  source: string
+  source?: string
   summary: string
   provenance: string
   progression: string
@@ -40,6 +42,7 @@ export interface ProgramTemplate {
   maxEffort: boolean
   balanced: boolean
   olderAdults?: boolean
+  custom?: boolean
   phases?: number[]
   workouts: TemplateDay[]
 }
@@ -48,6 +51,17 @@ const ex = (name: string, sets: string, rest: number, more: Partial<TemplateExer
 
 const LEGS: RoutineItem = { name: 'Leg Swings', prescription: '10 each side', notes: 'Front to back, then side to side' }
 const ARMS: RoutineItem = { name: 'Arm Circles', prescription: '10 each way', notes: 'Small circles growing bigger' }
+const OPEN_BOOK: RoutineItem = { name: 'Open Book', prescription: '6 each side', notes: 'Thoracic rotation' }
+const PULL_APART: RoutineItem = { name: 'Band Pull-Apart', prescription: '2 × 15', notes: 'Wakes up the upper back before pressing' }
+const SUPERSET = 'Superset with the next exercise: go straight into it, then rest.'
+const LATERALS = [
+  ex('Seated Lateral Raise', '3x15', 15, { step: 1, rpe: 8, note: SUPERSET }),
+  ex('Standing Lateral Raise', '3x15', 60, { step: 1, rpe: 9, note: 'Heavy half of the superset. A little body English is fine; control the lowering.' }),
+]
+const ARMS_SUPERSET = [
+  ex('Cable Bicep Curl', '3x15', 15, { step: 2.5, rpe: 8, note: SUPERSET }),
+  ex('Tricep Pushdown', '3x15', 60, { step: 2.5, rpe: 8, note: 'Elbows pinned to your sides.' }),
+]
 const AMRAP = 'Last set: as many reps as you can, stopping 1–2 reps short of failure.'
 
 export const PROGRAM_LIBRARY: ProgramTemplate[] = [
@@ -67,12 +81,12 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: true,
     balanced: false,
     workouts: [
-      { key: 'a', title: 'Workout A', focus: 'Back, chest, legs', minutes: 45, mobility: [LEGS], exercises: [
+      { key: 'a', emoji: '🦵', title: 'Workout A', focus: 'Back, chest, legs', minutes: 45, mobility: [LEGS], exercises: [
         ex('Barbell Row', '3x5+', 150, { step: 1.25, note: AMRAP }),
         ex('Barbell Bench Press', '3x5+', 150, { step: 1.25, note: AMRAP }),
         ex('Barbell Squat', '3x5+', 180, { step: 2.5, note: AMRAP }),
       ] },
-      { key: 'b', title: 'Workout B', focus: 'Back, shoulders, posterior chain', minutes: 45, mobility: [LEGS], exercises: [
+      { key: 'b', emoji: '🏋️', title: 'Workout B', focus: 'Back, shoulders, posterior chain', minutes: 45, mobility: [LEGS], exercises: [
         ex('Chin-Up', '3x5+', 150, { note: `${AMRAP} Use a lat pulldown if you can't do 5 yet.` }),
         ex('Overhead Press', '3x5+', 150, { step: 1.25, note: AMRAP }),
         ex('Deadlift', '3x5+', 180, { step: 2.5, note: AMRAP }),
@@ -95,21 +109,21 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: true,
     balanced: true,
     workouts: [
-      { key: 'd1', title: 'Squat & Bench', focus: 'Legs, chest, full body', minutes: 60, mobility: [LEGS], exercises: [
+      { key: 'd1', emoji: '🦵', title: 'Squat & Bench', focus: 'Legs, chest, full body', minutes: 60, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '', 180, { wave: true }),
         ex('Barbell Bench Press', '', 150, { wave: true }),
         ex('Dips', '5x10', 60, { note: '50–100 reps in total, any set split.' }),
         ex('Chin-Up', '5x5-10', 60, { note: '50–100 reps in total; lat pulldown works too.' }),
         ex('Hanging Leg Raise', '5x10', 60),
       ] },
-      { key: 'd2', title: 'Deadlift & Press', focus: 'Posterior chain, shoulders', minutes: 60, mobility: [LEGS, ARMS], exercises: [
+      { key: 'd2', emoji: '🏋️', title: 'Deadlift & Press', focus: 'Posterior chain, shoulders', minutes: 60, mobility: [LEGS, ARMS], exercises: [
         ex('Deadlift', '', 180, { wave: true }),
         ex('Overhead Press', '', 150, { wave: true }),
         ex('Push-Up', '5x10-20', 60, { note: '50–100 reps in total.' }),
         ex('One-Arm Dumbbell Row', '5x10', 60, { step: 2 }),
         ex('Bulgarian Split Squat', '4x10', 60),
       ] },
-      { key: 'd3', title: 'Bench & Squat', focus: 'Chest, legs, full body', minutes: 60, mobility: [ARMS], exercises: [
+      { key: 'd3', emoji: '💪', title: 'Bench & Squat', focus: 'Chest, legs, full body', minutes: 60, mobility: [ARMS], exercises: [
         ex('Barbell Bench Press', '', 150, { wave: true }),
         ex('Barbell Squat', '', 180, { wave: true }),
         ex('Dips', '5x10', 60, { note: '50–100 reps in total.' }),
@@ -134,22 +148,22 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: true,
     balanced: true,
     workouts: [
-      { key: 'd1', title: 'Day 1: Squat', focus: 'Legs, chest, back', minutes: 60, mobility: [LEGS], exercises: [
+      { key: 'd1', emoji: '🦵', title: 'Day 1: Squat', focus: 'Legs, chest, back', minutes: 60, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '5x3+', 210, { step: 5, note: `Main lift. ${AMRAP}` }),
         ex('Barbell Bench Press', '3x10', 150, { step: 2.5, note: 'Volume lift.' }),
         ex('Lat Pulldown', '3x15+', 75, { step: 2.5 }),
       ] },
-      { key: 'd2', title: 'Day 2: Overhead Press', focus: 'Shoulders, posterior chain, back', minutes: 60, mobility: [ARMS], exercises: [
+      { key: 'd2', emoji: '🙌', title: 'Day 2: Overhead Press', focus: 'Shoulders, posterior chain, back', minutes: 60, mobility: [ARMS], exercises: [
         ex('Overhead Press', '5x3+', 210, { step: 2.5, note: `Main lift. ${AMRAP}` }),
         ex('Deadlift', '3x10', 150, { step: 5, note: 'Volume lift.' }),
         ex('One-Arm Dumbbell Row', '3x15+', 75, { step: 2 }),
       ] },
-      { key: 'd3', title: 'Day 3: Bench Press', focus: 'Chest, legs, back', minutes: 60, mobility: [ARMS], exercises: [
+      { key: 'd3', emoji: '💪', title: 'Day 3: Bench Press', focus: 'Chest, legs, back', minutes: 60, mobility: [ARMS], exercises: [
         ex('Barbell Bench Press', '5x3+', 210, { step: 2.5, note: `Main lift. ${AMRAP}` }),
         ex('Barbell Squat', '3x10', 150, { step: 5, note: 'Volume lift.' }),
         ex('Lat Pulldown', '3x15+', 75, { step: 2.5 }),
       ] },
-      { key: 'd4', title: 'Day 4: Deadlift', focus: 'Posterior chain, shoulders, back', minutes: 60, mobility: [LEGS], exercises: [
+      { key: 'd4', emoji: '🏋️', title: 'Day 4: Deadlift', focus: 'Posterior chain, shoulders, back', minutes: 60, mobility: [LEGS], exercises: [
         ex('Deadlift', '5x3+', 210, { step: 5, note: `Main lift. ${AMRAP}` }),
         ex('Overhead Press', '3x10', 150, { step: 2.5, note: 'Volume lift.' }),
         ex('One-Arm Dumbbell Row', '3x15+', 75, { step: 2 }),
@@ -172,7 +186,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: false,
     balanced: true,
     workouts: [
-      { key: 'a', title: 'Workout A', focus: 'Legs, chest, back, arms', minutes: 60, mobility: [LEGS], exercises: [
+      { key: 'a', emoji: '🦵', title: 'Workout A', focus: 'Legs, chest, back, arms', minutes: 60, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '3x5', 180, { step: 2.5 }),
         ex('Barbell Bench Press', '3x5', 150, { step: 1.25 }),
         ex('Barbell Row', '3x8', 120, { step: 1.25, note: 'Pendlay style: from the floor each rep.' }),
@@ -180,7 +194,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Standing Calf Raise', '2x15', 60, { step: 2.5 }),
         ex('Triceps Pushdown', '2x10', 60, { step: 2.5 }),
       ] },
-      { key: 'b', title: 'Workout B', focus: 'Legs, shoulders, back, arms', minutes: 60, mobility: [LEGS, ARMS], exercises: [
+      { key: 'b', emoji: '🙌', title: 'Workout B', focus: 'Legs, shoulders, back, arms', minutes: 60, mobility: [LEGS, ARMS], exercises: [
         ex('Front Squat', '3x5', 180, { step: 2.5 }),
         ex('Overhead Press', '3x5', 150, { step: 1.25 }),
         ex('Romanian Deadlift', '3x8', 120, { step: 2.5 }),
@@ -206,7 +220,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: true,
     balanced: true,
     workouts: [
-      { key: 'up', title: 'Upper Power', focus: 'Chest, back, shoulders, arms', minutes: 75, mobility: [ARMS], exercises: [
+      { key: 'up', emoji: '⚡', title: 'Upper Power', focus: 'Chest, back, shoulders, arms', minutes: 75, mobility: [ARMS], exercises: [
         ex('Barbell Bench Press', '4x3-5', 180, { step: 2.5 }),
         ex('Incline Dumbbell Bench Press', '3x6-10', 120, { step: 2 }),
         ex('Barbell Row', '4x3-5', 180, { step: 2.5 }),
@@ -215,14 +229,14 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Barbell Curl', '3x6-10', 75, { step: 2.5 }),
         ex('Skull Crusher', '3x6-10', 75, { step: 2.5 }),
       ] },
-      { key: 'lp', title: 'Lower Power', focus: 'Quads, hamstrings, glutes, calves', minutes: 75, mobility: [LEGS], exercises: [
+      { key: 'lp', emoji: '🦵', title: 'Lower Power', focus: 'Quads, hamstrings, glutes, calves', minutes: 75, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '4x3-5', 180, { step: 5 }),
         ex('Deadlift', '3x3-5', 180, { step: 5 }),
         ex('Leg Press', '4x10-15', 120, { step: 10 }),
         ex('Lying Leg Curl', '3x6-10', 90, { step: 2.5 }),
         ex('Standing Calf Raise', '4x6-10', 60, { step: 5 }),
       ] },
-      { key: 'uh', title: 'Upper Hypertrophy', focus: 'Chest, back, shoulders, arms', minutes: 75, mobility: [ARMS], exercises: [
+      { key: 'uh', emoji: '💪', title: 'Upper Hypertrophy', focus: 'Chest, back, shoulders, arms', minutes: 75, mobility: [ARMS], exercises: [
         ex('Incline Bench Press', '3x8-12', 120, { step: 2.5 }),
         ex('Dumbbell Fly', '3x8-12', 75, { step: 2 }),
         ex('Seated Cable Row', '3x8-12', 90, { step: 2.5 }),
@@ -231,7 +245,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Incline Dumbbell Curl', '3x8-12', 60, { step: 1 }),
         ex('Triceps Pushdown', '3x8-12', 60, { step: 2.5 }),
       ] },
-      { key: 'lh', title: 'Lower Hypertrophy', focus: 'Quads, hamstrings, glutes, calves', minutes: 75, mobility: [LEGS], exercises: [
+      { key: 'lh', emoji: '🔥', title: 'Lower Hypertrophy', focus: 'Quads, hamstrings, glutes, calves', minutes: 75, mobility: [LEGS], exercises: [
         ex('Front Squat', '3x8-12', 150, { step: 2.5 }),
         ex('Barbell Lunge', '3x8-12', 120, { step: 2.5 }),
         ex('Leg Extension', '3x10-15', 75, { step: 2.5 }),
@@ -256,7 +270,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: false,
     balanced: true,
     workouts: [
-      { key: 'lower', title: 'Lower', focus: 'Quads, hamstrings, glutes, calves, core', minutes: 60, mobility: [LEGS], exercises: [
+      { key: 'lower', emoji: '🦵', title: 'Lower', focus: 'Quads, hamstrings, glutes, calves, core', minutes: 60, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '3x6-8', 180, { step: 5 }),
         ex('Romanian Deadlift', '3x6-8', 150, { step: 5 }),
         ex('Leg Press', '2x10-12', 120, { step: 10 }),
@@ -264,7 +278,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Standing Calf Raise', '3x6-8', 75, { step: 5 }),
         ex('Cable Crunch', '2x8-12', 60, { step: 2.5 }),
       ] },
-      { key: 'upper', title: 'Upper', focus: 'Chest, back, shoulders, arms', minutes: 60, mobility: [ARMS], exercises: [
+      { key: 'upper', emoji: '💪', title: 'Upper', focus: 'Chest, back, shoulders, arms', minutes: 60, mobility: [ARMS], exercises: [
         ex('Barbell Bench Press', '3x6-8', 180, { step: 2.5 }),
         ex('Barbell Row', '3x6-8', 150, { step: 2.5 }),
         ex('Dumbbell Shoulder Press', '2x10-12', 90, { step: 2 }),
@@ -290,7 +304,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: true,
     balanced: true,
     workouts: [
-      { key: 'pulla', title: 'Pull (Deadlift)', focus: 'Back, biceps, rear delts', minutes: 70, mobility: [LEGS], exercises: [
+      { key: 'pulla', emoji: '🏋️', title: 'Pull (Deadlift)', focus: 'Back, biceps, rear delts', minutes: 70, mobility: [LEGS], exercises: [
         ex('Deadlift', '1x5+', 180, { step: 5, note: AMRAP }),
         ex('Lat Pulldown', '3x8-12', 90, { step: 2.5 }),
         ex('Seated Cable Row', '3x8-12', 90, { step: 2.5 }),
@@ -298,7 +312,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Hammer Curl', '4x8-12', 60, { step: 1 }),
         ex('Dumbbell Bicep Curl', '4x8-12', 60, { step: 1 }),
       ] },
-      { key: 'pusha', title: 'Push (Bench)', focus: 'Chest, shoulders, triceps', minutes: 70, mobility: [ARMS], exercises: [
+      { key: 'pusha', emoji: '💪', title: 'Push (Bench)', focus: 'Chest, shoulders, triceps', minutes: 70, mobility: [ARMS], exercises: [
         ex('Barbell Bench Press', '4x5,1x5+', 180, { step: 2.5, note: AMRAP }),
         ex('Overhead Press', '3x8-12', 120, { step: 2.5 }),
         ex('Incline Dumbbell Bench Press', '3x8-12', 90, { step: 2 }),
@@ -306,14 +320,14 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Overhead Triceps Extension', '3x8-12', 60, { step: 2.5 }),
         ex('Dumbbell Lateral Raise', '3x15-20', 60, { step: 1 }),
       ] },
-      { key: 'legsa', title: 'Legs', focus: 'Quads, hamstrings, glutes, calves', minutes: 70, mobility: [LEGS], exercises: [
+      { key: 'legsa', emoji: '🦵', title: 'Legs', focus: 'Quads, hamstrings, glutes, calves', minutes: 70, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '2x5,1x5+', 180, { step: 2.5, note: AMRAP }),
         ex('Romanian Deadlift', '3x8-12', 120, { step: 2.5 }),
         ex('Leg Press', '3x8-12', 120, { step: 5 }),
         ex('Lying Leg Curl', '3x8-12', 75, { step: 2.5 }),
         ex('Standing Calf Raise', '5x8-12', 60, { step: 2.5 }),
       ] },
-      { key: 'pullb', title: 'Pull (Row)', focus: 'Back, biceps, rear delts', minutes: 70, mobility: [ARMS], exercises: [
+      { key: 'pullb', emoji: '🚣', title: 'Pull (Row)', focus: 'Back, biceps, rear delts', minutes: 70, mobility: [ARMS], exercises: [
         ex('Barbell Row', '4x5,1x5+', 150, { step: 2.5, note: AMRAP }),
         ex('Lat Pulldown', '3x8-12', 90, { step: 2.5 }),
         ex('Seated Cable Row', '3x8-12', 90, { step: 2.5 }),
@@ -321,7 +335,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Hammer Curl', '4x8-12', 60, { step: 1 }),
         ex('Dumbbell Bicep Curl', '4x8-12', 60, { step: 1 }),
       ] },
-      { key: 'pushb', title: 'Push (Press)', focus: 'Shoulders, chest, triceps', minutes: 70, mobility: [ARMS], exercises: [
+      { key: 'pushb', emoji: '🙌', title: 'Push (Press)', focus: 'Shoulders, chest, triceps', minutes: 70, mobility: [ARMS], exercises: [
         ex('Overhead Press', '4x5,1x5+', 150, { step: 2.5, note: AMRAP }),
         ex('Barbell Bench Press', '3x8-12', 120, { step: 2.5 }),
         ex('Incline Dumbbell Bench Press', '3x8-12', 90, { step: 2 }),
@@ -329,7 +343,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Overhead Triceps Extension', '3x8-12', 60, { step: 2.5 }),
         ex('Dumbbell Lateral Raise', '3x15-20', 60, { step: 1 }),
       ] },
-      { key: 'legsb', title: 'Legs', focus: 'Quads, hamstrings, glutes, calves', minutes: 70, mobility: [LEGS], exercises: [
+      { key: 'legsb', emoji: '🦵', title: 'Legs', focus: 'Quads, hamstrings, glutes, calves', minutes: 70, mobility: [LEGS], exercises: [
         ex('Barbell Squat', '2x5,1x5+', 180, { step: 2.5, note: AMRAP }),
         ex('Romanian Deadlift', '3x8-12', 120, { step: 2.5 }),
         ex('Leg Press', '3x8-12', 120, { step: 5 }),
@@ -354,13 +368,13 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: false,
     balanced: true,
     workouts: [
-      { key: 'a', title: 'Workout A', focus: 'Legs, chest, hamstrings, core', minutes: 35, mobility: [{ name: 'Bodyweight Squat', prescription: '10', notes: 'Easy, full depth' }], exercises: [
+      { key: 'a', emoji: '🦵', title: 'Workout A', focus: 'Legs, chest, hamstrings, core', minutes: 35, mobility: [{ name: 'Bodyweight Squat', prescription: '10', notes: 'Easy, full depth' }], exercises: [
         ex('Bulgarian Split Squat', '3x10', 60, { step: 2, note: 'As many as you can, up to 10 each leg. A lunge works too.' }),
         ex('Dumbbell Floor Press', '3x10', 60, { step: 2, note: 'As many as you can, up to 10.' }),
         ex('Stiff-Legged Dumbbell Deadlift', '3x10', 60, { step: 2, note: 'As many as you can, up to 10.' }),
         ex('Plank', '3x30s', 60, { note: 'Hold as long as you can with a straight body.' }),
       ] },
-      { key: 'b', title: 'Workout B', focus: 'Legs, shoulders, back, core', minutes: 35, mobility: [{ name: 'Bodyweight Squat', prescription: '10', notes: 'Easy, full depth' }], exercises: [
+      { key: 'b', emoji: '🙌', title: 'Workout B', focus: 'Legs, shoulders, back, core', minutes: 35, mobility: [{ name: 'Bodyweight Squat', prescription: '10', notes: 'Easy, full depth' }], exercises: [
         ex('Bulgarian Split Squat', '3x10', 60, { step: 2, note: 'As many as you can, up to 10 each leg.' }),
         ex('Dumbbell Shoulder Press', '3x10', 60, { step: 2, note: 'Seated. As many as you can, up to 10.' }),
         ex('Bent Over Dumbbell Row', '3x10', 60, { step: 2, note: 'Both arms at once. As many as you can, up to 10.' }),
@@ -384,7 +398,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     maxEffort: false,
     balanced: true,
     workouts: [
-      { key: 'fb', title: 'Full Body', focus: 'Full body: pull, legs, push, hinge, core', minutes: 60, mobility: [
+      { key: 'fb', emoji: '🤸', title: 'Full Body', focus: 'Full body: pull, legs, push, hinge, core', minutes: 60, mobility: [
         ARMS,
         { name: 'Bodyweight Squat', prescription: '10', notes: 'Reach up at the top' },
         { name: 'Wrist Circles', prescription: '10 each way' },
@@ -420,12 +434,12 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
     olderAdults: true,
     phases: [2, 4],
     workouts: [
-      { key: 'p1', title: 'Getting Started', focus: 'Legs, chest, calves', minutes: 30, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
+      { key: 'p1', emoji: '🌱', title: 'Getting Started', focus: 'Legs, chest, calves', minutes: 30, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
         ex('Bodyweight Squat', '2x10', 90, { note: 'Sit back to a sturdy chair and stand up; use your hands at first if you need to.' }),
         ex('Wall Push-Up', '2x10', 90),
         ex('Standing Calf Raise', '2x10', 90, { note: 'Toe stands: hold a chair for balance.' }),
       ] },
-      { key: 'p2', title: 'Stepping Up', focus: 'Full body with light weights', minutes: 40, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
+      { key: 'p2', emoji: '🪜', title: 'Stepping Up', focus: 'Full body with light weights', minutes: 40, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
         ex('Bodyweight Squat', '2x10', 90, { note: 'To a sturdy chair.' }),
         ex('Wall Push-Up', '2x10', 90),
         ex('Standing Calf Raise', '2x10', 90, { note: 'Toe stands: hold a chair for balance.' }),
@@ -434,7 +448,7 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Dumbbell Shoulder Press', '2x10', 90, { step: 0.5, note: 'Start with 1–1.5kg.' }),
         ex('Side Hip Raise', '2x10', 90, { note: 'Each leg, holding a chair. Ankle weights later.' }),
       ] },
-      { key: 'p3', title: 'Complementing', focus: 'Full body, knees, core and back', minutes: 50, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
+      { key: 'p3', emoji: '🌳', title: 'Complementing', focus: 'Full body, knees, core and back', minutes: 50, mobility: [{ name: 'Walking', prescription: '5 min', notes: 'Easy pace' }, ARMS], exercises: [
         ex('Bodyweight Squat', '2x10', 90, { note: 'To a sturdy chair.' }),
         ex('Dumbbell Bicep Curl', '2x10', 90, { step: 0.5 }),
         ex('Step-Up', '2x10', 90, { note: 'On a stair, each leg.' }),
@@ -442,6 +456,54 @@ export const PROGRAM_LIBRARY: ProgramTemplate[] = [
         ex('Leg Extension', '2x10', 90, { note: 'Seated, with ankle weights, each leg.' }),
         ex('Standing Leg Curl', '2x10', 90, { note: 'Holding a chair, with ankle weights, each leg.' }),
         ex('Superman', '2x10', 90, { note: 'Floor back extension: lift one arm and the opposite leg.' }),
+      ] },
+    ],
+  },
+  {
+    id: 'bondsplit',
+    name: 'Bond Split',
+    author: 'Custom split',
+    summary: 'Upper, lower, upper: heavy compound lifts first, then supersets for shoulders and arms.',
+    provenance: 'A custom split rather than a published program: two upper days and a lower day, each opening with a heavy compound lift.',
+    progression: 'Double progression: once every set of a lift reaches the top of its rep range, add the smallest jump next session (2kg per dumbbell, 2.5kg on a barbell or cable stack).',
+    kit: 'barbell',
+    focus: ['muscle', 'strength'],
+    activity: ['1-2x', '3x+'],
+    days: { ideal: 3, min: 3, max: 3 },
+    minutes: 65,
+    maxEffort: false,
+    balanced: true,
+    custom: true,
+    workouts: [
+      { key: 'uppera', emoji: '💪', title: 'Upper A', focus: 'Chest, back, shoulders, arms', minutes: 60, mobility: [OPEN_BOOK, PULL_APART], exercises: [
+        ex('Dumbbell Bench Press', '3x6-8', 120, { step: 2, rpe: 8, note: 'Flat bench, weight is per dumbbell. Shoulder blades pinned back, 2s lowering.' }),
+        ex('Lat Pulldown', '4x8-10', 90, { step: 2.5, rpe: 8, note: 'Pull to the upper chest, full stretch at the top.' }),
+        ex('Cable Fly', '3x12', 60, { step: 2.5, rpe: 8, note: 'Weight is per side. Soft elbows, deep stretch, squeeze at the middle.' }),
+        ...LATERALS,
+        ...ARMS_SUPERSET,
+      ] },
+      { key: 'lower', emoji: '🦵', title: 'Lower', focus: 'Quads, hamstrings, glutes, calves', minutes: 60, mobility: [
+        { name: "World's Greatest Stretch", prescription: '5 each side' },
+        { name: 'Glute Bridge', prescription: '2 × 10' },
+      ], exercises: [
+        ex('Barbell Squat', '3x2-4', 180, { step: 2.5, rpe: 7, note: 'Heavy and low reps, with a rep or two left in the tank. Brace hard, controlled descent.' }),
+        ex('Romanian Deadlift', '3x2-4', 180, { step: 2.5, rpe: 7, note: 'Barbell. Hips back, bar close, stop when the hamstrings are stretched.' }),
+        ex('Kettlebell Split Squat', '3x4-6 each leg', 120, { step: 4, rpe: 8, note: 'Goblet hold. Back knee to just above the floor.' }),
+        ex('Kettlebell Single-Leg Romanian Deadlift', '3x4-6 each leg', 90, { step: 4, rpe: 8, note: 'Kettlebell in the opposite hand, hips square.' }),
+        ex('Single-Leg Glute Bridge Hold', '2x20s', 45, { note: 'Each set is 20s on each side. Hips level, squeeze hard.' }),
+        ex('Calf Raise Isohold', '3x20s', 45, { note: 'Hold at the top of a calf raise, heels as high as they go.' }),
+      ] },
+      { key: 'upperb', emoji: '🦾', title: 'Upper B', focus: 'Chest, back, shoulders, rear delts, arms', minutes: 70, mobility: [
+        PULL_APART,
+        { name: 'Scapular Pull-Up', prescription: '8', notes: 'Primes the lats for pull-ups' },
+      ], exercises: [
+        ex('Barbell Bench Press', '3x4-6', 180, { step: 2.5, rpe: 8, note: 'Feet planted, slight arch, bar to the lower chest.' }),
+        ex('Incline Dumbbell Press', '3x6-8', 120, { step: 2, rpe: 8, note: 'Weight is per dumbbell, 30–45° bench.' }),
+        ex('Pull-Up', '3xAMRAP', 120, { rpe: 8, note: 'Bodyweight. Stop each set 1–2 reps short of failure.' }),
+        ex('Cable Fly', '3x12', 60, { step: 2.5, rpe: 8, note: 'Weight is per side. Soft elbows, deep stretch.' }),
+        ...LATERALS,
+        ex('Rear Delt Fly', '2x15', 60, { step: 1, rpe: 8, note: 'Weight is per dumbbell. Lead with the elbows, no swinging.' }),
+        ...ARMS_SUPERSET,
       ] },
     ],
   },

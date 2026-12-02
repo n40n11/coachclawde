@@ -486,7 +486,7 @@ export function WeekPlanner() {
         {method === 'program' && <>
           <ProgramCards
             fits={fits}
-            shown={filterPrograms(fits, { kit: kitFilter, days: dayFilter })}
+            shown={filterPrograms(fits, { kit: kitFilter, days: dayFilter, current: currentProgram })}
             currentId={currentProgram}
             kit={kitFilter}
             days={dayFilter}
