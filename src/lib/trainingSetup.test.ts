@@ -17,7 +17,7 @@ describe('trainingSetup', () => {
     const athlete = gymAthlete()
     const changed = { ...athlete, ...withTrainingSetup(athlete, { facilities: ['weights-at-home'], daysPerWeek: 5 }) } as UserProfile
     const p = prompt(changed)
-    expect(p).toMatch(/\*\*Equipment — home only:\*\*/)
+    expect(p).toMatch(/"equipment": "home: dumbbells/)
     expect(p).not.toMatch(/full gym/)
     expect(changed.goal?.constraints).toMatchObject({ facilities: ['weights-at-home'], daysPerWeek: 5 })
   })
@@ -26,6 +26,6 @@ describe('trainingSetup', () => {
     const athlete = gymAthlete()
     const older = { ...athlete, program: undefined } as UserProfile
     expect(trainingSetup(older)).toMatchObject({ facilities: ['full-gym'], sessionMinutes: 60 })
-    expect(prompt(older)).toMatch(/\*\*Equipment:\*\* full gym/)
+    expect(prompt(older)).toMatch(/"equipment": "full gym"/)
   })
 })

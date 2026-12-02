@@ -1,11 +1,11 @@
-import type { EventKind, GoalProfile, UserProfile } from '../types'
-import { BASE_SHARE, DELOAD_EVERY_WEEKS, EVENT_METERS, FAT_LOSS_PCT_PER_WEEK, MIN_WEEKS, TAPER_WEEKS, peakWeeks, type RunVolume } from './coachingConfig'
+import type { EventKind, InjuryStatus, ProgramFacility, UserProfile } from '../types'
+import type { BasicAnswers } from './basicOnboarding'
+import { BASE_SHARE, DELOAD_EVERY_WEEKS, TAPER_WEEKS, peakWeeks } from './coachingConfig'
 import { getProgramProgress } from './programProgress'
-import { predictSeconds, vdot, describeDistance } from './zones'
-import { formatClock } from './cardioUtils'
 import { EVENT_LABEL, weeksUntil } from './goalFlow'
 import { ACTIVITY_LABEL, PUSH_UP_LABEL } from './basicOnboarding'
-
+import { ageFromBirthDate } from './dateUtils'
+import { trainingSetup } from './trainingSetup'
 
 export interface Phase {
   name: 'Base' | 'Build' | 'Peak' | 'Taper'
@@ -52,78 +52,72 @@ export function describePhases(phases: Phase[]): string {
   return phases.map((p) => `${p.name} (week${p.from === p.to ? ` ${p.from}` : `s ${p.from}–${p.to}`})`).join(' → ')
 }
 
-function eventLine(goal: GoalProfile, now: Date): string[] {
-  const ev = goal.event!
-  const name = ev.name ?? EVENT_LABEL[ev.kind]
-  const cap = name.charAt(0).toUpperCase() + name.slice(1)
-  const lines: string[] = []
-  const when = ev.date ? `on ${ev.date} (${weeksUntil(ev.date, now)} weeks from this week)` : '(no date yet: build base until I set one)'
-  let aim = ev.aim === 'time' && ev.targetSeconds ? `Aim: ${formatClock(ev.targetSeconds)}` : ev.aim === 'finish-strong' ? 'Aim: finish strong' : 'Aim: get round comfortably'
-  const meters = EVENT_METERS[ev.kind as keyof typeof EVENT_METERS]
-  const r = goal.starting.recentResult
-  if (meters && r) {
-    const pred = predictSeconds(meters, vdot(r.meters, r.seconds))
-    aim += ` (current fitness predicts ~${formatClock(pred)})`
-  }
-  lines.push(`${cap} ${when}. ${aim}.`)
-  const vol = (Object.entries({ none: [0, 0], low: [0, 10], mid: [10, 25], high: [25, 50], vhigh: [50, 80] }) as [RunVolume, number[]][])
-    .find(([, v]) => goal.starting.runKmPerWeek && v[0] === goal.starting.runKmPerWeek[0] && v[1] === goal.starting.runKmPerWeek[1])?.[0]
-  const min = vol && ev.date ? MIN_WEEKS[ev.kind as keyof typeof MIN_WEEKS]?.[vol] : undefined
-  if (min && ev.date && weeksUntil(ev.date, now) < min) {
-    lines.push('Runway is tight for this starting point: prioritise getting round safely over a time.')
-  }
-  return lines
+const STATUS_WORDS: Record<InjuryStatus, string> = { active: 'unchanged', improving: 'improving', worse: 'worse this week' }
+
+const LIFTING_WORDS = { none: 'never lifted', 'on-off': 'on and off', 'under-1y': 'under a year', '1y+': 'a year or more' } as const
+
+export function equipmentFor(f: ProgramFacility[]): string | undefined {
+  if (!f.length) return undefined
+  if (f.includes('full-gym')) return 'full gym'
+  if (f.includes('weights-at-home')) return 'home: dumbbells and a mat (more only if the notes say so); no machines, cables or barbell racks'
+  return 'bodyweight only: a mat; no weights, machines or bars'
 }
 
-export function buildGoalSection(profile: UserProfile, weekStart: Date): string | null {
-  const goal = profile.goal
-  if (!goal) return null
-  const lines: string[] = []
-
-  if (goal.event && goal.pursuit === 'event') lines.push(...eventLine(goal, weekStart))
-  else lines.push(`${goal.statement}.`)
-
-  if (goal.pursuit === 'fitness') {
-    lines.push('Priority: consistency and enjoyment over intensity; progress gently.')
-  }
-
+function blockFor(profile: UserProfile, weekStart: Date): Record<string, unknown> {
   const progress = getProgramProgress(profile, weekStart)
+  const goal = profile.goal
+  if (!goal) return { week: progress.rawWeek, of: progress.length }
+  if (progress.isComplete) return { week: progress.rawWeek, of: progress.length, phase: 'past the end of the block' }
   const phases = phaseSkeleton(progress.length, goal.pursuit === 'event' ? goal.event?.kind : undefined)
-  const phase = phaseForWeek(phases, progress.rawWeek)
-  const deload = !progress.isComplete && isDeloadWeek(phases, progress.week)
-  lines.push(
-    `Week ${progress.week} of ${progress.length} · Phase: ${describePhases(phases)}. ` +
-      (progress.isComplete
-        ? 'Past the end of the block: treat this as a continuation week.'
-        : `This week: ${phase?.name ?? 'Base'}${deload ? `, deload week (every ${DELOAD_EVERY_WEEKS}th)` : ''}.`),
-  )
-
-  const s = goal.starting
-  const facts: string[] = [`experience ${s.level}`]
-  if (s.activity) facts.push(ACTIVITY_LABEL[s.activity].toLowerCase())
-  if (s.pushUps) facts.push(s.pushUps === '0' ? 'can’t do a press-up yet' : `${PUSH_UP_LABEL[s.pushUps]} press-ups in one go`)
-  if (s.runKmPerWeek) facts.push(s.runKmPerWeek[1] === 0 ? 'not running yet' : `running ${s.runKmPerWeek[0]}–${s.runKmPerWeek[1]} km/week`)
-  if (s.trainingHoursPerWeek) facts.push(`training ${s.trainingHoursPerWeek[0]}–${s.trainingHoursPerWeek[1]} h/week`)
-  if (s.lifting) facts.push(`lifting ${s.lifting}`)
-  if (s.recentResult) facts.push(`recent ${describeDistance(s.recentResult.meters)} ${formatClock(s.recentResult.seconds)}`)
-  if (goal.strength?.lifts?.length) facts.push(`best lifts ${goal.strength.lifts.map((l) => `${l.name} ${l.kg}kg × ${l.reps}`).join(', ')}`)
-  lines.push(`Starting point: ${facts.join(', ')}.`)
-
-  if (goal.physique) {
-    const [lo, hi] = FAT_LOSS_PCT_PER_WEEK
-    lines.push(goal.physique.change === 'build-muscle'
-      ? 'Hypertrophy-led strength with enough conditioning to stay fit.'
-      : `Hypertrophy-led strength plus conditioning; expect fat loss of about ${lo}–${hi}% of body weight a week${goal.physique.byDate ? ` by ${goal.physique.byDate}` : ''}.`)
+  return {
+    week: progress.week,
+    of: progress.length,
+    phase: phaseForWeek(phases, progress.week)?.name ?? 'Base',
+    deload: isDeloadWeek(phases, progress.week),
   }
+}
 
-  if (goal.sport) {
-    const fixed = goal.sport.fixed.length ? goal.sport.fixed.map((f) => `${f.day} ${f.kind}`).join(', ') : 'none'
-    lines.push(`${goal.sport.name}, ${goal.sport.season}-season. Days already taken: ${fixed} — don't plan on them${goal.sport.fixed.some((f) => f.kind === 'match') ? ', and never put heavy lower-body work within 48 h before a match' : ''}. Wants from extra training: ${goal.sport.wants.join(', ') || '—'}.`)
+function eventFor(profile: UserProfile, weekStart: Date): string | undefined {
+  const ev = profile.goal?.pursuit === 'event' ? profile.goal.event : undefined
+  if (!ev) return undefined
+  const name = ev.name ?? EVENT_LABEL[ev.kind]
+  const cap = name.charAt(0).toUpperCase() + name.slice(1)
+  return ev.date ? `${cap} on ${ev.date} (${weeksUntil(ev.date, weekStart)} weeks away)` : `${cap} (no date yet)`
+}
+
+export function profileForPrompt(profile: UserProfile, weekStart: Date): Record<string, unknown> {
+  const goal = profile.goal
+  const s = goal?.starting
+  const basic = (goal?.answers as { basic?: BasicAnswers } | undefined)?.basic
+  const status = goal?.health.injuryStatus ?? {}
+  const notes = basic ? basic.notes.trim().replace(/\s+/g, ' ') : !goal ? profile.fitnessBackground.trim() : ''
+  const sport = goal?.sport
+  const data: Record<string, unknown> = {
+    goal: goal?.statement ?? (profile.goals.join('; ') || undefined),
+    event: eventFor(profile, weekStart),
+    sport: sport && {
+      name: sport.name,
+      season: `${sport.season}-season`,
+      ...(sport.fixed.length ? { fixedDays: sport.fixed.map((f) => `${f.day} ${f.kind}`) } : {}),
+      ...(sport.wants.length ? { wants: sport.wants } : {}),
+    },
+    sex: profile.sex !== 'other' ? profile.sex : undefined,
+    age: ageFromBirthDate(profile.birthDate, weekStart),
+    heightCm: profile.heightCm > 0 ? profile.heightCm : undefined,
+    weightKg: profile.weightKg > 0 ? +profile.weightKg.toFixed(1) : undefined,
+    experience: s?.level ?? profile.experienceLevel,
+    currentActivity: s?.activity && ACTIVITY_LABEL[s.activity].toLowerCase(),
+    pushUpsInOneGo: s?.pushUps && PUSH_UP_LABEL[s.pushUps],
+    lifting: s?.lifting && LIFTING_WORDS[s.lifting],
+    runningKmPerWeek: s?.runKmPerWeek && s.runKmPerWeek[1] > 0 ? `${s.runKmPerWeek[0]}–${s.runKmPerWeek[1]}` : undefined,
+    trainingHoursPerWeek: s?.trainingHoursPerWeek && `${s.trainingHoursPerWeek[0]}–${s.trainingHoursPerWeek[1]}`,
+    bestLifts: goal?.strength?.lifts?.length ? goal.strength.lifts.map((l) => `${l.name} ${l.kg}kg × ${l.reps}`) : undefined,
+    equipment: equipmentFor(trainingSetup(profile).facilities),
+    coachingStyle: profile.program?.coachingStyle,
+    injuries: profile.injuries.length ? profile.injuries.map((i) => (status[i] ? `${i} (${STATUS_WORDS[status[i]]})` : i)) : undefined,
+    medicalFlag: goal?.health.conservative ? 'not yet cleared by a GP or physio' : undefined,
+    block: blockFor(profile, weekStart),
+    notes: notes || undefined,
   }
-
-  if (goal.health.conservative) {
-    lines.push('Medical flag, not yet cleared by a GP or physio: moderate intensity only, no maximal efforts, whatever the coaching style.')
-  }
-
-  return lines.map((l) => `- ${l}`).join('\n')
+  return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined && v !== ''))
 }

@@ -314,7 +314,7 @@ things are the way they are.
   - decoration animates only under `prefers-reduced-motion: no-preference`
     (or `motion-safe:`), and nothing loops for more than 5 seconds.
 - `src/lib/` — pure helpers: `promptBuilder` (builds the **self-contained** plan
-  prompt — embeds profile + summarised history), `historySummary` (bounds that
+  prompt — embeds profile + recent history as JSON), `historySummary` (bounds that
   history so the prompt isn't overloaded), `supabase` (client) + `supabaseSync`
   (push/pull rows), `weekUtils`/`dateUtils`, `cardioUtils`, `units` (kg/lb and km/mi display conversion; data stays metric), `export`, `nanoid`, `programOptions`
   (shared labels for the program preference enums).
@@ -344,7 +344,7 @@ things are the way they are.
     `blockLengthWeeks`. Prompt tests use athletes it built, saved in
     `lib/legacyGoalProfiles.testdata`, since older accounts still have goals
     like theirs.
-  - `lib/goalPrompt` — the prompt's Goal section and the phase skeleton.
+  - `lib/goalPrompt` — the prompt's `<user_profile>` JSON (`profileForPrompt`) and the phase skeleton.
     `lib/goalProfile` — zones / measurement helpers and the legacy mapping.
   - `lib/workout` (reads older plans' structured workouts and converts legacy
     `intervals[]`), `lib/zones` (VDOT pace zones), `lib/audioCues` (Web Audio
