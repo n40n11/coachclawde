@@ -91,6 +91,21 @@ export function mergeRemote(local: SyncedData, outbox: OutboxEntry[], remote: Re
 }
 
 /**
+ * Runs `run` one call at a time: a call made while another is in flight waits
+ * for it. Flushes go through this, so pushes reach the database in the order
+ * they were made and a slow earlier autosave can't overwrite a newer workout.
+ */
+export function oneAtATime<A extends unknown[], T>(run: (...args: A) => Promise<T>): (...args: A) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve()
+  return (...args) => {
+    const go = () => run(...args)
+    const next = last.then(go, go)
+    last = next.catch(() => {})
+    return next
+  }
+}
+
+/**
  * Pushes every pending change, reading each record as it is now. Returns the
  * entries that are still pending: those whose push failed. A change recorded
  * meanwhile has a new `seq` and is cleared by the caller only if it matches.

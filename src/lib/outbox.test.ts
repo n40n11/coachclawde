@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PROFILE_ID, flushOutbox, mergeRemote, recordChange, seedOutbox, type OutboxEntry, type Pusher, type SyncedData } from './outbox'
+import { PROFILE_ID, flushOutbox, mergeRemote, oneAtATime, recordChange, seedOutbox, type OutboxEntry, type Pusher, type SyncedData } from './outbox'
 import { DEFAULT_PROFILE } from './profileData'
 import type { LoggedSession, UserProfile, WeekPlan } from '../types'
 
@@ -86,6 +86,31 @@ describe('flushOutbox', () => {
     const outbox = record(['sessions', 'w1', 'upsert'], ['plans', 'p1', 'upsert'])
     const left = await flushOutbox(outbox, data({ loggedSessions: [log('w1')], weekPlans: [plan('p1')] }), fakeDb(['session:w1:complete']).push)
     expect(left.map((e) => e.id)).toEqual(['w1'])
+  })
+
+  it('keeps the newest workout in the account when an earlier autosave is slower', async () => {
+    const account = new Map<string, LoggedSession>()
+    let releaseFirst = () => {}
+    const firstHeld = new Promise<void>((r) => (releaseFirst = r))
+    let pushes = 0
+    const push: Pusher = {
+      ...fakeDb().push,
+      session: async (s) => {
+        if (pushes++ === 0) await firstHeld // the first autosave is on a slow connection
+        account.set(s.id, s)
+      },
+    }
+    let onPhone = data({ loggedSessions: [log('w1', { status: 'in-progress' })] })
+    const flush = oneAtATime(() => flushOutbox(record(['sessions', 'w1', 'upsert']), onPhone, push))
+
+    const first = flush()
+    await new Promise((r) => setTimeout(r)) // its push is now in flight
+    onPhone = data({ loggedSessions: [log('w1')] }) // the last set is ticked: the workout is complete
+    const second = flush()
+    releaseFirst()
+    await Promise.all([first, second])
+
+    expect(account.get('w1')?.status).toBe('complete')
   })
 
   it('records only the latest change to a record', () => {
