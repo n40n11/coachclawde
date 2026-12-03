@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRestTimer } from '../../hooks/useRestTimer'
 import { useModal } from '../../hooks/useModal'
 import { secondsToDisplay } from '../../lib/dateUtils'
@@ -9,26 +9,15 @@ import { useSettingsStore } from '../../store/useSettingsStore'
 import { enableRestAlerts, prepareRestAlerts, restAlertSupport } from '../../lib/restAlerts'
 import { useFlick } from '../../hooks/useFlick'
 import { rubberBand } from '../../lib/swipe'
-import { SheetContext } from './sheetMotion'
 
 export function RestTimerOverlay() {
   const { remaining, progress, isActive, label, skipTimer } = useRestTimer()
   const minimised = useSettingsStore((s) => s.restTimerMinimised)
   const setMinimised = useSettingsStore((s) => s.setRestTimerMinimised)
-  const sheet = useContext(SheetContext)
   const barRef = useRef<HTMLButtonElement>(null)
-  const dockRef = useRef<HTMLDivElement>(null)
   const focusBar = useRef(false)
-  const drag = useFlick({ up: () => setMinimised(false), left: sheet?.dismiss })
+  const drag = useFlick({ up: () => setMinimised(false) })
   const lift = rubberBand(drag.y, 40)
-  const [span, setSpan] = useState(0)
-  const squeezing = drag.dragging && drag.x < 0 && span > 0
-  const squeeze = squeezing ? Math.min(1, -drag.x / span) : null
-  const follow = sheet?.follow
-  useEffect(() => {
-    follow?.(squeeze)
-  }, [follow, squeeze])
-  useEffect(() => () => follow?.(null), [follow])
 
   useEffect(() => {
     if (!focusBar.current) return
@@ -43,36 +32,16 @@ export function RestTimerOverlay() {
   const pulse = remaining <= 5 ? 'timer-pulse' : ''
 
   if (minimised) {
-    const p = sheet?.progress ?? 0
-    const still = drag.dragging || sheet?.dragging
-    const ease = still ? '' : 'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
-    const squeezeBy = `calc((100% - var(--tabbar-h)) * ${p})`
     return (
       <FixedLayer>
         <div
-          ref={dockRef}
           {...drag.handlers}
-          onPointerDown={(e) => {
-            const el = dockRef.current
-            if (el) setSpan(el.offsetWidth - el.offsetHeight)
-            drag.handlers.onPointerDown(e)
-          }}
           style={{ transform: lift ? `translateY(${lift}px)` : undefined }}
-          className={`${p ? '' : 'vt-workout-timer'} absolute tabbar-dock z-40 slide-up touch-none select-none ${
-            still ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+          className={`absolute tabbar-dock z-40 slide-up touch-none select-none rounded-(--tabbar-radius) bg-[#161616] ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50 ${
+            drag.dragging ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
           }`}
         >
-          <div
-            aria-hidden
-            style={{ width: `calc(100% - ${squeezeBy})` }}
-            className={`absolute inset-y-0 left-0 rounded-(--tabbar-radius) bg-[#161616] ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50 ${
-              ease && `transition-[width] ${ease}`
-            }`}
-          />
-          <div
-            style={{ clipPath: `inset(0 ${squeezeBy} 0 0 round var(--tabbar-radius))` }}
-            className={`relative h-full flex items-center gap-1 p-(--tabbar-pad) ${ease && `transition-[clip-path] ${ease}`}`}
-          >
+          <div className="h-full flex items-center gap-1 p-(--tabbar-pad)">
             <button
               ref={barRef}
               onClick={() => setMinimised(false)}
@@ -141,7 +110,7 @@ function RestCard({
           tabIndex={-1}
           {...drag.handlers}
           style={{ transform: drop ? `translateY(${drop}px)` : undefined }}
-          className={`vt-workout-timer relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 slide-up outline-none touch-none select-none ${
+          className={`relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 slide-up outline-none touch-none select-none ${
             drag.dragging ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
           }`}
         >
