@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Activity, ArrowDown, ArrowLeft, ArrowUp, Maximize, Minimize, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -12,6 +12,10 @@ import { defaults, PARTICLES } from '../animation-lab/settings'
 import type { LabSettings } from '../animation-lab/settings'
 import { simulations } from '../animation-lab/simulation'
 import license from '../animation-lab/upstream/LICENSE.txt?raw'
+import { TrialPicker, WorkoutTrial } from '../animation-lab/WorkoutTrial'
+import { scheduleEarcon, unlockAudio } from '../lib/audioCues'
+import type { TrialOptions } from '../animation-lab/WorkoutTrial'
+import type { Mode, Trial } from '../animation-lab/trial'
 import './AnimationLab.css'
 
 const layouts = { full: 'Full screen', rest: 'Rest bar', dock: 'Workout dock' } as const
@@ -52,6 +56,21 @@ export function AnimationLab() {
   const [frame, setFrame] = useState<{ fps: number; ms: number }>()
   const [status, setStatus] = useState<{ text: string; failed?: boolean }>({ text: 'Loading simulation' })
   const [retry, setRetry] = useState(0)
+  const [trialMode, setTrialMode] = useState<Mode>()
+  const [results, setResults] = useState<Trial[]>([])
+  const trialSimulation = useRef(initialSimulation)
+  const trialOptions = useRef<TrialOptions>({ reactive: true, sound: false })
+  const trialCue = useCallback((phase: LabEvent) => {
+    setSimulation(!trialOptions.current.reactive || phase === 'active' ? trialSimulation.current : events[phase].simulation)
+    if (trialOptions.current.sound) {
+      return scheduleEarcon(phase === 'complete' ? 'done' : phase === 'rest' ? 'recover' : 'pip', 0, { vibrate: false }).cancel
+    }
+  }, [])
+  function closeTrial() {
+    setTrialMode(undefined)
+    setExpanded(false)
+    setSimulation(trialSimulation.current)
+  }
   const panel = useRef<HTMLElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null)
@@ -77,8 +96,8 @@ export function AnimationLab() {
   }, [simulation, retry])
 
   useEffect(() => {
-    renderer.current?.configure(settings)
-  }, [settings, retry])
+    renderer.current?.configure(trialMode && matchMedia('(prefers-reduced-motion: reduce)').matches ? { ...settings, paused: true } : settings)
+  }, [settings, retry, trialMode])
 
   useEffect(() => {
     if (deadline === undefined) return
@@ -144,8 +163,12 @@ export function AnimationLab() {
               <section ref={panel} className="lab-stage" data-layout={layout} data-expanded={expanded}
                 tabIndex={expanded ? -1 : undefined} role={expanded ? 'dialog' : undefined}
                 aria-modal={expanded || undefined} aria-label="Particle stage">
-                {expanded && <ExpandedStage panel={panel} close={() => setExpanded(false)} />}
+                {expanded && <ExpandedStage panel={panel} close={trialMode ? closeTrial : () => setExpanded(false)} />}
                 <div ref={host} className="lab-canvas" aria-hidden="true" />
+                {trialMode ? <WorkoutTrial mode={trialMode} cue={trialCue} close={closeTrial} finish={result => {
+                  setResults(previous => [...previous, result])
+                  closeTrial()
+                }} /> : <>
                 <div className="lab-stage-handle" {...flick.handlers} style={{ transform: flickOffset }}>
                   <button type="button" onClick={() => changeLayout(layout === 'full' ? 'rest' : 'full')}
                     aria-label={layout === 'full' ? 'Minimise to rest bar' : 'Restore full screen preview'}>
@@ -162,6 +185,7 @@ export function AnimationLab() {
                     {expanded ? <Minimize size={18} /> : <Maximize size={18} />}
                   </button>
                 )}
+                </>}
               </section>
             </div>
             <div className="lab-preview-footer">
@@ -174,6 +198,16 @@ export function AnimationLab() {
             </div>
           </section>
 
+          <TrialPicker results={results} start={(mode, options) => {
+            trialOptions.current = options
+            if (options.sound) unlockAudio()
+            trialSimulation.current = simulation
+            setDeadline(undefined)
+            setEvent(undefined)
+            setTrialMode(mode)
+            setLayout('full')
+            setExpanded(true)
+          }} />
           <section className="lab-card lab-panel">
             <h2>Workout events</h2>
             <div className="lab-events">
