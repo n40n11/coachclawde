@@ -67,13 +67,33 @@ async function rpc<T>(name: string, args?: Record<string, string | number | bool
   return data
 }
 
-export async function getFriendLink(userId: string): Promise<string> {
-  const { error: createError } = await client().from('friend_links')
-    .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
-  if (createError) throw new Error('Could not create an invite link. Please try again.')
-  const { data, error } = await client().from('friend_links').select('code').eq('user_id', userId).single()
-  if (error) throw new Error('Could not load your invite link. Please try again.')
-  return data.code
+export interface FriendLinkStore {
+  read(): Promise<string | null>
+  create(): Promise<void>
+}
+
+export async function friendLinkCode(links: FriendLinkStore): Promise<string> {
+  const existing = await links.read()
+  if (existing) return existing
+  await links.create()
+  const code = await links.read()
+  if (!code) throw new Error('Could not load your invite link. Please try again.')
+  return code
+}
+
+export function getFriendLink(userId: string): Promise<string> {
+  return friendLinkCode({
+    async read() {
+      const { data, error } = await client().from('friend_links').select('code').eq('user_id', userId).maybeSingle()
+      if (error) throw new Error('Could not load your invite link. Please try again.')
+      return data?.code ?? null
+    },
+    async create() {
+      const { error } = await client().from('friend_links')
+        .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+      if (error) throw new Error('Could not create an invite link. Please try again.')
+    },
+  })
 }
 
 export class InvalidFriendLink extends Error {
@@ -113,12 +133,10 @@ export function loadAthleteProfile(target: string) {
   return rpc<AthleteProfile | null>('athlete_profile', { target })
 }
 
-export async function loadIncomingFriendRequests(userId: string): Promise<AthleteSummary[]> {
-  const { data, error } = await client().from('friend_requests').select('from_id')
-    .eq('to_id', userId).order('created_at', { ascending: false })
+export async function loadIncomingFriendRequests(): Promise<AthleteSummary[]> {
+  const { data, error } = await client().rpc('incoming_friend_requests')
   if (error) throw new Error('Could not load friend requests. Please try again.')
-  const profiles = await Promise.all(data.map(({ from_id }) => loadAthleteProfile(from_id)))
-  return profiles.filter((profile): profile is AthleteProfile => profile?.relation === 'incoming')
+  return data ?? []
 }
 
 export function loadAthleteFriends(target: string) {
