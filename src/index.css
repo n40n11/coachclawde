@@ -530,8 +530,10 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* Beta feedback banner (components/layout/BetaBanner): a full-width strip at
-   the very top that pushes the page down. In the installed iPhone app the
+/* Beta feedback banner (components/layout/BetaBanner), home page only: a
+   full-width strip that pushes the page down. On a phone it sits at the very
+   top; at sidebar widths it sits just below the top bar, across the full width
+   (sidebar included). In the installed iPhone app the
    page runs under the status bar, so the banner starts below it, and it
    overlaps the top safe-area padding of the screen under it (`pt-safe`, empty
    by design) so that gap isn't doubled. Above sticky headers (z-40) so they
@@ -553,6 +555,15 @@ h1[tabindex="-1"]:focus {
 .beta-banner:focus-visible {
   outline: 2px solid #dbeafe;
   outline-offset: -4px;
+}
+/* Under the top bar, which already clears the status bar: no safe-area
+   padding, and it slides under the sticky top bar as the page scrolls. */
+@container app (width >= 48rem) {
+  .beta-banner {
+    z-index: 39;
+    padding-top: 7px;
+    margin-bottom: 0;
+  }
 }
 
 /* Clawde "flying" from the finish screen up to where it lives on the home

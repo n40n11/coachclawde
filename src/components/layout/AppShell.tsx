@@ -47,10 +47,10 @@ export function AppShell({ children, pageRef, loading = false }: {
   return (
     <div className="app-shell flex min-h-svh flex-col">
       {chrome && <TopBar home={pathname === '/'} />}
+      <BetaBannerSlot />
       <div className="flex flex-1">
         {chrome && <SideRail compactPanel={!loading && wide && !desktop} workout={workout} />}
         <div className="flex min-w-0 flex-1 flex-col">
-          <BetaBannerSlot />
           <div className="mx-auto flex w-full max-w-5xl flex-1">
             <main className="app-main flex-1 min-w-0 @3xl/app:pr-(--safe-right) @5xl/app:pr-0">
               <div ref={pageRef} className="w-full max-w-md @3xl/app:max-w-xl @5xl/app:max-w-2xl mx-auto min-h-svh relative">

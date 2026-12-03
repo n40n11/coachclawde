@@ -54,12 +54,12 @@ describe('activeDestination', () => {
 })
 
 describe('showsBetaBanner', () => {
-  it('shows on the main screens', () => {
-    for (const path of ['/', '/workout', '/you/progress', '/settings']) expect(showsBetaBanner(path)).toBe(true)
+  it('shows on the home page', () => {
+    expect(showsBetaBanner('/')).toBe(true)
   })
 
-  it('hides where leaving for WhatsApp would interrupt a task', () => {
-    for (const path of ['/session/abc', '/plan', '/program/edit', '/onboarding']) expect(showsBetaBanner(path)).toBe(false)
+  it('hides on every other screen', () => {
+    for (const path of ['/workout', '/you/progress', '/settings', '/session/abc', '/plan', '/program/edit', '/onboarding']) expect(showsBetaBanner(path)).toBe(false)
   })
 })
 
