@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Dumbbell, RefreshCw, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -10,6 +10,7 @@ import { FriendsSheet } from '../components/feed/FriendsSheet'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
 import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
+import { deviceShareTarget, getFriendLink, inviteShare, inviteUrl, shareInvite, type PendingJoinOutcome } from '../lib/friends'
 
 const example: WorkoutPost = {
   author_id: 'demo',
@@ -54,6 +55,10 @@ function FriendsFeed({ userId }: { userId: string }) {
   const [friendsOpen, setFriendsOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<WorkoutPost>()
   const [removeError, setRemoveError] = useState('')
+  const [link, setLink] = useState<string>()
+  const [notice, setNotice] = useState('')
+  const location = useLocation()
+  const join = (location.state as { join?: PendingJoinOutcome } | null)?.join
   const loading = result?.revision !== revision
 
   function refresh() {
@@ -89,6 +94,20 @@ function FriendsFeed({ userId }: { userId: string }) {
     return () => request.abort()
   }, [revision, userId])
 
+  useEffect(() => {
+    let active = true
+    void getFriendLink(userId).then((code) => { if (active) setLink(inviteUrl(window.location.origin, code)) }, () => {})
+    return () => { active = false }
+  }, [userId])
+
+  async function invite() {
+    setNotice('')
+    if (!link) return setFriendsOpen(true)
+    const outcome = await shareInvite(inviteShare(link), deviceShareTarget())
+    if (outcome === 'copied') setNotice('Invite copied. Paste it to a friend.')
+    if (outcome === 'failed') setFriendsOpen(true)
+  }
+
   async function remove(post: WorkoutPost) {
     setSelectedPost(undefined)
     setRemoveError('')
@@ -108,7 +127,12 @@ function FriendsFeed({ userId }: { userId: string }) {
         </Button>
       } />
       <div className="pb-tabbar">
-        <FriendPrompt onAdd={() => setFriendsOpen(true)} />
+        <FriendPrompt onAdd={() => void invite()} onOpen={() => setFriendsOpen(true)} />
+        <p role="status" className="px-4 pt-3 text-sm text-[#a8a29e] empty:hidden">
+          {notice || (join && ('joined' in join
+            ? `You and ${join.joined} are now friends.`
+            : 'That invite link no longer works. Ask your friend to send theirs again.'))}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#252525] px-4 py-1">
           <h2 className="text-sm font-semibold text-[#f5f5f0]">Workout activity</h2>
           <Link to="/you/past-activities" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#e39479] hover:underline">
@@ -136,7 +160,10 @@ function FriendsFeed({ userId }: { userId: string }) {
           ))}
         </section>
       </div>
-      {friendsOpen && <FriendsSheet userId={userId} onClose={() => setFriendsOpen(false)} onChange={refresh} />}
+      {friendsOpen && (
+        <FriendsSheet userId={userId} link={link} onClose={() => setFriendsOpen(false)} onChange={refresh}
+          onReset={(code) => setLink(inviteUrl(window.location.origin, code))} />
+      )}
       {selectedPost && (
         <ConfirmDialog icon={<Trash2 size={18} aria-hidden />} title="Remove this post?" confirmLabel="Remove" danger
           onConfirm={() => void remove(selectedPost)} onCancel={() => setSelectedPost(undefined)}>
@@ -147,7 +174,7 @@ function FriendsFeed({ userId }: { userId: string }) {
   )
 }
 
-function FriendPrompt({ onAdd }: { onAdd?: () => void }) {
+function FriendPrompt({ onAdd, onOpen }: { onAdd?: () => void; onOpen?: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252525] bg-[#121110] px-4 py-4">
       <div className="flex min-w-36 flex-1 items-center gap-3">
@@ -156,13 +183,16 @@ function FriendPrompt({ onAdd }: { onAdd?: () => void }) {
         </span>
         <div>
           <p className="text-sm font-semibold text-[#f5f5f0]">Friends</p>
-          <p className="text-xs leading-relaxed text-[#a8a29e]">{onAdd ? 'See their workouts and tag them in yours.' : 'Connect an account to add friends.'}</p>
+          <p className="text-xs leading-relaxed text-[#a8a29e]">{onAdd ? "Send your link. Friends see each other's workouts." : 'Connect an account to add friends.'}</p>
         </div>
       </div>
       {onAdd && (
-        <Button variant="secondary" size="sm" className="min-h-11 whitespace-nowrap" onClick={onAdd}>
-          <UserRoundPlus size={16} aria-hidden /> Add friends
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" size="sm" className="min-h-11 whitespace-nowrap" onClick={onOpen}>Friends</Button>
+          <Button size="sm" className="min-h-11 whitespace-nowrap" onClick={onAdd}>
+            <UserRoundPlus size={16} aria-hidden /> Add friends
+          </Button>
+        </div>
       )}
     </div>
   )

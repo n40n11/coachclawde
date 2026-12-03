@@ -177,6 +177,11 @@ things are the way they are.
 - `src/lib/friends` owns invite links, pending joins, requests and profile reads.
   Migration `0012_friend_links_and_profiles.sql` enforces who can see each part
   of a profile. See [ADR 0021](adr/0021-friend-profile-visibility.md).
+  A link opens `/join/:code` (`pages/Join`, outside sign-in), which saves the
+  code as a pending join and, signed out, shows sign-up as "Join Bob on Coach
+  Clawde". `hooks/usePendingJoin` (in `MainApp`, so after sign-in and
+  onboarding) accepts it and opens the feed. "Add friends" on the feed shares
+  the link (`shareInvite`: share sheet, else copy).
 - `src/types/index.ts` — **single source of truth** for all data shapes
   (`WeekPlan`, `PlannedSession`, `LoggedSession`, etc.). The schema documented in
   `CLAUDE.md` mirrors these types; if you change one, update the other so the two

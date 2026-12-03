@@ -15,6 +15,7 @@ import { You } from './pages/You'
 import { Home } from './pages/Home'
 import { Session } from './pages/Session'
 import { useKeyboardInset } from './hooks/useKeyboardInset'
+import { usePendingJoin } from './hooks/usePendingJoin'
 import { lazyPage } from './lib/lazyPage'
 import { focusNewScreen } from './lib/viewTransition'
 import { resetDocumentTitle } from './hooks/useDocumentTitle'
@@ -24,6 +25,7 @@ import { isSupabaseConfigured } from './lib/supabase'
 
 const Feed = lazyPage(() => import('./pages/Feed'), 'Feed')
 const Login = lazyPage(() => import('./pages/Login'), 'Login')
+const Join = lazyPage(() => import('./pages/Join'), 'Join')
 const SetPassword = lazyPage(() => import('./pages/SetPassword'), 'SetPassword')
 const Onboarding = lazyPage(() => import('./pages/Onboarding'), 'Onboarding')
 const WeekPlanner = lazyPage(() => import('./pages/WeekPlanner'), 'WeekPlanner')
@@ -51,6 +53,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<PhoneColumn><Login /></PhoneColumn>} />
             <Route path="/signup" element={<PhoneColumn><Login key="sign-up" startMode="sign-up" /></PhoneColumn>} />
+            <Route path="/join/:code" element={<PhoneColumn><Join /></PhoneColumn>} />
             <Route
               path="/*"
               element={
@@ -158,6 +161,7 @@ function MainApp() {
   const [under, setUnder] = useState<Location | null>(workout ? null : location)
   if (!workout && under !== location) setUnder(location)
   const background = workout ? under ?? WORKOUT_UNDER : location
+  usePendingJoin()
   return (
     <div className="flex min-h-svh">
       <SideNav />
