@@ -60,6 +60,7 @@ export default defineConfig(({ mode }) => {
     'import.meta.env.VITE_ENABLE_MAGIC_LINK': JSON.stringify(ENABLE_MAGIC_LINK),
     'import.meta.env.VITE_BETA_FEEDBACK_URL': JSON.stringify(BETA_FEEDBACK_URL),
     'import.meta.env.VITE_DEMO_DATA': JSON.stringify(DEMO_DATA ? 'true' : ''),
+    'import.meta.env.VITE_ANIMATION_LAB': JSON.stringify(env.VERCEL_ENV === 'preview' || pick('VITE_ANIMATION_LAB') === 'true' ? 'true' : ''),
     'import.meta.env.VITE_STRENGTH_ENGINE': JSON.stringify(STRENGTH_ENGINE),
   },
   plugins: [

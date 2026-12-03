@@ -1,0 +1,462 @@
+[
+  {
+    "id": "aizawa-attractor",
+    "name": "Aizawa Attractor"
+  },
+  {
+    "id": "ant-colony",
+    "name": "Ant Colony"
+  },
+  {
+    "id": "apollonian-gasket",
+    "name": "Apollonian Gasket"
+  },
+  {
+    "id": "attractor-morph",
+    "name": "Attractor Morph"
+  },
+  {
+    "id": "audio-terrain",
+    "name": "Audio Terrain"
+  },
+  {
+    "id": "aurora",
+    "name": "Aurora Borealis"
+  },
+  {
+    "id": "bifurcation",
+    "name": "Bifurcation"
+  },
+  {
+    "id": "black-hole",
+    "name": "Black Hole"
+  },
+  {
+    "id": "blood-flow",
+    "name": "Blood Flow"
+  },
+  {
+    "id": "burke-shaw",
+    "name": "Burke-Shaw Attractor"
+  },
+  {
+    "id": "bz-spirals",
+    "name": "BZ Spirals"
+  },
+  {
+    "id": "calabi-yau",
+    "name": "Calabi-Yau"
+  },
+  {
+    "id": "chaotic-billiards",
+    "name": "Chaotic Billiards"
+  },
+  {
+    "id": "chen-attractor",
+    "name": "Chen Attractor"
+  },
+  {
+    "id": "chladni",
+    "name": "Chladni Patterns"
+  },
+  {
+    "id": "chua-attractor",
+    "name": "Chua Attractor"
+  },
+  {
+    "id": "clifford-attractor",
+    "name": "Clifford Attractor"
+  },
+  {
+    "id": "conformal-flow",
+    "name": "Conformal Flow"
+  },
+  {
+    "id": "convection",
+    "name": "Convection"
+  },
+  {
+    "id": "coral-reef",
+    "name": "Coral Reef"
+  },
+  {
+    "id": "cosmic-web",
+    "name": "Cosmic Web"
+  },
+  {
+    "id": "crystal-growth",
+    "name": "Crystal Growth"
+  },
+  {
+    "id": "curl-noise",
+    "name": "Curl Noise Flow"
+  },
+  {
+    "id": "dadras-attractor",
+    "name": "Dadras Attractor"
+  },
+  {
+    "id": "dejong-attractor",
+    "name": "De Jong Attractor"
+  },
+  {
+    "id": "diffusion",
+    "name": "Diffusion"
+  },
+  {
+    "id": "dna-helix",
+    "name": "DNA Helix"
+  },
+  {
+    "id": "dna-replication",
+    "name": "DNA Replication"
+  },
+  {
+    "id": "doppler-effect",
+    "name": "Doppler Effect"
+  },
+  {
+    "id": "double-pendulum",
+    "name": "Double Pendulum"
+  },
+  {
+    "id": "earthquake",
+    "name": "Earthquake"
+  },
+  {
+    "id": "em-wave",
+    "name": "EM Wave"
+  },
+  {
+    "id": "fibonacci-sphere",
+    "name": "Fibonacci Sphere"
+  },
+  {
+    "id": "fireflies",
+    "name": "Fireflies"
+  },
+  {
+    "id": "fireworks",
+    "name": "Fireworks"
+  },
+  {
+    "id": "fish-swarm",
+    "name": "Fish Swarm"
+  },
+  {
+    "id": "flower-of-life",
+    "name": "Flower of Life"
+  },
+  {
+    "id": "four-wing-attractor",
+    "name": "Four-Wing Attractor"
+  },
+  {
+    "id": "fourier-epicycles",
+    "name": "Fourier Epicycles"
+  },
+  {
+    "id": "fractal-tree",
+    "name": "Fractal Tree"
+  },
+  {
+    "id": "galaxy-collision",
+    "name": "Galaxy Collision"
+  },
+  {
+    "id": "galaxy-spiral",
+    "name": "Galaxy Spiral"
+  },
+  {
+    "id": "geometric-paradox",
+    "name": "Geometric Paradox"
+  },
+  {
+    "id": "gradient-descent",
+    "name": "Gradient Descent"
+  },
+  {
+    "id": "gravitational-lensing",
+    "name": "Gravitational Lensing"
+  },
+  {
+    "id": "gravitational-waves",
+    "name": "Gravitational Waves"
+  },
+  {
+    "id": "gyroid",
+    "name": "Gyroid"
+  },
+  {
+    "id": "halvorsen-attractor",
+    "name": "Halvorsen Attractor"
+  },
+  {
+    "id": "hopalong-attractor",
+    "name": "Hopalong Attractor"
+  },
+  {
+    "id": "hopf-fibration",
+    "name": "Hopf Fibration"
+  },
+  {
+    "id": "jellyfish",
+    "name": "Jellyfish"
+  },
+  {
+    "id": "kelvin-helmholtz",
+    "name": "Kelvin-Helmholtz"
+  },
+  {
+    "id": "klein-bottle",
+    "name": "Klein Bottle"
+  },
+  {
+    "id": "kuramoto-sync",
+    "name": "Kuramoto Sync"
+  },
+  {
+    "id": "lichtenberg",
+    "name": "Lichtenberg"
+  },
+  {
+    "id": "lissajous",
+    "name": "3D Lissajous"
+  },
+  {
+    "id": "lorentz-force",
+    "name": "Lorentz Force"
+  },
+  {
+    "id": "lorenz-attractor",
+    "name": "Lorenz Attractor"
+  },
+  {
+    "id": "lu-chen-attractor",
+    "name": "Lu-Chen Attractor"
+  },
+  {
+    "id": "magnetic-field",
+    "name": "Magnetic Field"
+  },
+  {
+    "id": "magnetic-pendulum",
+    "name": "Magnetic Pendulum"
+  },
+  {
+    "id": "magnetic-reconnection",
+    "name": "Magnetic Reconnection"
+  },
+  {
+    "id": "mandala",
+    "name": "Mandala"
+  },
+  {
+    "id": "menger-sponge",
+    "name": "Menger Sponge"
+  },
+  {
+    "id": "metaballs",
+    "name": "Metaballs"
+  },
+  {
+    "id": "mitosis",
+    "name": "Mitosis"
+  },
+  {
+    "id": "mobius-flow",
+    "name": "Mobius Flow"
+  },
+  {
+    "id": "murmuration",
+    "name": "Murmuration"
+  },
+  {
+    "id": "n-body",
+    "name": "N-Body Gravity"
+  },
+  {
+    "id": "neural-dendrites",
+    "name": "Neural Dendrites"
+  },
+  {
+    "id": "neural-network",
+    "name": "Neural Network"
+  },
+  {
+    "id": "newtons-rings",
+    "name": "Newton's Rings"
+  },
+  {
+    "id": "nose-hoover",
+    "name": "Nose-Hoover Attractor"
+  },
+  {
+    "id": "ocean-currents",
+    "name": "Ocean Currents"
+  },
+  {
+    "id": "ocean-surface",
+    "name": "Ocean Surface"
+  },
+  {
+    "id": "particle-life",
+    "name": "Particle Life"
+  },
+  {
+    "id": "pendulum-wave",
+    "name": "Pendulum Wave"
+  },
+  {
+    "id": "penrose-tiling",
+    "name": "Penrose Tiling"
+  },
+  {
+    "id": "phyllotaxis",
+    "name": "Phyllotaxis"
+  },
+  {
+    "id": "physarum",
+    "name": "Physarum"
+  },
+  {
+    "id": "pickover-attractor",
+    "name": "Pickover Attractor"
+  },
+  {
+    "id": "planetary-rings",
+    "name": "Planetary Rings"
+  },
+  {
+    "id": "plasma-ball",
+    "name": "Plasma Ball"
+  },
+  {
+    "id": "plasma-instability",
+    "name": "Plasma Instability"
+  },
+  {
+    "id": "plate-tectonics",
+    "name": "Plate Tectonics"
+  },
+  {
+    "id": "predator-prey",
+    "name": "Predator-Prey"
+  },
+  {
+    "id": "prime-spiral",
+    "name": "Prime Spiral"
+  },
+  {
+    "id": "protein-folding",
+    "name": "Protein Folding"
+  },
+  {
+    "id": "pulsar",
+    "name": "Pulsar"
+  },
+  {
+    "id": "quantum-orbital",
+    "name": "Quantum Orbital"
+  },
+  {
+    "id": "quaternion-julia",
+    "name": "Quaternion Julia"
+  },
+  {
+    "id": "rabinovich-fabrikant",
+    "name": "Rabinovich-Fabrikant"
+  },
+  {
+    "id": "rayleigh-taylor",
+    "name": "Rayleigh-Taylor"
+  },
+  {
+    "id": "rossler-attractor",
+    "name": "Rossler Attractor"
+  },
+  {
+    "id": "sand-dunes",
+    "name": "Sand Dunes"
+  },
+  {
+    "id": "shimizu-morioka",
+    "name": "Shimizu-Morioka Attractor"
+  },
+  {
+    "id": "smoke",
+    "name": "Smoke"
+  },
+  {
+    "id": "soap-bubble",
+    "name": "Soap Bubble"
+  },
+  {
+    "id": "solar-wind",
+    "name": "Solar Wind"
+  },
+  {
+    "id": "soliton",
+    "name": "Soliton"
+  },
+  {
+    "id": "sorting",
+    "name": "Sorting"
+  },
+  {
+    "id": "spherical-harmonics",
+    "name": "Spherical Harmonics"
+  },
+  {
+    "id": "sprott-attractor",
+    "name": "Sprott Attractor"
+  },
+  {
+    "id": "starfield-warp",
+    "name": "Starfield Warp"
+  },
+  {
+    "id": "supernova",
+    "name": "Supernova"
+  },
+  {
+    "id": "supershape",
+    "name": "Supershape"
+  },
+  {
+    "id": "thomas-attractor",
+    "name": "Thomas Attractor"
+  },
+  {
+    "id": "tornado",
+    "name": "Tornado"
+  },
+  {
+    "id": "torus-knot",
+    "name": "Torus Knot"
+  },
+  {
+    "id": "trefoil-knot",
+    "name": "Trefoil Knot"
+  },
+  {
+    "id": "turing-patterns",
+    "name": "Turing Patterns"
+  },
+  {
+    "id": "vortex-rings",
+    "name": "Vortex Rings"
+  },
+  {
+    "id": "vortex-street",
+    "name": "Vortex Street"
+  },
+  {
+    "id": "waterwheel",
+    "name": "Waterwheel"
+  },
+  {
+    "id": "wave-interference",
+    "name": "Wave Interference"
+  }
+]
