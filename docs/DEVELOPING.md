@@ -94,7 +94,7 @@ See [`DEPLOYMENT.md`](DEPLOYMENT.md) for account preview setup and the DB schema
 **Accounts:** Supabase is the only backend. Testers sign in with an email and
 password provisioned by an operator via `scripts/create-beta-user.mjs`, or
 create their own from the login screen. Sign-in, sign-up and "Forgot
-password?" emails carry a 6-digit code the athlete types into
+password?" emails carry an 8-digit code the athlete types into
 `components/auth/EmailCodeForm` (rules in `lib/emailCode`,
 `verifyEmailCode` / `resendEmailCode` in `AuthProvider`; ADR 0023), so the
 Home Screen app never hands off to the browser. A reset code, like a reset or

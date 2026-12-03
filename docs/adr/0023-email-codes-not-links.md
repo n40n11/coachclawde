@@ -1,6 +1,6 @@
 # Emails carry a code to type in, not a link to tap
 
-Sign-in, sign-up and password-reset emails lead with a 6-digit code that the
+Sign-in, sign-up and password-reset emails lead with an 8-digit code that the
 athlete types into the login screen (`components/auth/EmailCodeForm`,
 `lib/emailCode`), checked with Supabase's `verifyOtp`.
 
@@ -20,10 +20,10 @@ avoids both: the session starts inside the app.
 - **Each flow checks its code against its own email type**: sign-in
   `email`, sign-up `signup`, reset `recovery` (`verifyType`). A reset code
   opens "Choose a new password" like a reset link (ADR 0016).
-- **The code is 6 digits** (`EMAIL_CODE_LENGTH`), which must match the
+- **The code is 8 digits** (`EMAIL_CODE_LENGTH`), which must match the
   project's Email OTP length in Supabase. The field accepts pasted codes with
   spaces or dashes, offers iOS's code autofill (`one-time-code`) and checks
-  itself once all 6 digits are in.
+  itself once all 8 digits are in.
 - **"Send a new code" waits 60 seconds** (`RESEND_WAIT_SECONDS`), matching
   Supabase's limit of one email per address per minute.
 - **Invites stay links**: the operator sends them, and `SetPassword` already

@@ -122,10 +122,10 @@ Paste the templates in [`docs/email/`](email/) into Supabase →
 **Authentication → Email Templates**, leaving out the comment at the top of
 each file (it names the template and the subject line to use). They are plain
 text, plus a small block-character Clawde at the end. Sign-in, sign-up and
-password-reset emails lead with a 6-digit code (`{{ .Token }}`) that the
+password-reset emails lead with an 8-digit code (`{{ .Token }}`) that the
 athlete types into the app, so they never leave the Home Screen app; a link
 underneath is the fallback. Set **Authentication → Providers → Email → Email
-OTP length** to **6** to match the app (`EMAIL_CODE_LENGTH` in
+OTP length** to **8**, as this project already has it, to match the app (`EMAIL_CODE_LENGTH` in
 `src/lib/emailCode.ts`). See [ADR 0023](adr/0023-email-codes-not-links.md).
 
 | Supabase template | File |

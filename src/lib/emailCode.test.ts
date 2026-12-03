@@ -3,22 +3,23 @@ import { EMAIL_CODE_LENGTH, RESEND_WAIT_SECONDS, cleanEmailCode, emailCodeError,
 
 describe('cleanEmailCode', () => {
   it('keeps only the digits of a pasted code', () => {
-    expect(cleanEmailCode(' 123 456 ')).toBe('123456')
-    expect(cleanEmailCode('123-456')).toBe('123456')
+    expect(cleanEmailCode(' 1234 5678 ')).toBe('12345678')
+    expect(cleanEmailCode('1234-5678')).toBe('12345678')
   })
 
-  it(`stops at ${EMAIL_CODE_LENGTH} digits`, () => {
-    expect(cleanEmailCode('12345678')).toBe('123456')
+  it('stops at 8 digits, the length Supabase sends', () => {
+    expect(EMAIL_CODE_LENGTH).toBe(8)
+    expect(cleanEmailCode('1234567890')).toBe('12345678')
   })
 })
 
 describe('isWholeCode', () => {
-  it(`is ready to check once all ${EMAIL_CODE_LENGTH} digits are in`, () => {
-    expect(isWholeCode('123456')).toBe(true)
+  it('is ready to check once all 8 digits are in', () => {
+    expect(isWholeCode('12345678')).toBe(true)
   })
 
-  it('waits while digits are missing', () => {
-    expect(isWholeCode('12345')).toBe(false)
+  it('waits while any of the 8 digits are missing', () => {
+    expect(isWholeCode('123456')).toBe(false)
     expect(isWholeCode('')).toBe(false)
   })
 })
