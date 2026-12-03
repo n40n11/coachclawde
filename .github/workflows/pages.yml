@@ -1,6 +1,6 @@
 name: Website
 
-# Publishes site/ (the marketing page) to GitHub Pages. One-time setup:
+# Publishes the legacy bookmark redirects to GitHub Pages. One-time setup:
 # Settings → Pages → Build and deployment → Source: GitHub Actions.
 on:
   push:
@@ -28,8 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - name: Prepare root and deep-link redirects
+        run: |
+          mkdir pages
+          cp site/redirect.html pages/index.html
+          cp site/redirect.html pages/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: pages
       - id: deployment
         uses: actions/deploy-pages@v5

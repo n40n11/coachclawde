@@ -11,7 +11,6 @@
 </p>
 
 <p align="center">
-  <a href="https://n40n11.github.io/coachclawde/">Website</a> ·
   <a href="https://coachclawde.almostprint.com">Open the app</a> ·
   <a href="docs/DEPLOYMENT.md">Run your own</a>
 </p>

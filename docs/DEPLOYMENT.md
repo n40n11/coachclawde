@@ -79,7 +79,7 @@ then `supabase db push`.)*
 
 Supabase → **Authentication → URL Configuration**:
 
-- **Site URL:** your production URL, e.g. `https://coachclawde.vercel.app`.
+- **Site URL:** your production URL, e.g. `https://coachclawde.almostprint.com`.
 - **Redirect URLs:** the app asks Supabase to send people back to the origin
   they signed in from (`redirectTo = window.location.origin`). Supabase only
   honours that if the origin matches an entry here; otherwise it silently falls
@@ -87,7 +87,7 @@ Supabase → **Authentication → URL Configuration**:
 
   ```
   http://localhost:5173/**
-  https://coachclawde.vercel.app/**
+  https://coachclawde.almostprint.com/**
   https://coachclawde-git-*-<your-vercel-scope>.vercel.app/**
   https://coachclawde-*-<your-vercel-scope>.vercel.app/**
   ```
@@ -268,7 +268,7 @@ itself when the table is empty, so nothing runs between workouts. Code:
    supabase functions deploy rest-alarm --no-verify-jwt
    supabase secrets set \
      VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… REST_ALARM_TICK_SECRET=… \
-     VAPID_SUBJECT=https://coachclawde.vercel.app
+     VAPID_SUBJECT=https://coachclawde.almostprint.com
    ```
 
    `VAPID_SUBJECT` is a contact for the push services: your app's URL or a
@@ -325,3 +325,9 @@ PRs and notes, capped so the prompt stays focused), the programming
 rules and the `WeekPlan` JSON schema. It opens in the Claude app (or claude.ai)
 pre-filled, the athlete sends it, and pastes the JSON reply back into the app.
 `CLAUDE.md` holds the full, general version of the rules and schema.
+
+## Legacy bookmarks
+
+The canonical host is `coachclawde.almostprint.com`. Vercel redirects the legacy coachclawde.vercel.app hostname when attached to this project. Preview hosts keep their own deployments. GitHub Pages serves the same redirect for the project root and missing deep links. The Pages workflow requires Pages to be enabled on a public repository.
+
+After deployment, open an invitation and a sign-in callback through each active alias using a test account. Check a nested GitHub Pages bookmark and a PR preview separately. Confirm additional historical aliases in the hosting dashboard before retiring them.
