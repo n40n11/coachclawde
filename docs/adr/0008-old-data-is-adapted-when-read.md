@@ -18,3 +18,7 @@ which are deterministic and idempotent so local and synced copies always agree.
   read, so plans from before 1.1 still load.
 - **Gender.** Before "Other" was saved as `'other'` it was saved as no answer,
   and the form has always shown no answer to a returning athlete as Other.
+- **Exercise ratings.** Workouts used to be rated once (`feelings`); now each
+  exercise can be (`LoggedExercise.feel`). An old session rating stays a
+  session rating: `lib/exerciseFeel` never spreads it onto the exercises, since
+  how a whole workout felt says nothing about one lift.
