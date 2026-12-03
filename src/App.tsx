@@ -5,6 +5,8 @@ import { applyPendingUpdate } from './lib/appUpdate'
 import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
+import { FriendSearchPage } from './components/shell/social'
+import { NotificationsPage } from './components/feed/NotificationsButton'
 import { AppShell } from './components/layout/AppShell'
 import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
 import { FixedLayer } from './components/layout/FixedLayer'
@@ -168,6 +170,8 @@ function MainApp() {
       <AppShell pageRef={page}>
         <PageSuspense>
           <Routes location={background}>
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/friends/search" element={<FriendSearchPage />} />
             <Route path="/" element={<Feed />} />
             <Route path="/workout" element={<Home />} />
             <Route path="/plan" element={<WeekPlanner />} />

@@ -56,7 +56,7 @@ function RestCard({
           tabIndex={-1}
           {...drag.handlers}
           style={{ translate: drop ? `0 ${drop}px` : undefined }}
-          className={`relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 slide-up outline-none touch-none select-none ${
+          className={`relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 outline-none touch-none select-none ${
             drag.dragging ? '' : 'motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out'
           }`}
         >

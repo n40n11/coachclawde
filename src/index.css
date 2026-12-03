@@ -418,6 +418,13 @@ h1[tabindex="-1"]:focus {
 ::view-transition-old(workout-sheet) {
   animation: sheet-out 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
+::view-transition-old(rest-dock) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(rest-dock) {
+  animation: none;
+}
 /* Entrance animations would freeze in the transition's snapshots. */
 :root[data-vt] .slide-up,
 :root[data-vt] .sheet-enter {

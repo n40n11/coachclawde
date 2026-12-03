@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Activity, Clock, Dumbbell, Newspaper, Settings, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../auth/AuthProvider'
@@ -8,8 +8,11 @@ import { BottomNav } from './BottomNav'
 import { BetaBannerSlot } from './BetaBanner'
 import { hidesSideNav } from './navItems'
 import { Avatar } from '../avatar/Avatar'
-import { useOwnAccountId } from '../../hooks/useHeadband'
-import { InviteButton, NotificationsBell, UsernameSearchField } from '../shell/social'
+import { loadAthleteProfile } from '../../lib/friends'
+import { buildQuickLog } from '../../lib/quickLog'
+import { QuickLogSheet } from '../session/QuickLogSheet'
+import { NotificationsButton } from '../feed/NotificationsButton'
+import { AddFriends } from '../shell/social'
 import { WorkoutDock } from '../session/WorkoutDock'
 import { NextWorkoutLink, NextWorkoutPanel } from '../workout/NextWorkoutPanel'
 
@@ -33,18 +36,18 @@ export function AppShell({ children, pageRef, loading = false }: {
   const chrome = !hidesSideNav(pathname)
   return (
     <div className="app-shell flex min-h-svh flex-col">
+      {chrome && <TopBar home={pathname === '/'} />}
       <div className="flex flex-1">
         {chrome && <SideRail loading={loading} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <BetaBannerSlot />
-          {chrome && <TopBar />}
-          <div className="flex flex-1">
+          <div className="mx-auto flex w-full max-w-5xl flex-1">
             <main className="app-main flex-1 min-w-0 @3xl/app:pr-(--safe-right) @5xl/app:pr-0">
               <div ref={pageRef} className="w-full max-w-md @3xl/app:max-w-xl @5xl/app:max-w-2xl mx-auto min-h-svh relative">
                 {children}
               </div>
             </main>
-            {chrome && !loading && (
+            {pathname === '/' && !loading && (
               <aside aria-label="Next workout"
                 className="hidden @5xl/app:block w-80 shrink-0 self-start sticky top-(--shell-top) max-h-[calc(100svh-var(--shell-top))] overflow-y-auto px-4 pt-4 pb-edge pr-[max(1rem,var(--safe-right))]">
                 <NextWorkoutPanel />
@@ -61,17 +64,17 @@ export function AppShell({ children, pageRef, loading = false }: {
 
 function SideRail({ loading }: { loading: boolean }) {
   const name = useAppStore((s) => s.profile.name)
-  const accountId = useOwnAccountId()
+  const { user } = useAuth()
   return (
     <nav aria-label="Primary"
-      className="hidden @3xl/app:flex sidebar-dock shrink-0 sticky top-0 h-svh flex-col gap-1 pr-3 pt-safe pb-[max(1.5rem,calc(var(--safe-bottom)+0.75rem),calc(var(--dock-h)+0.75rem))] border-r border-[#1a1a1a] overflow-y-auto">
-      <Link to="/you" className="flex items-center gap-3 rounded-2xl px-2 pt-3 pb-4 hover:bg-[#161616]">
-        <Avatar accountId={accountId} size={44} />
+      className="hidden @3xl/app:flex sidebar-dock shrink-0 sticky top-(--shell-top) h-[calc(100svh-var(--shell-top))] flex-col gap-1 pr-3 pt-safe pb-[max(1.5rem,calc(var(--safe-bottom)+0.75rem),calc(var(--dock-h)+0.75rem))] border-r border-[#1a1a1a] overflow-y-auto">
+      <div className="flex items-center gap-3 px-2 pt-3 pb-4">
+        <Avatar accountId={user?.id ?? null} size={44} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-[#f5f5f0]">{name || 'You'}</span>
-          <span className="block text-xs text-[#949494]">View profile</span>
+          <span className="block text-xs text-[#949494]"><FriendCount key={user?.id} userId={user?.id} /></span>
         </span>
-      </Link>
+      </div>
       <ul className="flex flex-col gap-1">
         {DESTINATIONS.map(({ id, path, label }) => {
           const Icon = ICONS[id]
@@ -104,15 +107,40 @@ function SideRail({ loading }: { loading: boolean }) {
   )
 }
 
-function TopBar() {
-  const { user } = useAuth()
+function FriendCount({ userId }: { userId?: string }) {
+  const [count, setCount] = useState<number>()
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    const refresh = () => {
+      void loadAthleteProfile(userId).then(profile => {
+        if (active) setCount(profile?.friend_count)
+      }, () => {})
+    }
+    refresh()
+    window.addEventListener('friends-changed', refresh)
+    return () => { active = false; window.removeEventListener('friends-changed', refresh) }
+  }, [userId])
+  if (userId && count === undefined) return null
+  return <>{count ?? 0} {count === 1 ? 'friend' : 'friends'}</>
+}
+
+function TopBar({ home }: { home: boolean }) {
+  const [logging, setLogging] = useState(false)
+  const addLog = useAppStore(s => s.addLoggedSession)
   return (
     <div className="hidden @3xl/app:flex sticky top-0 z-40 h-(--shell-top) items-end bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-[#1a1a1a]">
       <div className="flex h-14 w-full items-center gap-3 px-4 pr-[max(1rem,var(--safe-right))]">
-        <UsernameSearchField userId={user?.id} />
+        <Link to="/" className="font-semibold">Coach Clawde</Link>
         <div className="ml-auto flex items-center gap-2">
-          <InviteButton userId={user?.id} />
-          <NotificationsBell placement="top-bar" />
+          <Link to="/plan" className="px-2 text-sm">Plan week</Link>
+          <button type="button" onClick={() => setLogging(true)} className="min-h-11 px-2 text-sm">Log activity</button>
+          <AddFriends />
+          {home && <NotificationsButton />}
+          {logging && <QuickLogSheet onClose={() => setLogging(false)} onSave={input => {
+            addLog(buildQuickLog(input))
+            setLogging(false)
+          }} />}
           <Link to="/settings" aria-label="Settings" title="Settings"
             className="relative hit-target size-9 grid place-items-center rounded-2xl bg-[#1a1a1a] text-[#949494] hover:text-[#f5f5f0] transition-colors">
             <Settings size={17} aria-hidden />

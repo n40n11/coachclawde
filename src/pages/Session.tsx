@@ -25,7 +25,7 @@ import { warmExerciseDb } from '../lib/exerciseGuide'
 import { nextOpenSet, reorderByIds } from '../lib/exerciseOrder'
 import { asksForWeight, autoFinishTarget, graceOver } from '../lib/autoFinish'
 import { displayGroups, supersetBlocks, supersetPosition } from '../lib/superset'
-import { ExerciseFeelSlot } from '../components/session/ExerciseFeelSlot'
+import { SetRow } from '../components/session/SetRow'
 import { summarizeWorkout, type WorkoutSummary } from '../lib/workoutSummary'
 import type { Intensity, LoggedExercise, LoggedSession, LoggedSet, PlannedExercise, PlannedSession } from '../types'
 import { Dumbbell, Waves, Clock, CheckCircle2, AlertTriangle, Shuffle, ArrowUpDown, Check, Eye, EyeOff, RotateCcw, Info, CircleQuestionMark } from 'lucide-react'
@@ -68,6 +68,7 @@ export function Session() {
   const [reordering, setReordering] = useState(false)
   const [summary, setSummary] = useState<WorkoutSummary | null>(null)
   const [showQuickLog, setShowQuickLog] = useState(false)
+  const [guide, setGuide] = useState<PlannedExercise>()
   const [peeking, setPeeking] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -253,6 +254,7 @@ export function Session() {
       finishedAt,
       updates: {
         status: 'complete',
+        exertion: data.exertion,
         generalNotes: data.comments || undefined,
         companions,
         feedPost,
@@ -445,9 +447,6 @@ export function Session() {
                       onSetConfirm={(setIdx) => confirmSet(i, setIdx)}
                       timedSet={inProgress?.exerciseIdx === i && clockHere ? { setIndex: inProgress.setIndex, startedAt: clockHere.startedAt } : undefined}
                       restNote={n < group.length - 1 ? 'then straight into the next' : undefined}
-                      feel={loggedSession && le.sets.length > 0 && le.sets.every((s) => s.completed || s.skipped) && (
-                        <ExerciseFeelSlot loggedSessionId={loggedSession.id} plannedExerciseId={le.plannedExerciseId} exerciseName={le.name} />
-                      )}
                     />
                   )
                 })
@@ -458,7 +457,7 @@ export function Session() {
                   <section
                     key={`superset-${logged[group[0]].plannedExerciseId}`}
                     aria-label={`Superset: ${group.map((i) => logged[i].name).join(', ')}`}
-                    className="rounded-[2.375rem] border border-[#d97756]/25 bg-[#d97756]/4 p-1.5 flex flex-col gap-1.5"
+                    className="rounded-[2rem] border border-[#2a2a2a] bg-[#161616] p-4 space-y-3"
                   >
                     <p className="px-3 pt-1 flex items-baseline justify-between gap-3 text-xs">
                       <span className="font-medium uppercase tracking-widest text-[#d97756]">Superset</span>
@@ -466,7 +465,23 @@ export function Session() {
                         {upNext ? `Round ${pos.round} of ${pos.rounds} · Next: ${upNext}` : `${pos.rounds} rounds done`}
                       </span>
                     </p>
-                    {tiles}
+                    {Array.from({ length: pos.rounds }, (_, round) => group.map((i) => {
+                      const exercise = plannedOf(logged[i], i)
+                      const set = exercise?.sets[round]
+                      if (!exercise || !set) return null
+                      return (
+                        <div key={exercise.id + '-' + round} data-exercise={exercise.id} className="@container rounded-2xl bg-[#101010] p-2">
+                          <button type="button" onClick={() => setGuide(exercise)} className="px-2 py-2 text-left text-sm font-semibold">
+                            {exercise.name}
+                          </button>
+                          <SetRow setIndex={round} plannedSet={set} loggedSet={logged[i].sets[round]}
+                            onUpdate={(updates) => updateExerciseSet(i, round, updates)}
+                            onComplete={(payload) => completeSet(i, round, payload)}
+                            onUncomplete={() => uncompleteSet(i, round)} onConfirm={() => confirmSet(i, round)}
+                            inProgressSince={inProgress?.exerciseIdx === i && inProgress.setIndex === round ? clockHere?.startedAt : undefined} />
+                        </div>
+                      )
+                    }))}
                   </section>
                 )
               })
@@ -502,12 +517,14 @@ export function Session() {
         <div aria-hidden className="h-(--kb)" />
       </div>
 
+      {guide && <MovementGuide name={guide.name} notes={guide.coachNotes} onClose={() => setGuide(undefined)} />}
       <RestTimerOverlay />
       <p role="status" className="sr-only">{restOver}</p>
 
       {summary && (
         <WorkoutComplete
           summary={summary}
+          initialExertion={loggedSession?.exertion}
           userId={user?.id}
           onSave={handleSessionSave}
           onFinish={finishAndLeave}

@@ -32,7 +32,7 @@ function wireUp() {
 
 export function useRestTimer() {
   const timer = useAppStore((s) => s.timer)
-  const [remaining, setRemaining] = useState<number>(0)
+  const [remaining, setRemaining] = useState(() => timer.isActive && timer.endTime ? Math.max(0, Math.ceil((timer.endTime - Date.now()) / 1000)) : 0)
 
   useEffect(wireUp, [])
 

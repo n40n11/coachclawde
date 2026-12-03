@@ -278,7 +278,10 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning, aiCh
           {tried && !a.where.length && <p role="alert" className="text-xs text-red-400 mt-2">Pick at least one, so I only plan exercises you can do.</p>}
         </div>
 
-        {aiChoice}
+        <div>
+          {aiChoice}
+          <p className="mt-2 text-sm text-[#a8a29e]">Already have a plan? Your chosen AI can format it so you can import it into Coach Clawde.</p>
+        </div>
 
         <div>
           <FieldLabel htmlFor="ob-injuries">Any injuries or niggles?</FieldLabel>

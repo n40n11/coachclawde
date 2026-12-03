@@ -133,7 +133,7 @@ export function History() {
         {grouped.map(({ weekLabel, sessions }) => (
           <div key={weekLabel}>
             <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">{weekLabel}</h2>
-            <div className="grid grid-cols-1 gap-2 @3xl/app:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 @3xl/app:gap-0 @3xl/app:divide-y @3xl/app:divide-[#292929]">
               {sessions.map((session) => {
                 const planned = getPlanned(session)
                 const isSelected = selected.has(session.id)
@@ -148,13 +148,14 @@ export function History() {
                       }
                     </div>
 
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 @3xl/app:grid @3xl/app:grid-cols-2 @3xl/app:items-center">
                       <p className="text-sm font-semibold text-[#f5f5f0] truncate">{localize(session.title, units)}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-[#949494]">{formatSessionDate(session.date)}</span>
                         {planned && (
                           <Badge label={planned.intensity} variant={planned.intensity as Intensity} />
                         )}
+                        {session.exertion && <span className="text-xs text-[#a8a29e]">Effort {session.exertion}/5</span>}
                         {session.feelings && (
                           <div className="flex items-center gap-0.5">
                             <Star size={10} className="text-[#d97756] fill-[#d97756]" aria-hidden />
@@ -184,7 +185,7 @@ export function History() {
                 return editing ? (
                   <label
                     key={session.id}
-                    className={`block cursor-pointer bg-[#161616] rounded-3xl border overflow-hidden has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#d97756] ${
+                    className={`block cursor-pointer @3xl/app:rounded-none @3xl/app:border-0 @3xl/app:bg-transparent bg-[#161616] rounded-3xl border overflow-hidden has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#d97756] ${
                       isSelected ? 'border-[#d97756]/30' : 'border-[#2a2a2a]'
                     }`}
                   >
@@ -192,7 +193,7 @@ export function History() {
                     {body}
                   </label>
                 ) : (
-                  <Card key={session.id} to={`/session/${session.plannedSessionId}`}>
+                  <Card className="@3xl/app:rounded-none @3xl/app:border-0 @3xl/app:bg-transparent @3xl/app:hover:bg-[#161616]" key={session.id} to={`/session/${session.plannedSessionId}`}>
                     {body}
                   </Card>
                 )

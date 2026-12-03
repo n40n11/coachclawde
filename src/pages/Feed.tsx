@@ -6,7 +6,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { PageHeader } from '../components/layout/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
-import { AddFriends, NotificationsBell } from '../components/shell/social'
+import { NotificationsButton } from '../components/feed/NotificationsButton'
+import { AddFriends } from '../components/shell/social'
 import { Avatar } from '../components/avatar/Avatar'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
@@ -36,7 +37,7 @@ export function Feed() {
           homeScreenApp={suggestsHomeScreenApp(homeScreenContext(user.user_metadata, getDeviceShape().standalone))} />
       ) : (
         <>
-          <FeedHeader userId={undefined} />
+          <FeedHeader />
           <div className="pb-tabbar">
             {import.meta.env.VITE_DEMO_DATA === 'true' ? (
               <>
@@ -109,7 +110,7 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
 
   return (
     <>
-      <FeedHeader userId={userId} />
+      <FeedHeader />
       <div className="pb-tabbar">
         <p role="status" className="px-4 pt-3 text-sm text-[#a8a29e] empty:hidden">
           {join && (('joined' in join
@@ -161,14 +162,14 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
   )
 }
 
-function FeedHeader({ userId }: { userId: string | undefined }) {
+function FeedHeader() {
   return (
-    <PageHeader title="Home" right={
+    <div className="@3xl/app:hidden"><PageHeader title="Home" right={
       <div className="flex items-center gap-2 @3xl/app:hidden">
-        <AddFriends userId={userId} />
-        <NotificationsBell placement="header" />
+        <AddFriends />
+        <NotificationsButton />
       </div>
-    } />
+    } /></div>
   )
 }
 

@@ -69,7 +69,7 @@ export function Home() {
   return (
     <div className="flex flex-col pb-tabbar min-h-svh bg-[#0a0a0a]">
       <div className="px-4 pt-safe">
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex items-center justify-end gap-2 pt-2 @3xl/app:hidden">
           <button
             type="button"
             onClick={() => setShowLog(true)}

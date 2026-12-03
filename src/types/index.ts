@@ -286,6 +286,7 @@ export interface LoggedSession {
   loggedExercises?: LoggedExercise[];
   loggedIntervals?: LoggedInterval[];
   feelings?: Rating;
+  exertion?: Rating;
   painNotes?: string;
   generalNotes?: string;
   companions?: WorkoutCompanions;

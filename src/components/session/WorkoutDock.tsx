@@ -83,7 +83,7 @@ export function WorkoutDock() {
         ref={bar}
         {...drag.handlers}
         style={{ translate: lift ? `0 ${lift}px` : undefined }}
-        className={`absolute workout-dock z-40 slide-up touch-none select-none rounded-(--tabbar-radius) bg-[#161616] ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50 ${
+        className={`absolute workout-dock [view-transition-name:rest-dock] z-40 touch-none select-none rounded-(--tabbar-radius) bg-[#161616] ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50 ${
           drag.dragging ? '' : 'motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out'
         }`}
       >

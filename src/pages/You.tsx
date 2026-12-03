@@ -1,7 +1,6 @@
 import { Activity, Clock, Settings, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
-import { NotificationsButton } from '../components/feed/NotificationsButton'
 import { useAppStore } from '../store/useAppStore'
 
 const sections = [
@@ -14,12 +13,11 @@ export function You() {
   const name = useAppStore((s) => s.profile.name)
   return (
     <div className="flex flex-col min-h-svh">
-      <PageHeader
+      <div className="@3xl/app:hidden"><PageHeader
         title="You"
         subtitle={name}
         right={
           <div className="flex items-center gap-2">
-            <NotificationsButton />
             <HeaderIconLink to="/settings" label="Settings"><Settings size={16} aria-hidden /></HeaderIconLink>
           </div>
         }
@@ -39,7 +37,7 @@ export function You() {
             ))}
           </nav>
         }
-      />
+      /></div>
       <Outlet />
     </div>
   )

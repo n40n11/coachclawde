@@ -10,15 +10,18 @@ import { toWeight } from '../../lib/units'
 import { formatSessionDate } from '../../lib/dateUtils'
 import { formatElapsed, formatVolume, type WorkoutSummary } from '../../lib/workoutSummary'
 import { FEED_CAPTION_LIMIT } from '../../lib/workoutFeed'
-import type { WorkoutCompanions } from '../../types'
+import { WorkoutExertion } from '../feel/WorkoutExertion'
+import type { Rating, WorkoutCompanions } from '../../types'
 
 export interface SessionCompleteData {
+  exertion?: Rating
   comments: string
   companions: WorkoutCompanions
   postToFeed: boolean
 }
 
 interface WorkoutCompleteProps {
+  initialExertion?: Rating
   summary: WorkoutSummary
   userId?: string
   onSave: (data: SessionCompleteData) => void
@@ -27,11 +30,12 @@ interface WorkoutCompleteProps {
   onDelete: () => void
 }
 
-export function WorkoutComplete({ summary, userId, onSave, onFinish, onCancel, onDelete }: WorkoutCompleteProps) {
+export function WorkoutComplete({ initialExertion, summary, userId, onSave, onFinish, onCancel, onDelete }: WorkoutCompleteProps) {
   const panel = useRef<HTMLDivElement>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   useModal(panel, { onEscape: onCancel })
 
+  const [exertion, setExertion] = useState(initialExertion)
   const [comments, setComments] = useState('')
   const [postToFeed, setPostToFeed] = useState(true)
   const [companions, setCompanions] = useState<WorkoutCompanions>({ friends: [], others: '' })
@@ -41,6 +45,7 @@ export function WorkoutComplete({ summary, userId, onSave, onFinish, onCancel, o
 
   function save() {
     onSave({
+      exertion,
       comments: comments.trim(),
       companions: { ...companions, others: companions.others.trim() },
       postToFeed: posting,
@@ -101,6 +106,7 @@ export function WorkoutComplete({ summary, userId, onSave, onFinish, onCancel, o
             </section>
           )}
 
+          <WorkoutExertion value={exertion} onChange={setExertion} />
           <div className="space-y-3">
             <label htmlFor="wc-comments" className="text-sm font-semibold text-[#f5f5f0]">Workout comments</label>
             <textarea

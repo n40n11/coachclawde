@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { useAuth } from '../../auth/AuthProvider'
 import { loadIncomingFriendRequests, respondFriendRequest, type AthleteSummary } from '../../lib/friends'
-import { BottomSheet, SheetCloseButton } from '../shared/BottomSheet'
+import { Link } from 'react-router-dom'
+import { PageHeader } from '../layout/PageHeader'
 import { Button } from '../shared/Button'
 
 export function NotificationsButton() {
@@ -10,13 +11,19 @@ export function NotificationsButton() {
   return <RequestInbox key={user?.id ?? 'local'} userId={user?.id} />
 }
 
-function RequestInbox({ userId }: { userId?: string }) {
-  const [open, setOpen] = useState(false)
+export function NotificationsPage() {
+  const { user } = useAuth()
+  return <RequestInbox key={user?.id ?? 'local'} userId={user?.id} page />
+}
+
+function RequestInbox({ userId, page = false }: { userId?: string; page?: boolean }) {
   const [requests, setRequests] = useState<AthleteSummary[]>([])
   const [loaded, setLoaded] = useState(!userId)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const version = useRef(0)
+
+  const invalidate = useCallback(() => { version.current++ }, [])
 
   const refresh = useCallback(async () => {
     if (!userId) return
@@ -41,11 +48,11 @@ function RequestInbox({ userId }: { userId?: string }) {
     const timer = window.setInterval(refreshVisible, 60_000)
     document.addEventListener('visibilitychange', refreshVisible)
     return () => {
-      version.current++
+      invalidate()
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [refresh, userId])
+  }, [invalidate, refresh, userId])
 
   async function respond(id: string, accept: boolean) {
     setBusy(true)
@@ -53,6 +60,7 @@ function RequestInbox({ userId }: { userId?: string }) {
       await respondFriendRequest(id, accept)
       version.current++
       setRequests(current => current.filter(request => request.id !== id))
+      window.dispatchEvent(new Event('friends-changed'))
       await refresh()
     } catch {
       setError('Could not update that request. Refresh to see its current status.')
@@ -61,18 +69,15 @@ function RequestInbox({ userId }: { userId?: string }) {
     }
   }
 
-  return <>
-    <button type="button" aria-label={requests.length ? `Notifications, ${requests.length} pending` : 'Notifications'}
-      aria-haspopup="dialog" className="relative grid size-11 place-items-center rounded-full text-[#f5f5f0]"
-      onClick={() => { setOpen(true); void refresh() }}>
+  if (!page) return (
+    <Link to="/notifications" aria-label={requests.length ? `Notifications, ${requests.length} pending` : 'Notifications'}
+      className="relative grid size-11 place-items-center text-[#f5f5f0]">
       <Bell size={19} aria-hidden />
       {requests.length > 0 && <span aria-hidden className="absolute right-0 top-0 rounded-full bg-accent-fill px-1.5 text-xs text-white">{requests.length}</span>}
-    </button>
-    {open && <BottomSheet label="Notifications" onClose={() => setOpen(false)}>
-      <div className="flex items-center justify-between px-5 pt-4">
-        <h2 className="text-lg font-semibold">Notifications</h2>
-        <SheetCloseButton onClose={() => setOpen(false)} />
-      </div>
+    </Link>
+  )
+  return <>
+      <PageHeader title="Notifications" backTo="/" />
       <div className="overflow-y-auto px-5 pt-2 pb-edge">
         {error && <div role="alert">{error} <Button size="sm" variant="ghost" onClick={() => void refresh()}>Refresh</Button></div>}
         {!error && !loaded && <p role="status">Loading friend requests…</p>}
@@ -85,6 +90,5 @@ function RequestInbox({ userId }: { userId?: string }) {
           </li>)}
         </ul>
       </div>
-    </BottomSheet>}
   </>
 }

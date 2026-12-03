@@ -9,7 +9,6 @@ import { Button } from '../components/shared/Button'
 import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
 import { AiProviderPicker } from '../components/ai/AiProviderPicker'
-import { HeadbandPicker } from '../components/avatar/HeadbandPicker'
 import { UserCircle, CheckCircle, AlertCircle, RefreshCw, LogOut, Sparkles, ChevronRight, Info, ShieldCheck, Bell, Timer, FlaskConical } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Switch } from '../components/shared/Switch'
@@ -128,9 +127,6 @@ export function Settings() {
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Profile</h2>
           <Card>
-            <CardSection className="@container border-b border-[#2a2a2a]">
-              <HeadbandPicker />
-            </CardSection>
             <CardSection className="flex flex-col gap-3">
               <p className="text-xs text-[#949494] leading-relaxed">
                 Saved to your account and included in the plan prompt so Clawde can program around your details.
