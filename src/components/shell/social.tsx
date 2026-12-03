@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { Bell, Search, UserRoundPlus } from 'lucide-react'
 import { BottomSheet, SheetCloseButton } from '../shared/BottomSheet'
 import { Button } from '../shared/Button'
-import { ProfileAvatar } from './avatar'
+import { Avatar } from '../avatar/Avatar'
 import { hasFixture } from './fixtures'
 import { useInviteLink } from '../../hooks/useInviteLink'
 import { loadIncomingFriendRequests, respondFriendRequest, type AthleteSummary } from '../../lib/friends'
@@ -150,7 +150,7 @@ function NotificationsSheet({ inbox, onClose }: { inbox: ReturnType<typeof useIn
           <ul aria-label="Friend requests" className="divide-y divide-[#2a2a2a]">
             {inbox.requests.map((sender) => (
               <li key={sender.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <ProfileAvatar name={sender.name} size={36} />
+                <Avatar accountId={sender.id} size={36} />
                 <span className="min-w-0 flex-1 wrap-anywhere text-sm text-[#f5f5f0]">{sender.name}</span>
                 <span className="flex gap-1">
                   <Button size="sm" className="min-h-11" disabled={busy} aria-label={`Accept ${sender.name}`}

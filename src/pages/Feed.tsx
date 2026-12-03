@@ -7,6 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
 import { AddFriends, NotificationsBell } from '../components/shell/social'
+import { Avatar } from '../components/avatar/Avatar'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
 import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
@@ -183,9 +184,7 @@ function WorkoutPostRow({ post, onRemove }: { post: WorkoutPost; onRemove?: () =
   const companions = companionNames({ friends: post.tagged_friends, others: post.worked_out_with })
   return (
     <article className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 border-b border-[#252525] px-4 py-4">
-      <div aria-hidden className="grid size-11 place-items-center rounded-full border border-[#d97756]/20 bg-[#d97756]/15 text-sm font-bold text-[#efa78d]">
-        {Array.from(post.author_name)[0]?.toLocaleUpperCase()}
-      </div>
+      <Avatar accountId={post.author_id} size={44} />
       <div className="min-w-0 space-y-2.5">
         <header className="flex min-h-5 items-start justify-between gap-2">
           <h3 className="wrap-anywhere text-sm font-semibold text-[#f5f5f0]">{post.author_name}</h3>

@@ -263,7 +263,7 @@ things are the way they are.
   the top bar via `--shell-top`.
   - Other workstreams' parts are mounted behind small adapters in
     `components/shell/` (`social`: Add friends, search, invite, the
-    Notifications bell; `avatar`). Until the real parts land they are
+    Notifications bell). Until the real parts land they are
     stand-ins; demo builds take `?fixtures=social` to show fake friend
     requests for layout review. The shell renders 05's `session/WorkoutDock`
     once; while it shows it sets `--dock-h` / `data-dock` on `<html>`, the tab

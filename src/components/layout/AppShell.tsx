@@ -7,7 +7,8 @@ import { DESTINATIONS, type Destination } from '../../lib/appShell'
 import { BottomNav } from './BottomNav'
 import { BetaBannerSlot } from './BetaBanner'
 import { hidesSideNav } from './navItems'
-import { ProfileAvatar } from '../shell/avatar'
+import { Avatar } from '../avatar/Avatar'
+import { useOwnAccountId } from '../../hooks/useHeadband'
 import { InviteButton, NotificationsBell, UsernameSearchField } from '../shell/social'
 import { WorkoutDock } from '../session/WorkoutDock'
 import { NextWorkoutLink, NextWorkoutPanel } from '../workout/NextWorkoutPanel'
@@ -60,11 +61,12 @@ export function AppShell({ children, pageRef, loading = false }: {
 
 function SideRail({ loading }: { loading: boolean }) {
   const name = useAppStore((s) => s.profile.name)
+  const accountId = useOwnAccountId()
   return (
     <nav aria-label="Primary"
       className="hidden @3xl/app:flex sidebar-dock shrink-0 sticky top-0 h-svh flex-col gap-1 pr-3 pt-safe pb-[max(1.5rem,calc(var(--safe-bottom)+0.75rem),calc(var(--dock-h)+0.75rem))] border-r border-[#1a1a1a] overflow-y-auto">
       <Link to="/you" className="flex items-center gap-3 rounded-2xl px-2 pt-3 pb-4 hover:bg-[#161616]">
-        <ProfileAvatar name={name} size={44} />
+        <Avatar accountId={accountId} size={44} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-[#f5f5f0]">{name || 'You'}</span>
           <span className="block text-xs text-[#949494]">View profile</span>
