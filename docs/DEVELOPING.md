@@ -379,7 +379,8 @@ things are the way they are.
   `lib/exerciseLoad` maps exercise names to load semantics and equipment
   grids; `lib/loadEnrichment` turns logs into observations and applies the
   result to the plan the Session page shows (never to the stored plan).
-  `VITE_STRENGTH_ENGINE` = `off` | `assist` (default) | `full`.
+  `VITE_STRENGTH_ENGINE` = `off` | `shadow` (default: predicts and saves,
+  shows Claude's weights) | `assist` | `full`.
 - **Rest alerts (v1.0.6)** — a push notification when a rest ends with the app
   in the background (setup: `docs/DEPLOYMENT.md` §7):
   - `lib/restAlerts` — device support, turning alerts on (permission + push

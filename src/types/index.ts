@@ -219,6 +219,8 @@ export interface LoggedSet {
   targetReps: string;
   actualReps?: number;
   weightKg?: number;
+  plannedWeightKg?: number;
+  engineWeightKg?: number;
   actualSeconds?: number;
   completed: boolean;
   skipped: boolean;

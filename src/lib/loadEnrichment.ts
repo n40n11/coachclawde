@@ -1,4 +1,4 @@
-import type { LoggedSession, PlannedSession, PlannedSet, UserProfile } from '../types'
+import type { LoggedSession, LoggedSet, PlannedSession, PlannedSet, UserProfile } from '../types'
 import type { StrengthEngineMode } from './coachingConfig'
 import type { WeightUnit } from './units'
 import { exerciseKey, exerciseMetadata } from './exerciseLoad'
@@ -25,7 +25,7 @@ const PROGRAM_SESSION = /^tpl-/
 const NO_PLAN_FALLBACK = new Set(['pain_or_technique_review', 'below_minimum_load', 'missed_reps_lower_load'])
 
 export function strengthEngineMode(raw: string | undefined = import.meta.env.VITE_STRENGTH_ENGINE): StrengthEngineMode {
-  return raw === 'off' || raw === 'full' ? raw : 'assist'
+  return raw === 'off' || raw === 'assist' || raw === 'full' ? raw : 'shadow'
 }
 
 const repNumbers = (text: string) => (text.match(/\d+/g) ?? []).map(Number)
@@ -112,6 +112,19 @@ function enrich(planned: PlannedSession, opts: EnrichOptions, mode: StrengthEngi
     return sets.every((s, i) => s === ex.sets[i]) ? ex : { ...ex, sets }
   })
 
-  const changed = exercises.some((e, i) => e !== planned.exercises![i])
+  const changed = mode !== 'shadow' && exercises.some((e, i) => e !== planned.exercises![i])
   return { session: changed ? { ...planned, exercises } : planned, results }
+}
+
+export type WeightPredictions = Pick<LoggedSet, 'plannedWeightKg' | 'engineWeightKg'>
+
+export function weightPredictions(stored: PlannedSession, enriched: EnrichedSession | null | undefined, plannedExerciseId: string, setIndex: number): WeightPredictions {
+  const ei = stored.exercises?.findIndex((e) => e.id === plannedExerciseId) ?? -1
+  const set = ei >= 0 ? stored.exercises![ei].sets[setIndex] : undefined
+  if (!set || set.durationSeconds != null) return {}
+  const engine = enriched?.results[ei]?.[setIndex]?.recommendedLoadKg
+  return {
+    ...(set.suggestedWeightKg != null ? { plannedWeightKg: set.suggestedWeightKg } : {}),
+    ...(engine != null ? { engineWeightKg: engine } : {}),
+  }
 }

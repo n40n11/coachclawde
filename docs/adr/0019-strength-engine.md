@@ -29,11 +29,20 @@ model call. Claude still chooses exercises, sets, reps, RPE and rest.
   candidate; below the smallest load the result is empty, never the bar.
 - **Proven programs keep their own weights.** Their sessions (`tpl-` ids)
   follow the published progression in `lib/programTemplates`.
-- **One switch, three modes.** `VITE_STRENGTH_ENGINE`: `off` (as before),
-  `assist` (default: the engine's weight when it has one, otherwise Claude's,
-  except after pain, missed reps or a load below the smallest available) and
-  `full` (the week prompt stops asking for weights, and sets without evidence
-  show none).
+- **One switch, four modes.** `VITE_STRENGTH_ENGINE`: `off` (as before),
+  `shadow` (default: the engine predicts every set but the workout shows
+  Claude's weights unchanged), `assist` (the engine's weight when it has one,
+  otherwise Claude's, except after pain, missed reps or a load below the
+  smallest available) and `full` (the week prompt stops asking for weights,
+  and sets without evidence show none). The maintainer chose `shadow` as the
+  default (December 2026) to compare the engine with Claude and with what
+  athletes lift before letting it change anything.
+- **Every ticked set keeps both predictions.** `weightPredictions` saves
+  Claude's `suggestedWeightKg` from the stored plan as `plannedWeightKg` and
+  the engine's `recommendedLoadKg`, as shown at that moment, as
+  `engineWeightKg`, next to the `weightKg` actually lifted. That's why the
+  prompt keeps asking Claude for weights outside `full`: the three can be
+  compared later. Older sets have neither field.
 - **Later estimators plug in behind direct history.** `Estimator` entries
   (exercise transfer, population models) run only when direct history has no
   answer, and only when validated and enabled; otherwise their output is kept
