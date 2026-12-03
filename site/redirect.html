@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Open Coach Clawde</title>
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://coachclawde.almostprint.com/">
+  <script>
+    const destination = new URL('https://coachclawde.almostprint.com/')
+    const path = location.pathname.replace(/^\/coachclawde(?:\/|$)/, '/')
+    if (/^\/(?:login|signup|join|onboarding|check-in|workout|plan|you|history|progress|program|settings|session)(?:\/|$)/.test(path)) {
+      destination.pathname = path
+    }
+    destination.search = location.search
+    destination.hash = location.hash
+    location.replace(destination.href)
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=https://coachclawde.almostprint.com/"></noscript>
+</head>
+<body><a href="https://coachclawde.almostprint.com/">Open Coach Clawde</a></body>
+</html>
