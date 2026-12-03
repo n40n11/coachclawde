@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useState, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Activity, Clock, Dumbbell, Newspaper, Settings, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../auth/AuthProvider'
@@ -10,11 +10,10 @@ import { hidesSideNav } from './navItems'
 import { useWideLayout } from '../../hooks/useWideLayout'
 import { Wordmark } from '../shared/Wordmark'
 import { Avatar } from '../avatar/Avatar'
-import { loadAthleteProfile } from '../../lib/friends'
 import { buildQuickLog } from '../../lib/quickLog'
 import { QuickLogSheet } from '../session/QuickLogSheet'
 import { NotificationsButton } from '../feed/NotificationsButton'
-import { AddFriends } from '../shell/social'
+import { AddFriends, FriendCount } from '../shell/social'
 import { WorkoutDock } from '../session/WorkoutDock'
 import { NextWorkoutLink, NextWorkoutPanel } from '../workout/NextWorkoutPanel'
 
@@ -116,24 +115,6 @@ function SideRail({ compactPanel, workout }: { compactPanel: boolean; workout: b
       {compactPanel && <div className="mt-auto pt-4">{workout ? <MiniFeed /> : <NextWorkoutLink />}</div>}
     </nav>
   )
-}
-
-function FriendCount({ userId }: { userId?: string }) {
-  const [count, setCount] = useState<number>()
-  useEffect(() => {
-    if (!userId) return
-    let active = true
-    const refresh = () => {
-      void loadAthleteProfile(userId).then(profile => {
-        if (active) setCount(profile?.friend_count)
-      }, () => {})
-    }
-    refresh()
-    window.addEventListener('friends-changed', refresh)
-    return () => { active = false; window.removeEventListener('friends-changed', refresh) }
-  }, [userId])
-  if (userId && count === undefined) return null
-  return <>{count ?? 0} {count === 1 ? 'friend' : 'friends'}</>
 }
 
 function TopBar({ home }: { home: boolean }) {

@@ -98,3 +98,22 @@ export async function removeFriend(userA: string, userB: string) {
   const { error } = await client().from('feed_friends').delete().eq('user_a', userA).eq('user_b', userB)
   if (error) throw new Error('Could not remove this friend. Please try again.')
 }
+
+export async function editPostCaption(post: WorkoutPost, caption: string) {
+  const { error } = await client().from('workout_posts').update({ caption: caption.trim() })
+    .eq('author_id', post.author_id).eq('session_id', post.session_id).select('session_id').single()
+  if (error) throw error
+}
+
+export interface SharedWorkout {
+  title: string
+  date: string
+  duration_seconds: number | null
+  exercises: { name: string; sets: number }[]
+}
+
+export async function loadSharedWorkout(author: string, workout: string): Promise<SharedWorkout | null> {
+  const { data, error } = await client().rpc('shared_workout_summary', { author, workout })
+  if (error) throw error
+  return data
+}

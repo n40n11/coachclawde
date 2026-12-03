@@ -1,3 +1,4 @@
+import { AthletePage } from './pages/Athlete'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { isAcceptedAlertUrl } from './lib/alertLink'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -171,6 +172,7 @@ function MainApp() {
         <PageSuspense>
           <Routes location={background}>
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/athletes/:id" element={<AthletePage />} />
             <Route path="/friends/search" element={<FriendSearchPage />} />
             <Route path="/" element={<Feed />} />
             <Route path="/workout" element={<Home />} />

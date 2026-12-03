@@ -33,6 +33,8 @@ beforeAll(async () => {
     await db.exec(readFileSync(new URL(`../migrations/${file}.sql`, import.meta.url), 'utf8'))
   }
   if (existsSync(migration)) await db.exec(readFileSync(migration, 'utf8'))
+  const summary = new URL('../migrations/0015_shared_workout_details.sql', import.meta.url)
+  if (existsSync(summary)) await db.exec(readFileSync(summary, 'utf8'))
 }, 30_000)
 
 beforeEach(async () => {
@@ -160,4 +162,25 @@ it('pages every completed workout for direct friends and keeps private health fi
     .toEqual([{ date: new Date('2026-11-01'), count: 2 }])
   await db.query('delete from public.feed_friends where user_a = $1 and user_b = $2', [alex, sam])
   expect((await workouts(alex)).rows).toEqual([])
+})
+
+it('shows shared exercise totals to current friends and lets only the author edit the caption', async () => {
+  expect(await value("to_regprocedure('public.shared_workout_summary(uuid,text)') is not null")).toBe(true)
+  await db.query(`insert into public.logged_sessions (user_id, id, date, type, status, session)
+    values ($1, 'upper', '2026-11-01', 'weights', 'complete', $2)`, [alex, JSON.stringify({
+    loggedExercises: [{ name: 'Bench', sets: [{ completed: true, weightKg: 100 }, { skipped: true }] }],
+    painNotes: 'Private', feedPost: { title: 'Upper', durationSeconds: 1800 },
+  })])
+  const summary = () => value('public.shared_workout_summary($1,$2)', alex, 'upper')
+  await connect(alex, sam)
+  expect(await summary()).toEqual({ title: 'Upper', date: '2026-11-01', duration_seconds: 1800, exercises: [{ name: 'Bench', sets: 1 }] })
+  const edit = () => db.query("update public.workout_posts set caption = 'Edited' returning caption")
+  expect((await edit()).rows).toEqual([])
+  await signIn(jo)
+  expect(await summary()).toBeNull()
+  await signIn(alex)
+  expect((await edit()).rows).toEqual([{ caption: 'Edited' }])
+  await db.query('delete from public.feed_friends where user_a = $1 and user_b = $2', [alex, sam])
+  await signIn(sam)
+  expect(await summary()).toBeNull()
 })
