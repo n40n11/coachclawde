@@ -6,6 +6,10 @@ export interface ExerciseFeelSlotProps {
   exerciseName: string
 }
 
-export function ExerciseFeelSlot(props: ExerciseFeelSlotProps) {
-  return <ExerciseRatingField {...props} />
+export function ExerciseFeelSlot({ loggedSessionId, plannedExerciseId, exerciseName }: ExerciseFeelSlotProps) {
+  return (
+    <div className="px-4 pb-4">
+      <ExerciseRatingField loggedSessionId={loggedSessionId} plannedExerciseId={plannedExerciseId} exerciseName={exerciseName} />
+    </div>
+  )
 }
