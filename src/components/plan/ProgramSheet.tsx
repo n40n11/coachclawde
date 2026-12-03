@@ -8,7 +8,7 @@ import type { WeekPlan } from '../../types'
 import { KIT_LABEL } from '../../lib/programLibrary'
 
 export function ProgramSheet({
-  fit: { program: p, reasons, available }, best, current, dayPicker, preview, replacesPlan, niggles, launching, onStart, onTailor, onClose,
+  fit: { program: p, reasons, available }, best, current, dayPicker, preview, replacesPlan, niggles, launching, ai, onStart, onTailor, onClose,
 }: {
   fit: ProgramFit
   best: boolean
@@ -18,6 +18,7 @@ export function ProgramSheet({
   replacesPlan: boolean
   niggles: boolean
   launching: boolean
+  ai: string
   onStart: () => void
   onTailor: () => void
   onClose: () => void
@@ -113,11 +114,11 @@ export function ProgramSheet({
           Start this week
         </Button>
         <Button variant="secondary" onClick={onTailor} disabled={!preview} loading={launching} fullWidth>
-          {launching ? 'Opening Claude…' : 'Tailor with Claude'}
+          {launching ? `Opening ${ai}…` : `Tailor with ${ai}`}
         </Button>
         <p className="text-xs text-[#949494] text-center px-2">
           {niggles
-            ? 'You have niggles or a medical flag saved: Tailor with Claude keeps this program and swaps only what provokes them.'
+            ? `You have niggles or a medical flag saved: Tailor with ${ai} keeps this program and swaps only what provokes them.`
             : 'Weights come from what you logged.'}
         </p>
       </div>
