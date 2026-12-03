@@ -158,19 +158,14 @@ h1[tabindex="-1"]:focus {
      under the bar there, so the last card on long pages (Progress) was
      covered. Clearing the full bar is always safe: at worst a little extra
      space at the end of a page. */
-  --tabbar-clearance: calc(var(--tabbar-offset) + var(--tabbar-h) + var(--tabbar-gap) + var(--workout-dock-space));
-
-  --workout-dock-space: 0px;
+  --tabbar-lift: max(var(--tabbar-offset), calc(var(--dock-h, 0px) + var(--tabbar-gap)));
+  --tabbar-clearance: calc(var(--tabbar-lift) + var(--tabbar-h) + var(--tabbar-gap));
 
   /* iPad / wide layout: sidebar navigation replaces the tab bar. */
   --sidebar-w: 14rem;
 
   /* On-screen keyboard height, kept up to date by useKeyboardInset. */
   --kb: 0px;
-}
-
-:root[data-workout-dock] {
-  --workout-dock-space: calc(var(--tabbar-h) + var(--tabbar-gap));
 }
 
 /* Installed iPhone app with a known display corner radius (lib/deviceShape):
@@ -197,7 +192,7 @@ h1[tabindex="-1"]:focus {
 /* At sidebar widths there is no tab bar to clear — just the bottom edge. */
 @container app (width >= 48rem) {
   .app-main {
-    --tabbar-clearance: calc(max(1.5rem, calc(var(--safe-bottom) + 0.75rem)) + var(--workout-dock-space));
+    --tabbar-clearance: max(1.5rem, calc(var(--safe-bottom) + 0.75rem), calc(var(--dock-h, 0px) + 0.75rem));
   }
 }
 
@@ -235,7 +230,7 @@ h1[tabindex="-1"]:focus {
 }
 
 @utility tabbar-dock {
-  bottom: calc(var(--tabbar-offset) + var(--workout-dock-space));
+  bottom: var(--tabbar-lift);
   left: max(var(--tabbar-side), var(--safe-left));
   right: max(var(--tabbar-side), var(--safe-right));
   height: var(--tabbar-h);

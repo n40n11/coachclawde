@@ -39,23 +39,31 @@ export function WorkoutDock() {
   useReopenOnExpiry()
 
   useLayoutEffect(() => {
-    const root = document.documentElement
-    root.toggleAttribute('data-workout-dock', visible)
-    return () => root.removeAttribute('data-workout-dock')
-  }, [visible])
-
-  useLayoutEffect(() => {
     const el = bar.current
+    const root = document.documentElement
     if (!visible || !el) {
       setWorkoutDockHeight(0)
       return
     }
-    const measure = () => setWorkoutDockHeight(el.offsetHeight)
+    const measure = () => {
+      const layer = el.offsetParent as HTMLElement | null
+      const space = Math.max(0, Math.round((layer?.clientHeight ?? window.innerHeight) - el.offsetTop))
+      setWorkoutDockHeight(space)
+      root.style.setProperty('--dock-h', `${space}px`)
+      root.setAttribute('data-dock', '')
+    }
     measure()
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     ro?.observe(el)
-    return () => ro?.disconnect()
-  }, [visible])
+    window.addEventListener('resize', measure)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+      root.style.removeProperty('--dock-h')
+      root.removeAttribute('data-dock')
+      setWorkoutDockHeight(0)
+    }
+  }, [visible, isActive])
 
   const expand = () => {
     setMinimised(false)

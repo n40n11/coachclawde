@@ -295,7 +295,7 @@ things are the way they are.
   full-screen card that flicks down to collapse; collapsed, or anywhere
   else in the app, it's `session/WorkoutDock`: a bar at the bottom safe area
   (mounted once in `MainApp`) that flicks up (or taps) to open the workout.
-  The tab bar stacks above it via `--workout-dock-space`
+  The tab bar stacks above it via `--dock-h`
   (`hooks/useWorkoutDock`, contract in `docs/next-update/contracts/05.md`).
   When a rest ends the workout reopens once at the exercise up next
   (`lib/workoutDock`: `restReopen` queue, cleared by skip, finish and reset).

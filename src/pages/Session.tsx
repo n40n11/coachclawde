@@ -498,7 +498,7 @@ export function Session() {
           </div>
         )}
 
-        <div aria-hidden className="h-(--workout-dock-space)" />
+        <div aria-hidden className="h-(--dock-h,0px)" />
         <div aria-hidden className="h-(--kb)" />
       </div>
 

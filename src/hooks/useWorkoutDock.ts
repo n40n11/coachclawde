@@ -4,8 +4,6 @@ import { useAppStore } from '../store/useAppStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { dockVisible } from '../lib/workoutDock'
 
-export const WORKOUT_DOCK_SPACE = 'var(--workout-dock-space)'
-
 let height = 0
 const listeners = new Set<() => void>()
 
@@ -20,7 +18,12 @@ const subscribe = (l: () => void) => {
   return () => { listeners.delete(l) }
 }
 
-export function useWorkoutDock(): { visible: boolean; height: number } {
+export interface WorkoutDockState {
+  visible: boolean
+  height: number
+}
+
+export function useWorkoutDock(): WorkoutDockState {
   const { pathname } = useLocation()
   const resting = useAppStore((s) => s.timer.isActive)
   const minimised = useSettingsStore((s) => s.restTimerMinimised)
