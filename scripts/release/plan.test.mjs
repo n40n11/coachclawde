@@ -54,15 +54,19 @@ describe('releaseBlocker', () => {
   const none = { migrations: false, functions: false }
 
   it('lets an app-only release through', () => {
-    expect(releaseBlocker(none, false)).toBeNull()
+    expect(releaseBlocker(none, false, false)).toBeNull()
   })
 
-  it('stops a release with a database change until it is marked applied', () => {
-    expect(releaseBlocker({ migrations: true, functions: false }, false)).toMatch(/database/i)
-    expect(releaseBlocker({ migrations: true, functions: false }, true)).toBeNull()
+  it('lets a database change through once the Apply migrations run on main succeeded, without ticking the box', () => {
+    expect(releaseBlocker({ migrations: true, functions: false }, false, true)).toBeNull()
+  })
+
+  it('stops a release with a database change while the last Apply migrations run did not succeed, even if ticked', () => {
+    expect(releaseBlocker({ migrations: true, functions: false }, true, false)).toMatch(/Apply migrations/)
   })
 
   it('stops a release with an Edge Function change until it is marked applied', () => {
-    expect(releaseBlocker({ migrations: false, functions: true }, false)).toMatch(/Edge Function/)
+    expect(releaseBlocker({ migrations: false, functions: true }, false, true)).toMatch(/Edge Function/)
+    expect(releaseBlocker({ migrations: false, functions: true }, true, true)).toBeNull()
   })
 })

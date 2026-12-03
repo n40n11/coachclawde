@@ -133,12 +133,11 @@ only the **Release** workflow moves (Actions → Release → Run workflow, on
    beta, so versions are `0.x.y`; `1.0.0` is the maintainer's call at public
    launch. Rules: `scripts/release/plan.mjs`.
 2. Stops if the release includes database changes (`supabase/migrations/`)
-   or Edge Function changes (`supabase/functions/`) not yet marked applied.
-   The workflow holds no Supabase credentials: Claude applies them to
-   production through the Supabase connector when the maintainer asks
-   (`apply_migration` with the file's SQL; `deploy_edge_function` for
-   `rest-alarm`, JWT verification off), then the maintainer re-runs Release
-   with "Database and Edge Function changes applied" ticked.
+   and the last **Apply migrations** run on `main` didn't succeed, or Edge
+   Function changes (`supabase/functions/`) not yet marked deployed. Claude
+   deploys those through the Supabase connector when the maintainer asks
+   (`deploy_edge_function` for `rest-alarm`, JWT verification off), then the
+   maintainer re-runs Release with "Edge Function changes deployed" ticked.
 3. Runs the smoke test on what's about to ship; a failure stops the release.
 4. Commits "Release vX.Y.Z" (the version stamp) on top of `main`, tags it
    `vX.Y.Z`, and force-moves `production` there; Vercel deploys it.
@@ -149,6 +148,17 @@ notes: the merged PRs are the history. **Migrations only add** (new tables,
 columns, policies): rename or drop something only in a later release than
 the one that stops using it, since installed apps run the old code for a
 while. One-time setup: `DEPLOYMENT.md` §8.
+
+**Migrations apply on merge.** `.github/workflows/migrations.yml` runs when a
+merge to `main` touches `supabase/migrations/` and applies every new file to
+the production database (`scripts/migrations/apply.mjs`), each in its own
+transaction with its row in `supabase_migrations.schema_migrations`, matched
+by file name. Production gets the schema before the code that uses it ships,
+which is safe because migrations only add. Number a new migration after the
+newest one (the run refuses one numbered below an applied migration). A
+failed run rolls that migration back and stops; fix it in a new PR, or re-run
+Apply migrations from Actions. Don't apply migrations by hand any more: one
+applied under a different name would run twice.
 
 **How updates reach installed apps.** The service worker is registered in
 code (`lib/appUpdate`, with `injectRegister: false`), not by the plugin's

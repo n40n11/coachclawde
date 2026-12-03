@@ -5,8 +5,10 @@
 #   2. runs the smoke test (e2e/smoke.e2e.ts)
 #   3. commits "Release vX.Y.Z" (the version stamp) on top of main, tags it,
 #      and points the `production` branch at it; Vercel deploys production
-# It holds no database credentials: a release with database or Edge Function
-# changes stops until they're applied (ask Claude) and the box is ticked.
+# Database migrations are applied when they merge (migrations.yml); a release
+# with one stops if the last "Apply migrations" run on main didn't succeed.
+# A release with Edge Function changes stops until they're deployed (ask
+# Claude) and the box is ticked.
 # "Dry run" (the default) only reports what would ship.
 name: Release
 
@@ -18,7 +20,7 @@ on:
         type: boolean
         default: true
       applied:
-        description: Database and Edge Function changes applied
+        description: Edge Function changes deployed
         type: boolean
         default: false
 
@@ -26,6 +28,7 @@ concurrency: release
 
 permissions:
   contents: write
+  actions: read # the last Apply migrations run
 
 jobs:
   release:

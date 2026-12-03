@@ -22,7 +22,8 @@ const areas = changedAreas(lines(sh('git', 'diff', '--name-only', shipped, 'HEAD
 const merged = [...prs.values()].sort((a, b) => a.number - b.number)
 const version = nextVersion(last, merged, areas.migrations)
 
-const blocker = version ? releaseBlocker(areas, process.env.APPLIED === 'true') : null
+const migrationsApplied = areas.migrations && lastMigrationsRun() === 'success'
+const blocker = version ? releaseBlocker(areas, process.env.APPLIED === 'true', migrationsApplied) : null
 
 const summary = [
   version ? `## Release v${version}` : '## Nothing to release',
@@ -30,7 +31,7 @@ const summary = [
   `Last release: v${last}. ${merged.length} PR(s) merged since:`,
   ...merged.map((p) => `- #${p.number} ${p.title} (${p.labels.join(', ') || 'no labels'})`),
   '',
-  `Database changes: ${areas.migrations ? 'yes, apply them to production before releasing' : 'none'}`,
+  `Database changes: ${areas.migrations ? (migrationsApplied ? 'yes, already applied by Apply migrations' : 'yes, but the last Apply migrations run did not succeed') : 'none'}`,
   `Edge Function changes: ${areas.functions ? 'yes, deploy it before releasing' : 'none'}`,
   ...(blocker ? ['', `**Waiting:** ${blocker}`] : []),
 ].join('\n')
@@ -45,6 +46,18 @@ function prsForCommit(sha) {
   } catch {
     console.log(`::warning::GitHub has no PRs for commit ${sha.slice(0, 7)}; counting it as unlabelled.`)
     return []
+  }
+}
+
+function lastMigrationsRun() {
+  try {
+    const runs = JSON.parse(
+      sh('gh', 'run', 'list', '--workflow', 'migrations.yml', '--branch', 'main', '--status', 'completed', '--limit', '1', '--json', 'conclusion'),
+    )
+    return runs[0]?.conclusion ?? null
+  } catch {
+    console.log('::warning::Could not read the Apply migrations runs.')
+    return null
   }
 }
 
