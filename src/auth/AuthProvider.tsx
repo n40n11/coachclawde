@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured, initialAuthLink } from '../lib/supabase'
 import { signUpOutcome } from '../lib/authLink'
+import { cleanEmailCode, verifyType, type CodeFlow } from '../lib/emailCode'
 import { clearSocialCache } from '../lib/socialCache'
 import { clearFeedCache } from '../lib/feedCache'
 
@@ -16,6 +17,8 @@ interface AuthContextValue {
   signInWithEmail: (email: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<'signed-in' | 'check-inbox'>
   sendPasswordReset: (email: string) => Promise<void>
+  verifyEmailCode: (email: string, code: string, flow: CodeFlow) => Promise<void>
+  resendEmailCode: (email: string, flow: CodeFlow) => Promise<void>
   updatePassword: (password: string) => Promise<void>
   settingPassword: 'recovery' | 'invite' | null
   skipSettingPassword: () => void
@@ -97,6 +100,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
+  const verifyEmailCode = useCallback(async (email: string, code: string, flow: CodeFlow) => {
+    const { error } = await requireClient().auth.verifyOtp({ email, token: cleanEmailCode(code), type: verifyType(flow) })
+    if (error) throw error
+    if (flow === 'reset') setSettingPassword('recovery')
+  }, [])
+
+  const resendEmailCode = useCallback(async (email: string, flow: CodeFlow) => {
+    if (flow === 'sign-in') return signInWithEmail(email)
+    if (flow === 'reset') return sendPasswordReset(email)
+    const { error } = await requireClient().auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: window.location.origin },
+    })
+    if (error) throw error
+  }, [signInWithEmail, sendPasswordReset])
+
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await requireClient().auth.updateUser({ password })
     if (error) throw error
@@ -125,6 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithEmail,
         signUp,
         sendPasswordReset,
+        verifyEmailCode,
+        resendEmailCode,
         updatePassword,
         settingPassword,
         skipSettingPassword,

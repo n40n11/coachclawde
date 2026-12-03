@@ -1,6 +1,8 @@
-Open this link to sign in to Coach Clawde. It works once and expires in 60 minutes:
+Enter this code in Coach Clawde to sign in. It works once and expires in 60 minutes:
 
-{{ .ConfirmationURL }}
+{{ .Token }}
+
+Or sign in with this link instead: {{ .ConfirmationURL }}
 
 If you didn't ask to sign in, you can ignore this email.
 
