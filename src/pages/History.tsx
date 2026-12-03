@@ -49,6 +49,11 @@ export function History() {
     setSelected(new Set())
   }
 
+  function shareSelected() {
+    const [id] = selected
+    setSharing(completed.find((s) => s.id === id))
+  }
+
   function deleteSelected() {
     for (const id of selected) removeLoggedSession(id)
     setConfirmDelete(false)
@@ -91,7 +96,7 @@ export function History() {
       {editing && (
         <div className="mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-[#161616] border border-[#2a2a2a] pl-4 pr-1.5 py-1.5 fade-in">
           <p role="status" className="flex-1 text-sm text-[#a8a29e]">
-            {selected.size ? `${selected.size} selected` : 'Tick sessions to delete'}
+            {selected.size ? `${selected.size} selected` : 'Tick sessions'}
           </p>
           <button
             type="button"
@@ -100,6 +105,18 @@ export function History() {
           >
             {allSelected ? 'Select none' : 'Select all'}
           </button>
+          {user && (
+            <button
+              type="button"
+              onClick={shareSelected}
+              disabled={selected.size !== 1}
+              title={selected.size > 1 ? 'Share one session at a time' : undefined}
+              className="h-9 px-3 rounded-xl flex items-center gap-1.5 text-sm font-semibold bg-[#d97756]/15 text-[#d97756] hover:bg-[#d97756]/25 disabled:opacity-40 transition-colors"
+            >
+              <Share2 size={15} aria-hidden />
+              Share
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
@@ -175,17 +192,9 @@ export function History() {
                     {body}
                   </label>
                 ) : (
-                  <div key={session.id} className="flex items-center gap-2">
-                    <Card className="min-w-0 flex-1" to={`/session/${session.plannedSessionId}`}>
-                      {body}
-                    </Card>
-                    {user && (
-                      <button type="button" onClick={() => setSharing(session)} aria-label={`Share ${session.title} to feed`}
-                        className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[#2a2a2a] bg-[#161616] text-[#d97756] hover:bg-[#222]">
-                        <Share2 size={17} aria-hidden />
-                      </button>
-                    )}
-                  </div>
+                  <Card key={session.id} to={`/session/${session.plannedSessionId}`}>
+                    {body}
+                  </Card>
                 )
               })}
             </div>
@@ -195,7 +204,7 @@ export function History() {
 
       {sharing && user && (
         <ShareWorkoutSheet userId={user.id} authorName={profile.name} workout={sharing}
-          onClose={() => setSharing(undefined)} onPublished={() => navigate('/')} />
+          onClose={() => setSharing(undefined)} onPublished={() => { stopEditing(); navigate('/') }} />
       )}
       {confirmDelete && (
         <ConfirmDialog
