@@ -205,6 +205,8 @@ it('finds new athletes by username and moves accepted requests from search to th
   await expect(db.query("update public.athlete_usernames set username = 'sam'")).rejects.toThrow(/unique/)
   await db.query("update public.athlete_usernames set username = 'alex_runs'")
   await signIn(remy)
+  expect((await db.query("select id from public.find_athletes('X gREen')")).rows).toEqual([{ id: alex }])
+  expect((await db.query("select id from public.find_athletes('%%')")).rows).toEqual([])
   expect((await db.query("select id from public.find_athletes('alex_r')")).rows).toEqual([{ id: alex }])
   await db.exec('reset role; set role anon')
   await expect(search()).rejects.toThrow(/permission denied/)

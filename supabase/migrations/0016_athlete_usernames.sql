@@ -39,15 +39,16 @@ select feed_private.assign_username(id, name) from public.profiles order by id;
 create function feed_private.find_athletes(prefix text)
 returns table(id uuid, name text, username text, relation text)
 language sql stable security definer set search_path = '' as $$
-  select u.athlete_id, feed_private.athlete_name(u.athlete_id), u.username,
+  select u.athlete_id, coalesce(nullif(left(btrim(p.name), 100), ''), 'Athlete'), u.username,
     case when exists (select 1 from public.friend_requests r where r.from_id = auth.uid() and r.to_id = u.athlete_id) then 'requested'
          when exists (select 1 from public.friend_requests r where r.to_id = auth.uid() and r.from_id = u.athlete_id) then 'incoming'
          else 'none' end
-  from public.athlete_usernames u
+  from public.athlete_usernames u join public.profiles p on p.id = u.athlete_id
   where auth.uid() is not null and u.athlete_id <> auth.uid()
-    and lower(prefix) ~ '^[a-z0-9_]{2,24}$' and starts_with(u.username, lower(prefix))
+    and char_length(btrim(prefix)) between 2 and 100
+    and (starts_with(u.username, lower(btrim(prefix))) or strpos(lower(p.name), lower(btrim(prefix))) > 0)
     and not exists (select 1 from feed_private.friend_ids(auth.uid()) friend where friend = u.athlete_id)
-  order by u.username limit 20;
+  order by (u.username = lower(btrim(prefix))) desc, u.username limit 20;
 $$;
 create function public.find_athletes(prefix text)
 returns table(id uuid, name text, username text, relation text)

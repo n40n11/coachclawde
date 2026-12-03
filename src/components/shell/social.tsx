@@ -23,13 +23,14 @@ export function FriendSearchPage() {
   return <>
     <SocialHeader title="Add friends" />
     <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
-      <label className="grid gap-2 text-sm font-semibold">Find by username
-        <input type="search" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" maxLength={25}
+      <label className="grid gap-2 text-sm font-semibold">Find by name or username
+        <input type="search" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Name or @username" maxLength={100}
           value={query} onChange={e => setQuery(e.target.value)} className="rounded-xl border border-[#333] bg-[#161616] px-3 py-2.5" />
       </label>
-      {prefix && (/^[a-z0-9_]{2,24}$/.test(prefix)
+      {!user && import.meta.env.VITE_DEMO_DATA === 'true' && <p className="text-sm text-[#a8a29e]">This preview searches demo athletes only. Try Alex or Sam.</p>}
+      {prefix && (Array.from(prefix).length >= 2
         ? <SearchResults key={user?.id + '/' + prefix} prefix={prefix} signedIn={!!user} />
-        : <p role="status" className="text-sm text-[#a8a29e]">Enter at least two letters, numbers or underscores.</p>)}
+        : <p role="status" className="text-sm text-[#a8a29e]">Enter at least two characters.</p>)}
       <div className="border-t border-[#292929] pt-4">
         <Button size="sm" onClick={() => void invite()}>Invite a friend</Button>
         <p role="status" className="mt-2 text-sm">{notice}</p>
@@ -53,7 +54,7 @@ function SearchResults({ prefix, signedIn }: { prefix: string; signedIn: boolean
     if (!signedIn && !demo) return
     let active = true
     const timer = window.setTimeout(() => {
-      const search = demo ? Promise.resolve(demoAthletes.filter(row => row.username.startsWith(prefix))) : findAthletes(prefix)
+      const search = demo ? Promise.resolve(demoAthletes.filter(row => row.username.startsWith(prefix) || row.name.toLowerCase().includes(prefix))) : findAthletes(prefix)
       void search.then(value => { if (active) { setRows(value); setError('') } },
         () => { if (active) setError('Could not search for athletes.') })
     }, 250)
