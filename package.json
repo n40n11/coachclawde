@@ -1,7 +1,7 @@
 {
   "name": "coach-clawde",
   "private": true,
-  "version": "0.0.0-dev",
+  "version": "0.12.1",
   "description": "Workout tracker PWA that plans your training week with Claude, then coaches you through every set, rep and interval.",
   "homepage": "https://coachclawde.almostprint.com/",
   "repository": {
