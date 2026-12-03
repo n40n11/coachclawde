@@ -14,7 +14,7 @@ test('the app loads Home, switches sections and opens a workout without errors',
   await page.clock.setFixedTime(new Date('2026-11-23T08:00:00'))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'CoachClawde' })).toBeVisible()
   await expect(page.getByText('Upper A', { exact: true })).toBeVisible()
   await expect(page.getByText('Worked out with Sam')).toBeVisible()
 
@@ -48,14 +48,14 @@ test('the app loads Home, switches sections and opens a workout without errors',
   await completion.getByText('Hard', { exact: true }).click()
   await completion.getByLabel('Workout comments').fill('Solid session')
   await completion.getByRole('button', { name: 'Worked out with' }).click()
-  await completion.getByLabel('Names (optional)').fill('Sam')
+  await completion.getByRole('button', { name: 'Invite a workout partner' }).click()
+  await expect(completion.getByText('Connect your account to invite friends.')).toBeVisible()
   await completion.getByRole('button', { name: 'Save workout' }).click()
   await expect(page).toHaveURL(/\/workout$/)
   await primary.getByRole('link', { name: 'You' }).click()
   await sections.getByRole('link', { name: 'Past Activities' }).click()
   await expect(page.getByText('Effort 4/5')).toBeVisible()
   await page.getByRole('link', { name: /Upper Body/ }).first().click()
-  await expect(page.getByText('Worked out with Sam')).toBeVisible()
   await expect(page.getByText('Solid session')).toBeVisible()
 
   expect(errors).toEqual([])

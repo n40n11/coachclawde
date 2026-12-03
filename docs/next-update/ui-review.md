@@ -23,3 +23,17 @@ The review build is [draft PR #104](https://github.com/n40n11/coachclawde/pull/1
 | Keep the minimised rest timer still on return | Browser verified | Minimise during a rest, leave the workout, and return. The dock stays in the same position and the expanded timer stays closed. |
 
 Automated verification on the review build includes lint, the production bundle, 570 unit tests, the phone completion flow, a 1536 px desktop layout check and a browser exercise with an uneven superset and active timer. Visual approval and signed-in verification remain open. No release is part of this review.
+
+## Second review
+
+| Request | Status on PR #104 | Preview check |
+| --- | --- | --- |
+| Mouthless exertion icons | Implemented and unit tested | Finish a workout. Easy through Max change Clawde’s eyes and progressively add sweat drops. |
+| White and orange CoachClawde title | Phone and desktop checked | Open Home. Coach is white and Clawde is orange. |
+| Reviewable example superset | Browser verified | Open Workout → Full Body → Start Session. Dumbbell Bench Press alternates with Seated Cable Row for three rounds. A fresh preview has the updated demo plan. |
+| Expand the week summary | Browser verified | On Workout, expand Week 7 of 12 to see and open completed sessions. An empty week has its own message. |
+| Restore the blue beta banner | Browser and unit verified | Look above the main page content. When the WhatsApp group URL is configured, the banner links to the group. |
+| Associate workout partners with accounts or invite them | Implemented; demo invite state checked | Worked out with offers friend selections stored by account ID and an Invite a workout partner action. Existing history retains older names. Live invitations need a signed-in account. |
+| Show Next workout across wide pages and a mini feed on Workout | Desktop and tablet checked | Inspect Settings, Notifications or Past Activities, then open Workout. Its side panel shows up to three recent feed entries. |
+
+Local checks passed for the phone completion flow, desktop and tablet review, lint, build and 573 unit tests.

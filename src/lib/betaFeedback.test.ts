@@ -12,6 +12,12 @@ function render() {
 }
 
 describe('BetaBanner', () => {
+  it('shows a beta notice when the group link is unavailable', () => {
+    const html = renderToStaticMarkup(createElement(BetaBanner, { href: '' }))
+    expect(html).toContain('beta-banner')
+    expect(html).not.toContain('<a ')
+  })
+
   it('links the whole banner to the beta testers’ WhatsApp group', () => {
     const { html, href } = render()
     expect(href).toBe(GROUP)

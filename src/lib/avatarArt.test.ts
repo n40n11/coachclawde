@@ -33,6 +33,12 @@ describe('Coach Clawde avatar art', () => {
     expect(neutral.some((r) => r.y >= 16 && r.fill === EYE)).toBe(false)
   })
 
+  it('keeps the mouth area clear at every exertion level', () => {
+    for (const level of FEEL_RATINGS) {
+      expect(clawdeArt('classic', level).some(r => r.fill === EYE && r.y >= 16)).toBe(false)
+    }
+  })
+
   it('gives each rating face a different expression', () => {
     const faces = FEEL_RATINGS.map((r) => features(clawdeArt('classic', r)))
     expect(new Set(faces).size).toBe(FEEL_RATINGS.length)

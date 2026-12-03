@@ -1,13 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
-const QUERY = '(min-width: 48rem)'
-
-function subscribe(onChange: () => void) {
-  const list = window.matchMedia(QUERY)
-  list.addEventListener('change', onChange)
-  return () => list.removeEventListener('change', onChange)
-}
-
-export function useWideLayout(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false)
+export function useWideLayout(minWidth: 48 | 64 = 48): boolean {
+  const query = `(min-width: ${minWidth}rem)`
+  const subscribe = useCallback((onChange: () => void) => {
+    const list = window.matchMedia(query)
+    list.addEventListener('change', onChange)
+    return () => list.removeEventListener('change', onChange)
+  }, [query])
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false)
 }

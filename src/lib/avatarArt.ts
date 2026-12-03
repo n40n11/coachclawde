@@ -59,12 +59,12 @@ const ROUND_EYES: Feature[] = [[8, 14, 2, 2], [16, 14, 2, 2]]
 const HAPPY_EYES: Feature[] = [[8, 15, 1, 1], [9, 14, 1, 1], [10, 15, 1, 1], [16, 15, 1, 1], [17, 14, 1, 1], [18, 15, 1, 1]]
 const SLIT_EYES: Feature[] = [[7, 15, 3, 1], [16, 15, 3, 1]]
 
-const FACES: Record<Rating, { eyes: Feature[]; mouth: Feature[]; sweat?: boolean }> = {
-  1: { eyes: SLIT_EYES, mouth: [[11, 17, 4, 1], [10, 18, 1, 2], [15, 18, 1, 2]], sweat: true },
-  2: { eyes: ROUND_EYES, mouth: [[11, 17, 4, 1], [10, 18, 1, 1], [15, 18, 1, 1]] },
-  3: { eyes: ROUND_EYES, mouth: [[11, 18, 4, 1]] },
-  4: { eyes: ROUND_EYES, mouth: [[10, 17, 1, 1], [15, 17, 1, 1], [11, 18, 4, 1]] },
-  5: { eyes: HAPPY_EYES, mouth: [[10, 17, 6, 1], [11, 18, 4, 1]] },
+const FACES: Record<Rating, { eyes: Feature[]; sweat: Feature[] }> = {
+  1: { eyes: [[7, 14, 2, 1], [9, 15, 2, 1], [16, 15, 2, 1], [18, 14, 2, 1]], sweat: [[2, 12, 2, 3], [22, 14, 2, 4], [24, 8, 1, 2]] },
+  2: { eyes: SLIT_EYES, sweat: [[21, 13, 2, 3], [3, 14, 1, 2]] },
+  3: { eyes: [[8, 14, 2, 1], [16, 14, 2, 1]], sweat: [[21, 13, 1, 2]] },
+  4: { eyes: ROUND_EYES, sweat: [] },
+  5: { eyes: HAPPY_EYES, sweat: [] },
 }
 
 function rect([x, y, w, h]: Feature, fill: string): ArtRect {
@@ -82,7 +82,7 @@ export function clawdeArt(headband: HeadbandId, expression: Expression = 'neutra
     return { x: x * 2, y: y * 2, w: 2, h: 2, fill: colour }
   })
   if (!face) return base
-  const features = [...face.eyes, ...face.mouth].map((f) => rect(f, EYE))
-  const sweat = face.sweat ? [rect([20, 16, 2, 3], SWEAT)] : []
+  const features = face.eyes.map((f) => rect(f, EYE))
+  const sweat = face.sweat.map((drop) => rect(drop, SWEAT))
   return [...base, ...features, ...sweat]
 }

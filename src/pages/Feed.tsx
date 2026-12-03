@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
 import { NotificationsButton } from '../components/feed/NotificationsButton'
 import { AddFriends } from '../components/shell/social'
+import { Wordmark } from '../components/shared/Wordmark'
 import { Avatar } from '../components/avatar/Avatar'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
@@ -26,6 +27,29 @@ const example: WorkoutPost = {
   created_at: new Date().toISOString(),
   worked_out_with: '',
   tagged_friends: [{ id: 'demo-sam', name: 'Sam' }],
+}
+
+export function MiniFeed() {
+  const { user } = useAuth()
+  return <section aria-label="Mini feed" className="min-w-0">
+    <div className="flex items-center justify-between border-b border-[#292929]">
+      <h2 className="text-sm font-semibold">Recent workouts</h2>
+      <Link to="/" className="inline-flex min-h-11 items-center text-xs text-[#e39479]">View feed</Link>
+    </div>
+    {user ? <FriendsFeed key={user.id} userId={user.id} compact />
+      : import.meta.env.VITE_DEMO_DATA === 'true' ? <MiniPost post={example} />
+      : <FeedNotice>Connect your account to see shared workouts.</FeedNotice>}
+  </section>
+}
+
+function MiniPost({ post }: { post: WorkoutPost }) {
+  return <article className="flex items-center gap-2 border-b border-[#252525] py-3">
+    <Avatar accountId={post.author_id} size={30} />
+    <div className="min-w-0">
+      <p className="truncate text-xs text-[#a8a29e]">{post.author_name}</p>
+      <p className="wrap-anywhere text-sm font-medium">{post.title}</p>
+    </div>
+  </article>
 }
 
 export function Feed() {
@@ -52,7 +76,7 @@ export function Feed() {
   )
 }
 
-function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp: boolean }) {
+function FriendsFeed({ userId, homeScreenApp = false, compact = false }: { userId: string; homeScreenApp?: boolean; compact?: boolean }) {
   const [cached] = useState(() => readFeedCache(userId))
   const [revision, setRevision] = useState(() => (feedNeedsRefresh(cached, Date.now()) ? 1 : 0))
   const [result, setResult] = useState<{ revision: number; posts: WorkoutPost[] | null; failed: boolean } | undefined>(
@@ -107,6 +131,13 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
       setRemoveError('Could not remove this post. Please try again.')
     }
   }
+
+  if (compact) return <div aria-busy={loading}>
+    {!result && <FeedNotice>Loading workouts…</FeedNotice>}
+    {result?.failed && <button type="button" className="min-h-11 text-xs underline" onClick={refresh}>Could not refresh. Try again</button>}
+    {result?.posts?.length === 0 && <FeedNotice>No shared workouts yet.</FeedNotice>}
+    {result?.posts?.slice(0, 3).map(post => <MiniPost key={post.author_id + '/' + post.session_id} post={post} />)}
+  </div>
 
   return (
     <>
@@ -164,7 +195,7 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
 
 function FeedHeader() {
   return (
-    <div className="@3xl/app:hidden"><PageHeader title="Home" right={
+    <div className="@3xl/app:hidden"><PageHeader title="CoachClawde" titleContent={<Wordmark />} right={
       <div className="flex items-center gap-2 @3xl/app:hidden">
         <AddFriends />
         <NotificationsButton />

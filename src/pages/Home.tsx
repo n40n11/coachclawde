@@ -8,7 +8,7 @@ import { Badge } from '../components/shared/Badge'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { useScrollDirection } from '../hooks/useScrollDirection'
 import { getProgramProgress, nextBlockProgram } from '../lib/programProgress'
-import { weekStatus } from '../lib/weekStatus'
+import { logWeekStart, weekStatus } from '../lib/weekStatus'
 import { ChevronRight, CalendarPlus, Trophy, Sparkles, Plus } from 'lucide-react'
 import { QuickLogSheet } from '../components/session/QuickLogSheet'
 import { buildQuickLog, type QuickLogInput } from '../lib/quickLog'
@@ -50,6 +50,7 @@ export function Home() {
   const firstName = (profile.name ?? '').trim().split(' ')[0]
 
   const week = plan ? weekStatus(plan, loggedSessions) : null
+  const completed = loggedSessions.filter(log => log.status === 'complete' && logWeekStart(log) === plan?.weekStartDate)
   const pending = (week?.sessions ?? [])
     .filter((x) => (x.status === 'to-do' || x.status === 'in-progress') && x.session.id !== current?.plannedSessionId)
     .map((x) => x.session)
@@ -152,12 +153,20 @@ export function Home() {
         )}
 
         {week && (
-          <div className="flex items-center justify-between bg-[#161616] rounded-2xl px-4 py-3 border border-[#2a2a2a]">
-            <span className="text-sm text-[#949494]">Week {program.week} of {program.length}</span>
-            <span className="text-sm font-medium text-[#f5f5f0]">
-              {week.done}/{week.total} sessions
-            </span>
-          </div>
+          <details className="group rounded-2xl border border-[#2a2a2a] bg-[#161616]">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 py-3 text-sm">
+              <ChevronRight aria-hidden size={16} className="group-open:rotate-90" />
+              Week {program.week} of {program.length}
+              <span className="ml-auto text-[#a8a29e]">{week.done}/{week.total} sessions</span>
+            </summary>
+            <div className="border-t border-[#292929] px-4">
+              {completed.length ? completed.map(log => (
+                <Link key={log.id} to={`/session/${log.plannedSessionId}`} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                  {log.substitute?.activity || log.title}<span className="text-xs text-[#a8a29e]">{getWeekday(log.date)}</span>
+                </Link>
+              )) : <p className="py-3 text-sm text-[#a8a29e]">No completed sessions this week yet.</p>}
+            </div>
+          </details>
         )}
       </div>
 

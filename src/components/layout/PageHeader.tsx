@@ -6,6 +6,7 @@ import { setBackAction } from '../../lib/backGesture'
 
 interface PageHeaderProps {
   title: string
+  titleContent?: ReactNode
   subtitle?: string
   backTo?: string
   onBack?: () => void
@@ -13,7 +14,7 @@ interface PageHeaderProps {
   below?: ReactNode
 }
 
-export function PageHeader({ title, subtitle, backTo, onBack, right, below }: PageHeaderProps) {
+export function PageHeader({ title, titleContent, subtitle, backTo, onBack, right, below }: PageHeaderProps) {
   const navigate = useNavigate()
   const showBack = onBack || backTo
   useDocumentTitle(title)
@@ -36,7 +37,7 @@ export function PageHeader({ title, subtitle, backTo, onBack, right, below }: Pa
           </button>
         )}
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{title}</h1>
+          <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{titleContent ?? title}</h1>
           {subtitle && <p className="text-xs text-[#949494] mt-0.5">{subtitle}</p>}
         </div>
         {right && <div className="shrink-0">{right}</div>}

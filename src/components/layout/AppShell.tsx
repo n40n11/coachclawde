@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Activity, Clock, Dumbbell, Newspaper, Settings, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../auth/AuthProvider'
@@ -7,6 +7,8 @@ import { DESTINATIONS, type Destination } from '../../lib/appShell'
 import { BottomNav } from './BottomNav'
 import { BetaBannerSlot } from './BetaBanner'
 import { hidesSideNav } from './navItems'
+import { useWideLayout } from '../../hooks/useWideLayout'
+import { Wordmark } from '../shared/Wordmark'
 import { Avatar } from '../avatar/Avatar'
 import { loadAthleteProfile } from '../../lib/friends'
 import { buildQuickLog } from '../../lib/quickLog'
@@ -15,6 +17,12 @@ import { NotificationsButton } from '../feed/NotificationsButton'
 import { AddFriends } from '../shell/social'
 import { WorkoutDock } from '../session/WorkoutDock'
 import { NextWorkoutLink, NextWorkoutPanel } from '../workout/NextWorkoutPanel'
+
+const LazyMiniFeed = lazy(() => import('../../pages/Feed').then(module => ({ default: module.MiniFeed })))
+
+function MiniFeed() {
+  return <Suspense fallback={null}><LazyMiniFeed /></Suspense>
+}
 
 const ICONS: Record<Destination, LucideIcon> = {
   feed: Newspaper,
@@ -33,12 +41,15 @@ export function AppShell({ children, pageRef, loading = false }: {
   loading?: boolean
 }) {
   const { pathname } = useLocation()
+  const wide = useWideLayout()
+  const desktop = useWideLayout(64)
+  const workout = pathname === '/workout' || pathname.startsWith('/session/')
   const chrome = !hidesSideNav(pathname)
   return (
     <div className="app-shell flex min-h-svh flex-col">
       {chrome && <TopBar home={pathname === '/'} />}
       <div className="flex flex-1">
-        {chrome && <SideRail loading={loading} />}
+        {chrome && <SideRail compactPanel={!loading && wide && !desktop} workout={workout} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <BetaBannerSlot />
           <div className="mx-auto flex w-full max-w-5xl flex-1">
@@ -47,10 +58,10 @@ export function AppShell({ children, pageRef, loading = false }: {
                 {children}
               </div>
             </main>
-            {pathname === '/' && !loading && (
-              <aside aria-label="Next workout"
-                className="hidden @5xl/app:block w-80 shrink-0 self-start sticky top-(--shell-top) max-h-[calc(100svh-var(--shell-top))] overflow-y-auto px-4 pt-4 pb-edge pr-[max(1rem,var(--safe-right))]">
-                <NextWorkoutPanel />
+            {(desktop || (wide && !chrome)) && !loading && (
+              <aside aria-label={workout ? "Workout feed" : "Next workout"}
+                className="w-80 shrink-0 self-start sticky top-(--shell-top) max-h-[calc(100svh-var(--shell-top))] overflow-y-auto px-4 pt-4 pb-edge pr-[max(1rem,var(--safe-right))]">
+                {workout ? <MiniFeed /> : <NextWorkoutPanel />}
               </aside>
             )}
           </div>
@@ -62,7 +73,7 @@ export function AppShell({ children, pageRef, loading = false }: {
   )
 }
 
-function SideRail({ loading }: { loading: boolean }) {
+function SideRail({ compactPanel, workout }: { compactPanel: boolean; workout: boolean }) {
   const name = useAppStore((s) => s.profile.name)
   const { user } = useAuth()
   return (
@@ -102,7 +113,7 @@ function SideRail({ loading }: { loading: boolean }) {
           </NavLink>
         </li>
       </ul>
-      {!loading && <div className="mt-auto pt-4 @5xl/app:hidden"><NextWorkoutLink /></div>}
+      {compactPanel && <div className="mt-auto pt-4">{workout ? <MiniFeed /> : <NextWorkoutLink />}</div>}
     </nav>
   )
 }
@@ -131,7 +142,7 @@ function TopBar({ home }: { home: boolean }) {
   return (
     <div className="hidden @3xl/app:flex sticky top-0 z-40 h-(--shell-top) items-end bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-[#1a1a1a]">
       <div className="flex h-14 w-full items-center gap-3 px-4 pr-[max(1rem,var(--safe-right))]">
-        <Link to="/" className="font-semibold">Coach Clawde</Link>
+        <Link to="/" className="font-semibold"><Wordmark /></Link>
         <div className="ml-auto flex items-center gap-2">
           <Link to="/plan" className="px-2 text-sm">Plan week</Link>
           <button type="button" onClick={() => setLogging(true)} className="min-h-11 px-2 text-sm">Log activity</button>
