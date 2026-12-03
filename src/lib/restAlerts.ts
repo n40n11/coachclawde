@@ -3,6 +3,7 @@ import { getDeviceShape } from './deviceShape'
 import { nanoid } from './nanoid'
 import { createRestAlarmController } from './restAlarmController'
 import { useSettingsStore } from '../store/useSettingsStore'
+import { isAppleMobile } from './homeScreen'
 
 const FUNCTION_URL = isSupabaseConfigured ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/rest-alarm` : ''
 
@@ -12,14 +13,10 @@ export type RestAlertSupport =
   | 'install'
   | 'unsupported'
 
-function isAppleMobile(): boolean {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-}
-
 export function restAlertSupport(): RestAlertSupport {
   if (!isSupabaseConfigured || typeof window === 'undefined') return 'unsupported'
   const hasPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-  if (!hasPush) return isAppleMobile() && !getDeviceShape().standalone ? 'install' : 'unsupported'
+  if (!hasPush) return isAppleMobile(navigator) && !getDeviceShape().standalone ? 'install' : 'unsupported'
   return Notification.permission === 'denied' ? 'blocked' : 'available'
 }
 

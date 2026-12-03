@@ -88,27 +88,10 @@ export async function removeWorkoutPost(post: WorkoutPost) {
   if (error) throw error
 }
 
-export async function getFriendInvite(userId: string): Promise<string> {
-  const { error: createError } = await client().from('feed_invites')
-    .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
-  if (createError) throw createError
-  const { data, error } = await client().from('feed_invites').select('code').eq('user_id', userId).single()
-  if (error) throw error
-  return data.code
-}
-
 export async function loadFriends(): Promise<Friendship[]> {
   const { data, error } = await client().from('feed_friends').select('user_a, user_b, name_a, name_b')
   if (error) throw error
   return data
-}
-
-export async function connectFriend(code: string) {
-  const { error } = await client().rpc('connect_feed_friend', { invite_code: code.trim() })
-  if (error?.code === '22P02' || error?.code === 'P0001') {
-    throw new Error('Check the invite code. It may have already been used.')
-  }
-  if (error) throw new Error('Could not connect. Please try again.')
 }
 
 export async function removeFriend(userA: string, userB: string) {

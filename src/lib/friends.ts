@@ -134,3 +134,71 @@ export function loadAthleteWorkouts(target: string, before: WorkoutCursor | null
 export function loadAthleteActivity(target: string, since: string) {
   return rpc<{ date: string; count: number }[]>('athlete_activity', { target, since })
 }
+
+export const INVITE_TEXT = "Join me on Coach Clawde so we can see each other's workouts."
+
+export interface InviteShare {
+  title: string
+  text: string
+  url: string
+}
+
+export interface ShareTarget {
+  share?: (data: InviteShare) => Promise<void>
+  clipboard?: { writeText: (text: string) => Promise<void> }
+}
+
+export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed'
+
+export function inviteShare(url: string): InviteShare {
+  return { title: 'Coach Clawde', text: INVITE_TEXT, url }
+}
+
+export async function shareInvite(data: InviteShare, target: ShareTarget): Promise<ShareOutcome> {
+  if (target.share) {
+    try {
+      await target.share(data)
+      return 'shared'
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled'
+    }
+  }
+  try {
+    if (!target.clipboard) return 'failed'
+    await target.clipboard.writeText(`${data.text} ${data.url}`)
+    return 'copied'
+  } catch {
+    return 'failed'
+  }
+}
+
+export function deviceShareTarget(): ShareTarget {
+  return {
+    share: typeof navigator.share === 'function' ? (data) => navigator.share(data) : undefined,
+    clipboard: navigator.clipboard,
+  }
+}
+
+export function joinHeading(name: string | null): string {
+  return `Join ${name ?? 'your friend'} on Coach Clawde`
+}
+
+export type PendingJoinOutcome = { joined: string } | { invalid: true } | null
+
+export async function finishPendingJoin(deps: {
+  read: () => string | null
+  accept: (code: string) => Promise<AthleteSummary>
+  clear: (code: string) => void
+}): Promise<PendingJoinOutcome> {
+  const code = deps.read()
+  if (!code) return null
+  try {
+    const friend = await deps.accept(code)
+    deps.clear(code)
+    return { joined: friend.name }
+  } catch (e) {
+    if (!(e instanceof InvalidFriendLink)) return null
+    deps.clear(code)
+    return { invalid: true }
+  }
+}

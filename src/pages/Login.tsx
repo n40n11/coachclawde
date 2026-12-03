@@ -45,7 +45,7 @@ const INTROS: Record<Mode, string> = {
   forgot: "Enter your email and we'll send you a link to choose a new password.",
 }
 
-export function Login({ startMode = 'password' }: { startMode?: Mode }) {
+export function Login({ startMode = 'password', heading = 'Coach Clawde', intro }: { startMode?: Mode; heading?: string; intro?: string }) {
   const { user, loading, configured, signInWithPassword, signInWithEmail, signUp, sendPasswordReset, linkError, clearLinkError } = useAuth()
   const [mode, setMode] = useState<Mode>(startMode)
   const [email, setEmail] = useState('')
@@ -108,8 +108,8 @@ export function Login({ startMode = 'password' }: { startMode?: Mode }) {
       <div className="my-auto w-full max-w-sm flex flex-col items-center gap-8 py-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <ClawdeMark size={72} sweat />
-          <h1 className="text-2xl font-bold text-[#f5f5f0]">Coach Clawde</h1>
-          <p className="text-sm text-[#949494] leading-relaxed">{INTROS[mode]}</p>
+          <h1 className="text-2xl font-bold text-[#f5f5f0] text-balance">{heading}</h1>
+          <p className="text-sm text-[#949494] leading-relaxed">{intro && mode !== 'forgot' ? intro : INTROS[mode]}</p>
         </div>
 
         {sent ? (
