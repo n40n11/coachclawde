@@ -166,7 +166,7 @@ function FeedHeader({ userId }: { userId: string | undefined }) {
     <PageHeader title="Home" right={
       <div className="flex items-center gap-2 @3xl/app:hidden">
         <AddFriends userId={userId} />
-        <NotificationsBell userId={userId} />
+        <NotificationsBell placement="header" />
       </div>
     } />
   )

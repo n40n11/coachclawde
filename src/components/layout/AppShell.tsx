@@ -112,7 +112,7 @@ function TopBar() {
         <UsernameSearchField userId={user?.id} />
         <div className="ml-auto flex items-center gap-2">
           <InviteButton userId={user?.id} />
-          <NotificationsBell userId={user?.id} />
+          <NotificationsBell placement="top-bar" />
           <Link to="/settings" aria-label="Settings" title="Settings"
             className="relative hit-target size-9 grid place-items-center rounded-2xl bg-[#1a1a1a] text-[#949494] hover:text-[#f5f5f0] transition-colors">
             <Settings size={17} aria-hidden />

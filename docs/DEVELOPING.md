@@ -262,10 +262,10 @@ things are the way they are.
   navigation is there from the first screen. Pages' sticky headers sit under
   the top bar via `--shell-top`.
   - Other workstreams' parts are mounted behind small adapters in
-    `components/shell/` (`social`: Add friends, search, invite, the
-    Notifications bell). Until the real parts land they are
-    stand-ins; demo builds take `?fixtures=social` to show fake friend
-    requests for layout review. The shell renders 05's `session/WorkoutDock`
+    `components/shell/social` (Add friends, username search, invite, and the
+    Notifications bell, which renders 01's `feed/NotificationsButton` once:
+    in the Feed header on phones, in the top bar from 48rem). Search is a
+    stand-in until 01 publishes it. The shell renders 05's `session/WorkoutDock`
     once; while it shows it sets `--dock-h` / `data-dock` on `<html>`, the tab
     bar sits directly above it (`--tabbar-lift`), and `pb-tabbar` pages and the
     rail clear both.

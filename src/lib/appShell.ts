@@ -41,15 +41,6 @@ export function showsBetaBanner(pathname: string): boolean {
   return !NO_BANNER.some((p) => pathname.startsWith(p))
 }
 
-export type ShellFixture = 'social'
-const FIXTURES: ShellFixture[] = ['social']
-
-export function shellFixtures(search: string, demoBuild: boolean): Set<ShellFixture> {
-  if (!demoBuild) return new Set()
-  const names = new URLSearchParams(search).get('fixtures')?.split(',') ?? []
-  return new Set(FIXTURES.filter((f) => names.includes(f)))
-}
-
 export type NextWorkout =
   | { kind: 'resume'; session: LoggedSession }
   | { kind: 'start'; session: PlannedSession }

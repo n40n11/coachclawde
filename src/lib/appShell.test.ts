@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDestination, bootScreen, pickNextWorkout, shellFixtures, showsBetaBanner } from './appShell'
+import { activeDestination, bootScreen, pickNextWorkout, showsBetaBanner } from './appShell'
 import type { LoggedSession, PlannedSession, WeekPlan } from '../types'
 
 describe('bootScreen', () => {
@@ -60,20 +60,6 @@ describe('showsBetaBanner', () => {
 
   it('hides where leaving for WhatsApp would interrupt a task', () => {
     for (const path of ['/session/abc', '/plan', '/program/edit', '/onboarding']) expect(showsBetaBanner(path)).toBe(false)
-  })
-})
-
-describe('shellFixtures', () => {
-  it('turns on the requested fixtures in a demo build', () => {
-    expect([...shellFixtures('?fixtures=social', true)]).toEqual(['social'])
-  })
-
-  it('ignores unknown names', () => {
-    expect([...shellFixtures('?fixtures=social,bogus', true)]).toEqual(['social'])
-  })
-
-  it('never turns fixtures on in a production build', () => {
-    expect(shellFixtures('?fixtures=social', false).size).toBe(0)
   })
 })
 

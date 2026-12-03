@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useId, useState } from 'react'
-import { Bell, Search, UserRoundPlus } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Search, UserRoundPlus } from 'lucide-react'
 import { BottomSheet, SheetCloseButton } from '../shared/BottomSheet'
 import { Button } from '../shared/Button'
-import { Avatar } from '../avatar/Avatar'
-import { hasFixture } from './fixtures'
+import { NotificationsButton } from '../feed/NotificationsButton'
+import { useWideLayout } from '../../hooks/useWideLayout'
 import { useInviteLink } from '../../hooks/useInviteLink'
-import { loadIncomingFriendRequests, respondFriendRequest, type AthleteSummary } from '../../lib/friends'
 
 const iconButton = 'relative hit-target size-9 grid place-items-center rounded-2xl bg-[#1a1a1a] text-[#949494] hover:text-[#f5f5f0] transition-colors'
 const inputClass = 'w-full rounded-xl border border-[#333] bg-[#161616] px-3 py-2.5 text-base text-[#f5f5f0]'
-
-const FIXTURE_REQUESTS: AthleteSummary[] = [
-  { id: 'fixture-sam', name: 'Sam' } as AthleteSummary,
-  { id: 'fixture-priya', name: 'Priya' } as AthleteSummary,
-]
 
 export function AddFriendsPill({ onClick }: { onClick: () => void }) {
   return (
@@ -73,100 +67,9 @@ export function FriendSearchSheet({ userId, onClose, initialQuery = '' }: {
   )
 }
 
-function useIncomingRequests(userId: string | undefined) {
-  const fixture = hasFixture('social')
-  const [requests, setRequests] = useState<AthleteSummary[]>(() => (fixture ? FIXTURE_REQUESTS : []))
-  const [error, setError] = useState('')
-
-  const load = useCallback(() => {
-    if (fixture || !userId) return () => {}
-    let active = true
-    void loadIncomingFriendRequests(userId).then(
-      (list) => { if (active) { setRequests(list); setError('') } },
-      () => { if (active) setError('Could not load friend requests. Reopen Notifications to try again.') },
-    )
-    return () => { active = false }
-  }, [fixture, userId])
-
-  useEffect(() => load(), [load])
-
-  async function respond(sender: AthleteSummary, accept: boolean) {
-    if (!fixture) await respondFriendRequest(sender.id, accept)
-    setRequests((list) => list.filter(({ id }) => id !== sender.id))
-  }
-
-  return { requests, error, respond, reload: load }
-}
-
-export function NotificationsBell({ userId }: { userId: string | undefined }) {
-  const [open, setOpen] = useState(false)
-  const inbox = useIncomingRequests(userId)
-  const count = inbox.requests.length
-  return (
-    <>
-      <button type="button" className={iconButton} onClick={() => { inbox.reload(); setOpen(true) }}
-        aria-label={count ? `Notifications, ${count} pending` : 'Notifications'}>
-        <Bell size={17} aria-hidden />
-        {count > 0 && (
-          <span aria-hidden className="absolute -top-1 -right-1 min-w-4 h-4 px-1 grid place-items-center rounded-full bg-accent-fill text-2xs font-bold leading-none text-white">
-            {count > 9 ? '9+' : count}
-          </span>
-        )}
-      </button>
-      {open && <NotificationsSheet inbox={inbox} onClose={() => setOpen(false)} />}
-    </>
-  )
-}
-
-function NotificationsSheet({ inbox, onClose }: { inbox: ReturnType<typeof useIncomingRequests>; onClose: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const [error, setError] = useState('')
-
-  async function respond(sender: AthleteSummary, accept: boolean) {
-    setBusy(true)
-    setError('')
-    setFeedback('')
-    try {
-      await inbox.respond(sender, accept)
-      setFeedback(accept ? `You and ${sender.name} are now friends.` : `Declined ${sender.name}.`)
-    } catch {
-      setError('Something went wrong. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <BottomSheet label="Notifications" onClose={onClose}>
-      <div className="flex shrink-0 items-center justify-between px-5 pt-4">
-        <h2 className="text-lg font-semibold text-[#f5f5f0]">Notifications</h2>
-        <SheetCloseButton onClose={onClose} />
-      </div>
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-2 pb-edge">
-        {inbox.requests.length === 0 ? (
-          <p className="py-2 text-sm text-[#a8a29e]">No pending friend requests.</p>
-        ) : (
-          <ul aria-label="Friend requests" className="divide-y divide-[#2a2a2a]">
-            {inbox.requests.map((sender) => (
-              <li key={sender.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <Avatar accountId={sender.id} size={36} />
-                <span className="min-w-0 flex-1 wrap-anywhere text-sm text-[#f5f5f0]">{sender.name}</span>
-                <span className="flex gap-1">
-                  <Button size="sm" className="min-h-11" disabled={busy} aria-label={`Accept ${sender.name}`}
-                    onClick={() => void respond(sender, true)}>Accept</Button>
-                  <Button variant="ghost" size="sm" className="min-h-11" disabled={busy} aria-label={`Decline ${sender.name}`}
-                    onClick={() => void respond(sender, false)}>Decline</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p role="status" className="empty:hidden text-sm text-[#a8a29e]">{feedback}</p>
-        <p role="alert" className="empty:hidden text-sm text-red-400">{error || inbox.error}</p>
-      </div>
-    </BottomSheet>
-  )
+export function NotificationsBell({ placement }: { placement: 'header' | 'top-bar' }) {
+  const wide = useWideLayout()
+  return wide === (placement === 'top-bar') ? <NotificationsButton /> : null
 }
 
 export function InviteButton({ userId }: { userId: string | undefined }) {
