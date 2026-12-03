@@ -198,6 +198,16 @@ things are the way they are.
   account (`home_screen_app` in Supabase user metadata, via
   `hooks/useHomeScreenRecord`; no migration), and after a join in Safari the
   feed tells such athletes to carry on in the Home Screen app (`lib/homeScreen`).
+- **Avatars and exercise ratings:** `lib/avatarArt` draws the Coach Clawde
+  character from the icon's pixel grid with a headband colour and a face
+  (neutral for avatars, one per rating). `components/avatar/Avatar` is the
+  profile picture for any account id; `lib/headbandCache` (pure, tested)
+  batches and caches headband reads, wired to Supabase in `lib/headbands`
+  (`profiles.headband`, migration `0014`, ADR 0021). `HeadbandPicker` is the
+  Settings section. `lib/exerciseFeel` reads per-exercise ratings
+  (`LoggedExercise.feel`) apart from old session-wide `feelings` (ADR 0008);
+  `components/feel` has the input and readout. Mounting notes:
+  `docs/next-update/contracts/04.md`.
 - `src/types/index.ts` — **single source of truth** for all data shapes
   (`WeekPlan`, `PlannedSession`, `LoggedSession`, etc.). The schema documented in
   `CLAUDE.md` mirrors these types; if you change one, update the other so the two
