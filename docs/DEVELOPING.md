@@ -47,6 +47,8 @@ PRs merge themselves when their checks pass, and the maintainer looks at
      and no newly named test may already pass there. Skipped for
      `manual-test` and `internal`.
    - **Release label** (`pr-body.yml`): exactly one release label.
+   - **Smoke test** (`smoke.yml`): `npm run smoke`, below. A PR that
+     changes what a screen shows updates `e2e/smoke.e2e.ts` in the same PR.
 
    Their rules live in `scripts/ci/prChecks.mjs`, tested in
    `prChecks.test.mjs`. A failed or cancelled run of a required check blocks
@@ -107,9 +109,10 @@ of the bundle.
   there are no component tests. Run one file with `npx vitest run <path>`.
 - `npm run smoke` — the one Playwright test (`e2e/smoke.e2e.ts`): a
   demo-mode build on a phone-sized Chromium loads, shows Home and opens a
-  workout with no console errors. It runs in CI only (`smoke.yml` on every
-  merge to `main`, and in Release before shipping), so leave it out of the
-  pre-push checks below. Add to it only for a failure that would blank the
+  workout with no console errors. It runs in CI (`smoke.yml` on every PR,
+  where it's a required check, and on every merge to `main`; and in Release
+  before shipping), so it's left out of the pre-push checks below, but run
+  it locally when a change touches a screen it visits. Add to it only for a failure that would blank the
   whole app; everything else is a unit test or a phone check.
 
 **Before pushing any code change, run `npm run lint`, `npm run build` and

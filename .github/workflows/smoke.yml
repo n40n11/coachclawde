@@ -1,10 +1,11 @@
-# The smoke test (e2e/smoke.e2e.ts) on every merge to main: a demo-mode build
-# on a phone-sized browser loads, shows Home and opens a workout with no
-# errors. Release runs it too, before shipping. Not a PR check: PRs are tried
-# by hand on the phone preview.
+# The smoke test (e2e/smoke.e2e.ts) on every PR and every merge to main: a
+# demo-mode build on a phone-sized browser loads, shows Home and opens a
+# workout with no errors. A required check, so a PR that breaks it can't
+# merge. Release runs it too, before shipping.
 name: Smoke
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
