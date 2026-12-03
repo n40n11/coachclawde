@@ -1,4 +1,4 @@
-# Build-time config, and previews that can't touch production
+# Build-time config and demo previews
 
 Configuration is read at build time in `vite.config.ts`. Vite only inlines
 `VITE_`-prefixed variables, but the Supabase Vercel integration injects
@@ -9,10 +9,9 @@ hand-made aliases.
 
 ## Consequences
 
-- **Previews run in demo mode.** Vercel preview builds (every PR, anything
-  off the production branch) build in local mode with demo data, so trying a
-  PR can never touch the production database. Sign-in and sync can only be
-  tried in production.
+- **Previews run in demo mode by default.** Account testing is available on
+  branches with an explicit preview-only Supabase URL and publishable key.
+  An account preview uses the configured project's real sign-in and sync.
 - **Secrets stay out of the public repo**, including the testers' WhatsApp
   invite: anyone with the link could join and see testers' phone numbers.
 - **Magic-link sign-in** stays wired up but hidden unless
