@@ -184,6 +184,9 @@ the current file for anything changed since. Use plain text search for
 strings, config and docs. The map below covers what the graph can't: why
 things are the way they are.
 
+- `src/lib/friends` owns invite links, pending joins, requests and profile reads.
+  Migration `0012_friend_links_and_profiles.sql` enforces who can see each part
+  of a profile. See [ADR 0021](adr/0021-friend-profile-visibility.md).
 - `src/types/index.ts` — **single source of truth** for all data shapes
   (`WeekPlan`, `PlannedSession`, `LoggedSession`, etc.). The schema documented in
   `CLAUDE.md` mirrors these types; if you change one, update the other so the two

@@ -1,0 +1,136 @@
+import { STORAGE_KEYS } from './storageKeys'
+import { supabase } from './supabase'
+import type { WorkoutPost } from './workoutFeed'
+
+export interface AthleteSummary {
+  id: string
+  name: string
+}
+
+export interface AthleteProfile extends AthleteSummary {
+  friend_count: number
+  mutual_friend_count: number
+  relation: 'self' | 'friend' | 'requested' | 'incoming' | 'none'
+}
+
+export interface AthleteWorkout extends Pick<WorkoutPost, 'session_id' | 'title' | 'duration_seconds' | 'tagged_friends'> {
+  date: string
+  completed_at: string
+  caption: string | null
+  worked_out_with: string | null
+}
+
+export type WorkoutCursor = Pick<AthleteWorkout, 'completed_at' | 'session_id'>
+
+type JoinStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+export function inviteUrl(origin: string, code: string): string {
+  return new URL(`/join/${code}`, origin).href
+}
+
+export function readJoinCode(path: string): string | null {
+  return /^\/join\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\/?$/i.exec(path)?.[1].toLowerCase() ?? null
+}
+
+export function savePendingJoin(code: string, storage?: JoinStorage): void {
+  const valid = readJoinCode(`/join/${code}`)
+  try {
+    if (valid) (storage ?? localStorage).setItem(STORAGE_KEYS.pendingJoin, valid)
+  } catch {
+  }
+}
+
+export function readPendingJoin(storage?: JoinStorage): string | null {
+  try {
+    return readJoinCode(`/join/${(storage ?? localStorage).getItem(STORAGE_KEYS.pendingJoin)}`)
+  } catch {
+    return null
+  }
+}
+
+export function clearPendingJoin(code: string, storage?: JoinStorage): void {
+  try {
+    if (readPendingJoin(storage) === code) (storage ?? localStorage).removeItem(STORAGE_KEYS.pendingJoin)
+  } catch {
+  }
+}
+
+function client() {
+  if (!supabase) throw new Error('Friends require a connected account.')
+  return supabase
+}
+
+async function rpc<T>(name: string, args?: Record<string, string | number | boolean | null>): Promise<T> {
+  const { data, error } = await client().rpc(name, args)
+  if (error?.code === 'P0001') throw new Error(error.message)
+  if (error) throw new Error('Could not update friends or load athlete details. Please try again.')
+  return data
+}
+
+export async function getFriendLink(userId: string): Promise<string> {
+  const { error: createError } = await client().from('friend_links')
+    .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+  if (createError) throw new Error('Could not create an invite link. Please try again.')
+  const { data, error } = await client().from('friend_links').select('code').eq('user_id', userId).single()
+  if (error) throw new Error('Could not load your invite link. Please try again.')
+  return data.code
+}
+
+export class InvalidFriendLink extends Error {
+  constructor() {
+    super('This invite link is invalid or belongs to you.')
+  }
+}
+
+export function friendLinkOwner(code: string) {
+  return rpc<string | null>('friend_link_owner', { invite_code: code })
+}
+
+export async function acceptFriendLink(code: string): Promise<AthleteSummary> {
+  const { data, error } = await client().rpc('accept_friend_link', { invite_code: code })
+  if (error?.code === '22P02' || error?.code === 'P0001') throw new InvalidFriendLink()
+  if (error) throw new Error('Could not join your friend. Please try again.')
+  return data
+}
+
+export function resetFriendLink() {
+  return rpc<string>('reset_friend_link')
+}
+
+export function requestFriend(target: string) {
+  return rpc<null>('request_friend', { target })
+}
+
+export function respondFriendRequest(sender: string, accept: boolean) {
+  return rpc<null>('respond_friend_request', { sender, accept })
+}
+
+export function cancelFriendRequest(target: string) {
+  return rpc<null>('cancel_friend_request', { target })
+}
+
+export function loadAthleteProfile(target: string) {
+  return rpc<AthleteProfile | null>('athlete_profile', { target })
+}
+
+export async function loadIncomingFriendRequests(userId: string): Promise<AthleteSummary[]> {
+  const { data, error } = await client().from('friend_requests').select('from_id')
+    .eq('to_id', userId).order('created_at', { ascending: false })
+  if (error) throw new Error('Could not load friend requests. Please try again.')
+  const profiles = await Promise.all(data.map(({ from_id }) => loadAthleteProfile(from_id)))
+  return profiles.filter((profile): profile is AthleteProfile => profile?.relation === 'incoming')
+}
+
+export function loadAthleteFriends(target: string) {
+  return rpc<AthleteSummary[]>('athlete_friends', { target })
+}
+
+export function loadAthleteWorkouts(target: string, before: WorkoutCursor | null = null, limit = 20) {
+  return rpc<AthleteWorkout[]>('athlete_workouts', {
+    target, before_at: before?.completed_at ?? null, before_id: before?.session_id ?? null, page_size: limit,
+  })
+}
+
+export function loadAthleteActivity(target: string, since: string) {
+  return rpc<{ date: string; count: number }[]>('athlete_activity', { target, since })
+}

@@ -1,0 +1,163 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+
+const alex = '00000000-0000-4000-8000-00000000000a'
+const sam = '00000000-0000-4000-8000-00000000000b'
+const jo = '00000000-0000-4000-8000-00000000000c'
+const remy = '00000000-0000-4000-8000-00000000000d'
+const db = new PGlite()
+const migration = new URL('../migrations/0012_friend_links_and_profiles.sql', import.meta.url)
+
+async function signIn(id: string) {
+  await db.exec('reset role; set role authenticated')
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id])
+}
+
+async function value<T>(sql: string, ...args: unknown[]): Promise<T> {
+  const { rows } = await db.query<{ result: T }>(`select ${sql} as result`, args)
+  return rows[0].result
+}
+
+beforeAll(async () => {
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create schema auth;
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+    create function auth.uid() returns uuid language sql stable
+      as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth to authenticated, anon;
+  `)
+  for (const file of ['0001_init', '0010_workout_feed', '0011_joint_workouts']) {
+    await db.exec(readFileSync(new URL(`../migrations/${file}.sql`, import.meta.url), 'utf8'))
+  }
+  if (existsSync(migration)) await db.exec(readFileSync(migration, 'utf8'))
+}, 30_000)
+
+beforeEach(async () => {
+  await db.exec('reset role; delete from auth.users')
+  await db.exec(`
+    insert into auth.users values
+      ('${alex}', '{"full_name":"Alex Green"}'), ('${sam}', '{"full_name":"Sam"}'),
+      ('${jo}', '{"full_name":"Jo"}'), ('${remy}', '{"full_name":"Remy"}');
+    grant select on public.logged_sessions, public.profiles to authenticated;
+  `)
+})
+
+afterAll(() => db.close())
+
+async function invite(owner: string) {
+  await signIn(owner)
+  return value<string>('public.reset_friend_link()')
+}
+
+async function connect(owner: string, guest: string) {
+  const code = await invite(owner)
+  await signIn(guest)
+  await value('public.accept_friend_link($1)', code)
+}
+
+it('lets guests see only the inviter first name, reuses the link, and invalidates it on reset', async () => {
+  expect(await value("to_regprocedure('public.friend_link_owner(uuid)') is not null")).toBe(true)
+  await signIn(alex)
+  const { rows: [{ code }] } = await db.query<{ code: string }>(
+    'insert into public.friend_links (user_id) values ($1) returning code', [alex],
+  )
+  await expect(value('public.accept_friend_link($1)', code)).rejects.toThrow(/invite link/i)
+
+  await db.exec("reset role; set request.jwt.claim.sub = ''; set role anon")
+  expect(await value('public.friend_link_owner($1)', code)).toBe('Alex')
+  await expect(db.query('select * from public.friend_links')).rejects.toThrow(/permission denied/)
+  await expect(value('public.accept_friend_link($1)', code)).rejects.toThrow(/permission denied/)
+
+  await signIn(sam)
+  expect((await db.query('select * from public.friend_links')).rows).toEqual([])
+  const alexSummary = { id: alex, name: 'Alex Green' }
+  expect(await value('public.accept_friend_link($1)', code)).toEqual(alexSummary)
+  expect(await value('public.accept_friend_link($1)', code)).toEqual(alexSummary)
+  await signIn(jo)
+  expect(await value('public.accept_friend_link($1)', code)).toEqual(alexSummary)
+
+  const reset = await invite(alex)
+  expect(reset).not.toBe(code)
+  await signIn(remy)
+  expect(await value('public.friend_link_owner($1)', code)).toBeNull()
+  await expect(value('public.accept_friend_link($1)', code)).rejects.toThrow(/invite link/i)
+  expect(await value('public.accept_friend_link($1)', reset)).toEqual(alexSummary)
+})
+
+it('allows requests only through a mutual friend and creates a friendship only on acceptance', async () => {
+  expect(await value("to_regprocedure('public.athlete_profile(uuid)') is not null")).toBe(true)
+  await connect(alex, sam)
+  await connect(alex, jo)
+  await signIn(remy)
+  expect(await value('public.athlete_profile($1)', jo)).toBeNull()
+  await expect(value('public.request_friend($1)', jo)).rejects.toThrow(/mutual friend/i)
+
+  await signIn(sam)
+  expect(await value('public.athlete_profile($1)', jo)).toEqual({
+    id: jo, name: 'Jo', friend_count: 1, mutual_friend_count: 1, relation: 'none',
+  })
+  expect((await db.query('select * from public.athlete_friends($1)', [jo])).rows).toEqual([])
+  expect((await db.query('select * from public.athlete_workouts($1)', [jo])).rows).toEqual([])
+  expect((await db.query('select * from public.athlete_activity($1, current_date - 30)', [jo])).rows).toEqual([])
+  await value('public.request_friend($1)', jo)
+  await value('public.request_friend($1)', jo)
+  expect(await value("public.athlete_profile($1)->>'relation'", jo)).toBe('requested')
+  await value('public.cancel_friend_request($1)', jo)
+  expect(await value("public.athlete_profile($1)->>'relation'", jo)).toBe('none')
+  await value('public.request_friend($1)', jo)
+
+  await signIn(remy)
+  expect((await db.query('select * from public.friend_requests')).rows).toEqual([])
+  await value('public.respond_friend_request($1, true)', sam)
+  await signIn(jo)
+  expect(await value("public.athlete_profile($1)->>'relation'", sam)).toBe('incoming')
+  await value('public.respond_friend_request($1, false)', sam)
+  expect(await value("public.athlete_profile($1)->>'relation'", sam)).toBe('none')
+  await value('public.request_friend($1)', sam)
+  await signIn(sam)
+  await value('public.respond_friend_request($1, true)', jo)
+  expect(await value("public.athlete_profile($1)->>'relation'", jo)).toBe('friend')
+  expect((await db.query('select * from public.athlete_friends($1)', [jo])).rows)
+    .toEqual([{ id: alex, name: 'Alex Green' }, { id: sam, name: 'Sam' }])
+  expect((await db.query('select * from public.friend_requests')).rows).toEqual([])
+})
+
+it('pages every completed workout for direct friends and keeps private health fields out', async () => {
+  expect(await value("to_regprocedure('public.athlete_activity(uuid,date)') is not null")).toBe(true)
+  await db.exec(`
+    insert into public.logged_sessions (user_id, id, date, type, status, session) values
+      ('${alex}', 'a', '2026-11-01', 'weights', 'complete',
+        '{"title":"Upper","startedAt":"2026-11-01T10:00:00Z","completedAt":"2026-11-01T11:00:00Z","painNotes":"Private","loggedExercises":[{}]}'),
+      ('${alex}', 'b', '2026-11-01', 'weights', 'complete',
+        '{"title":"Planned","completedAt":"2026-11-01T11:00:00Z","substitute":{"activity":"Cycling","minutes":25,"note":"Private"},"companions":{"others":"Private"}}'),
+      ('${alex}', 'older', '2026-10-15', 'weights', 'complete', '{"title":"Older"}'),
+      ('${alex}', 'draft', '2026-11-01', 'weights', 'in-progress', '{}');
+    insert into public.workout_posts (author_id, session_id, author_name, title, caption, worked_out_with)
+    values ('${alex}', 'a', 'Alex', 'Upper', 'Shared caption', 'Cam');
+  `)
+  await connect(alex, sam)
+  await connect(sam, jo)
+  const workouts = (target: string, before: string | null = null, id: string | null = null) =>
+    db.query('select * from public.athlete_workouts($1, $2, $3, 1)', [target, before, id])
+
+  await signIn(jo)
+  expect((await workouts(alex)).rows).toEqual([])
+  await signIn(sam)
+  expect((await db.query('select session from public.logged_sessions')).rows).toEqual([])
+  expect((await workouts(alex)).rows).toEqual([{
+    session_id: 'b', date: new Date('2026-11-01'), title: 'Cycling', duration_seconds: 1500,
+    completed_at: new Date('2026-11-01T11:00:00Z'), caption: null, worked_out_with: null, tagged_friends: [],
+  }])
+  expect((await workouts(alex, '2026-11-01T11:00:00Z', 'b')).rows).toEqual([{
+    session_id: 'a', date: new Date('2026-11-01'), title: 'Upper', duration_seconds: 3600,
+    completed_at: new Date('2026-11-01T11:00:00Z'), caption: 'Shared caption', worked_out_with: 'Cam', tagged_friends: [],
+  }])
+  expect((await workouts(alex, '2026-11-01T11:00:00Z', 'a')).rows).toMatchObject([{ session_id: 'older' }])
+  expect((await db.query('select * from public.athlete_activity($1, $2)', [alex, '2026-11-01'])).rows)
+    .toEqual([{ date: new Date('2026-11-01'), count: 2 }])
+  await db.query('delete from public.feed_friends where user_a = $1 and user_b = $2', [alex, sam])
+  expect((await workouts(alex)).rows).toEqual([])
+})

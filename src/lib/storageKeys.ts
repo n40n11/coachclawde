@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   runTourSeen: 'coach-clawde-run-tour-seen',
   analytics: 'coach-clawde-analytics',
   feed: 'coach-clawde-feed',
+  pendingJoin: 'coach-clawde-pending-join',
 } as const
 
 const RENAMED: [from: string, to: string][] = [
