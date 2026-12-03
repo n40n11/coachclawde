@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Dumbbell, Smartphone, RefreshCw, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
+import { ArrowUpRight, Dumbbell, Smartphone, Trash2, UsersRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader } from '../components/layout/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
-import { FriendsSheet } from '../components/feed/FriendsSheet'
+import { AddFriends, NotificationsBell } from '../components/shell/social'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
 import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
 import { getDeviceShape } from '../lib/deviceShape'
 import { homeScreenContext, suggestsHomeScreenApp } from '../lib/homeScreen'
-import { deviceShareTarget, getFriendLink, inviteShare, inviteUrl, shareInvite, type PendingJoinOutcome } from '../lib/friends'
+import type { PendingJoinOutcome } from '../lib/friends'
 
 const example: WorkoutPost = {
   author_id: 'demo',
@@ -35,11 +35,10 @@ export function Feed() {
           homeScreenApp={suggestsHomeScreenApp(homeScreenContext(user.user_metadata, getDeviceShape().standalone))} />
       ) : (
         <>
-          <PageHeader title="Home" />
+          <FeedHeader userId={undefined} />
           <div className="pb-tabbar">
             {import.meta.env.VITE_DEMO_DATA === 'true' ? (
               <>
-                <FriendPrompt />
                 <p className="px-4 pt-4 text-xs font-medium text-[#949494]">Example workout post</p>
                 <WorkoutPostRow post={example} />
               </>
@@ -57,11 +56,8 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
   const [result, setResult] = useState<{ revision: number; posts: WorkoutPost[] | null; failed: boolean } | undefined>(
     () => cached ? { revision: 0, posts: cached.posts, failed: false } : undefined,
   )
-  const [friendsOpen, setFriendsOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<WorkoutPost>()
   const [removeError, setRemoveError] = useState('')
-  const [link, setLink] = useState<string>()
-  const [notice, setNotice] = useState('')
   const location = useLocation()
   const join = (location.state as { join?: PendingJoinOutcome } | null)?.join
   const loading = result?.revision !== revision
@@ -99,20 +95,6 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
     return () => request.abort()
   }, [revision, userId])
 
-  useEffect(() => {
-    let active = true
-    void getFriendLink(userId).then((code) => { if (active) setLink(inviteUrl(window.location.origin, code)) }, () => {})
-    return () => { active = false }
-  }, [userId])
-
-  async function invite() {
-    setNotice('')
-    if (!link) return setFriendsOpen(true)
-    const outcome = await shareInvite(inviteShare(link), deviceShareTarget())
-    if (outcome === 'copied') setNotice('Invite copied. Paste it to a friend.')
-    if (outcome === 'failed') setFriendsOpen(true)
-  }
-
   async function remove(post: WorkoutPost) {
     setSelectedPost(undefined)
     setRemoveError('')
@@ -126,15 +108,10 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
 
   return (
     <>
-      <PageHeader title="Home" right={
-        <Button variant="ghost" size="sm" className="size-11" aria-label="Refresh workouts" disabled={loading} onClick={refresh}>
-          <RefreshCw size={17} aria-hidden />
-        </Button>
-      } />
+      <FeedHeader userId={userId} />
       <div className="pb-tabbar">
-        <FriendPrompt onAdd={() => void invite()} onOpen={() => setFriendsOpen(true)} />
         <p role="status" className="px-4 pt-3 text-sm text-[#a8a29e] empty:hidden">
-          {notice || (join && ('joined' in join
+          {join && (('joined' in join
             ? `You and ${join.joined} are now friends.`
             : 'That invite link no longer works. Ask your friend to send theirs again.'))}
         </p>
@@ -173,10 +150,6 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
           ))}
         </section>
       </div>
-      {friendsOpen && (
-        <FriendsSheet userId={userId} link={link} onClose={() => setFriendsOpen(false)} onChange={refresh}
-          onReset={(code) => setLink(inviteUrl(window.location.origin, code))} />
-      )}
       {selectedPost && (
         <ConfirmDialog icon={<Trash2 size={18} aria-hidden />} title="Remove this post?" confirmLabel="Remove" danger
           onConfirm={() => void remove(selectedPost)} onCancel={() => setSelectedPost(undefined)}>
@@ -187,27 +160,14 @@ function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp:
   )
 }
 
-function FriendPrompt({ onAdd, onOpen }: { onAdd?: () => void; onOpen?: () => void }) {
+function FeedHeader({ userId }: { userId: string | undefined }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252525] bg-[#121110] px-4 py-4">
-      <div className="flex min-w-36 flex-1 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#d97756]/15 text-[#efa78d]">
-          <UsersRound size={19} aria-hidden />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-[#f5f5f0]">Friends</p>
-          <p className="text-xs leading-relaxed text-[#a8a29e]">{onAdd ? "Send your link. Friends see each other's workouts." : 'Connect an account to add friends.'}</p>
-        </div>
+    <PageHeader title="Home" right={
+      <div className="flex items-center gap-2 @3xl/app:hidden">
+        <AddFriends userId={userId} />
+        <NotificationsBell userId={userId} />
       </div>
-      {onAdd && (
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" className="min-h-11 whitespace-nowrap" onClick={onOpen}>Friends</Button>
-          <Button size="sm" className="min-h-11 whitespace-nowrap" onClick={onAdd}>
-            <UserRoundPlus size={16} aria-hidden /> Add friends
-          </Button>
-        </div>
-      )}
-    </div>
+    } />
   )
 }
 

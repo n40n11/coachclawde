@@ -190,8 +190,9 @@ things are the way they are.
   A link opens `/join/:code` (`pages/Join`, outside sign-in), which saves the
   code as a pending join and, signed out, shows sign-up as "Join Bob on Coach
   Clawde". `hooks/usePendingJoin` (in `MainApp`, so after sign-in and
-  onboarding) accepts it and opens the feed. "Add friends" on the feed shares
-  the link (`shareInvite`: share sheet, else copy).
+  onboarding) accepts it and opens the feed. "Invite a friend" (in the Add
+  friends sheet and the wide top bar) shares the link (`shareInvite`: share
+  sheet, else copy; `hooks/useInviteLink`).
   iPhones always open links in Safari, never the Home Screen app, and Safari
   can't tell whether the app is installed. So the Home Screen app marks the
   account (`home_screen_app` in Supabase user metadata, via
@@ -214,8 +215,8 @@ things are the way they are.
 - `src/pages/` — one component per tab (`Home`, `WeekPlanner`, `Session`,
   `Progress`, `History`, `Settings`), wired in `src/App.tsx` (every page but
   `Home` and `Session` loads on first visit via `lib/lazyPage`; keep anything
-  a workout needs out of lazy chunks, see `WEB-AUDIT.md`) with `BottomNav` (floating tab bar, phones) and
-  `SideNav` (sidebar, when the `app` container is 48rem+ — iPad / landscape).
+  a workout needs out of lazy chunks, see `WEB-AUDIT.md`) inside `AppShell`
+  (below).
   Edge offsets come from the layout tokens in `src/index.css` (`--safe-*`,
   `--tabbar-*`): use `pb-tabbar` / `pb-edge` / `pt-safe` /
   `px-safe` instead of hardcoding `pb-24`-style guesses. See `docs/DEVICE-FIT.md`.
@@ -236,10 +237,27 @@ things are the way they are.
   Weekly check-ins were removed (#25): `/check-in` goes to Home, and the
   `check_ins` table is left as it is. When the block ends, Home's "Start the
   next block" restarts it (`nextBlockProgram` in `lib/programProgress`).
-- `components/shared/BetaFeedbackTile` — the Home tile linking beta testers
-  to the WhatsApp feedback group. The invite link is build-time config
+- `components/layout/BetaBanner` — the blue strip at the top of the main
+  screens linking beta testers to the WhatsApp group (hidden mid-task:
+  `showsBetaBanner` in `lib/appShell`). The invite link is build-time config
   (`VITE_BETA_FEEDBACK_URL`, read in `lib/betaFeedback`), never source, and
-  the tile is hidden when it's unset.
+  the banner is hidden when it's unset.
+- **App shell** (`components/layout/AppShell`, rules in `lib/appShell`): one
+  frame for every signed-in screen. Phones get `BottomNav`; from 48rem the
+  left rail (mini profile, Feed / Progress / Recovery / Past Activities,
+  Workout) and a top bar (username search, invite, Notifications, Settings);
+  from 64rem a right column with the next workout (`NextWorkoutPanel`; under
+  64rem a compact link in the rail). `RequireAuth` shows the same frame with a
+  loader while a slow sign-in check or first pull runs (`bootScreen`), so the
+  navigation is there from the first screen. Pages' sticky headers sit under
+  the top bar via `--shell-top`.
+  - Other workstreams' parts are mounted behind small adapters in
+    `components/shell/` (`social`: Add friends, search, invite, the
+    Notifications bell; `avatar`; `dock` + `dockState`: the collapsed workout dock's
+    visibility and height, which set `--dock-h` so the tab bar sits directly
+    above it and pages clear both). Until the real parts land they are
+    stand-ins; demo builds take `?fixtures=dock,social` to show a fake dock and
+    friend requests for layout review.
 - **Pilot analytics (ADR 0017):** `lib/analytics` (the offline queue and its
   rules, pure, tested) and `lib/track` (wired to `localStorage`, Supabase and
   the profile's `pilotParticipantId`). Pages call `track('<event>')`; it
@@ -286,7 +304,7 @@ things are the way they are.
   `#root` inert while the sheet is up. The sheet is portalled into the fixed
   layer, scrolls internally and has a grab handle: drag the header down,
   tap the chevron or press Escape and it slides away, then goes back
-  (`history.state.idx`, else Home). The iPad sidebar stays beside the
+  (`history.state.idx`, else Home). The iPad rail stays beside the
   sheet (`hidesSideNav`). Before starting, **Peek** lists the planned
   exercises read-only; while in progress, **Reset session** (under "Did
   something else?") clears the log after a confirm. The **rest timer**

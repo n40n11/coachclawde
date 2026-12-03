@@ -23,8 +23,8 @@ export function PageHeader({ title, subtitle, backTo, onBack, right, below }: Pa
   useEffect(() => (showBack ? setBackAction(() => backRef.current()) : undefined), [showBack])
 
   return (
-    <header className="sticky top-0 bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
-      <div className="flex items-center gap-3 px-4 pt-safe pb-2">
+    <header className="sticky top-(--shell-top) bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
+      <div className="flex items-center gap-3 px-4 pt-safe @3xl/app:pt-2 pb-2">
         {showBack && (
           <button
             type="button"

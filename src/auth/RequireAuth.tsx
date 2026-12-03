@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
 import { useAutoSync } from '../hooks/useAutoSync'
 import { useAppStore } from '../store/useAppStore'
@@ -8,6 +8,8 @@ import { retryPendingOnReturn } from '../lib/retryPending'
 import { pushOnChange } from '../lib/pushOnChange'
 import { analytics } from '../lib/track'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
+import { AppShell } from '../components/layout/AppShell'
+import { bootScreen } from '../lib/appShell'
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, configured } = useAuth()
@@ -17,6 +19,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const identity = user?.id ?? null
   const lastIdentity = useRef<string | null>(null)
   const [pulled, setPulled] = useState(false)
+  const { pathname } = useLocation()
 
   useEffect(() => {
     if (!configured) return
@@ -64,9 +67,20 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     })
   }, [configured, identity, syncNow])
 
-  if (!configured) return <>{children}</>
+  const screen = bootScreen({ configured, loading, identity, pulled, hasLocalData, pathname })
 
-  if (loading || (identity && !pulled && !hasLocalData)) {
+  if (screen === 'shell') {
+    return (
+      <AppShell loading>
+        <div className="flex min-h-svh items-center justify-center">
+          <ClawdeMark size={56} idle />
+          <p role="status" className="sr-only">Loading your training…</p>
+        </div>
+      </AppShell>
+    )
+  }
+
+  if (screen === 'splash') {
     return (
       <main className="flex items-center justify-center min-h-svh bg-[#0a0a0a]">
         <ClawdeMark size={56} idle />
@@ -75,7 +89,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!identity) return <Navigate to="/login" replace />
+  if (screen === 'login') return <Navigate to="/login" replace />
 
   return <>{children}</>
 }
