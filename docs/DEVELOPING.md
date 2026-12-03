@@ -318,6 +318,9 @@ things are the way they are.
   and offered first, and an old remembered `modify` reads as `repeat`).
   "Last week" (`repeat`) copies the newest plan in the app with one tap; typing
   changes under it switches to `buildModifyPlanPrompt`.
+- **AI provider (ADR 0022):** `lib/aiProvider` (the saved choice, Claude by
+  default) and `lib/aiHandoff` (the one place that copies a plan prompt and
+  opens Claude or ChatGPT). `components/ai/AiProviderPicker` is the control.
 - **Proven programs (ADR 0017):** `lib/programLibrary` is the data: ten free,
   published programs with their source, who they suit and their workouts in
   a short notation (`'4x5,1x5+'`: the `+` marks the all-out last set;

@@ -19,9 +19,11 @@ import {
 } from '../lib/weekUtils'
 import type { DayOfWeek } from '../types'
 import { Copy, Check, Download, AlertCircle, CalendarClock, ExternalLink, Repeat, ClipboardPaste, Wand2, Dumbbell } from 'lucide-react'
-import { OpenClaudeButton } from '../components/shared/OpenClaudeButton'
+import { OpenAiButton } from '../components/ai/OpenAiButton'
 import { track } from '../lib/track'
-import { openClaudeApp } from '../lib/openClaude'
+import { copyPrompt as copyToClipboard, handOffPrompt } from '../lib/aiHandoff'
+import { AI_PROVIDERS } from '../lib/aiProvider'
+import { useAiProvider } from '../hooks/useAiProvider'
 import { format } from 'date-fns'
 import { latestPlan, normalizeMethod, orderMethods, repeatPlan, repeatTargetMonday, type PlanMethod } from '../lib/planMethods'
 import { useSettingsStore } from '../store/useSettingsStore'
@@ -67,6 +69,8 @@ export function WeekPlanner() {
   const [showPrompt, setShowPrompt] = useState(false)
   const [promptText, setPromptText] = useState('')
   const [copied, setCopied] = useState(false)
+  const [provider] = useAiProvider()
+  const ai = AI_PROVIDERS[provider].name
   const [showImport, setShowImport] = useState(false)
   const [importJson, setImportJson] = useState('')
   const [importError, setImportError] = useState('')
@@ -150,31 +154,21 @@ export function WeekPlanner() {
     return prompt
   }
 
-  async function copyPrompt(prompt: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(prompt)
-      track('plan_prompt_copied')
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
-      return true
-    } catch {
-      setCopied(false)
-      return false
-    }
+  function markCopied(copiedOk: boolean) {
+    setCopied(copiedOk)
+    if (!copiedOk) return
+    track('plan_prompt_copied')
+    setTimeout(() => setCopied(false), 2500)
   }
 
   async function handleGeneratePrompt() {
     const prompt = buildPrompt()
     setAppMissing(false)
-    const copiedOk = await copyPrompt(prompt)
-    if (!copiedOk) {
-      setShowPrompt(true)
-      return
-    }
     setLaunching(true)
-    const opened = await openClaudeApp(prompt)
+    const { copied: copiedOk, opened } = await handOffPrompt(prompt, provider)
     setLaunching(false)
-    setAppMissing(!opened)
+    markCopied(copiedOk)
+    setAppMissing(copiedOk && !opened)
     setShowPrompt(true)
     if (opened) setAwaitingImport(true)
   }
@@ -183,11 +177,11 @@ export function WeekPlanner() {
     const prompt = buildPrompt()
     setAppMissing(false)
     setShowPrompt(true)
-    await copyPrompt(prompt)
+    markCopied(await copyToClipboard(prompt))
   }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(promptText)
+    if (!(await copyToClipboard(promptText))) return
     track('plan_prompt_copied')
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -344,7 +338,7 @@ export function WeekPlanner() {
           size="lg"
         >
           {!launching && <ExternalLink size={18} />}
-          {launching ? 'Opening Claude…' : method === 'convert' ? 'Convert with Claude' : method === 'repeat' ? 'Modify with Claude' : 'Generate & Open Claude'}
+          {launching ? `Opening ${ai}…` : method === 'convert' ? `Convert with ${ai}` : method === 'repeat' ? `Modify with ${ai}` : `Generate & Open ${ai}`}
         </Button>
         <button
           onClick={handleShowPrompt}
@@ -366,7 +360,7 @@ export function WeekPlanner() {
 
       <Button variant="secondary" onClick={() => setShowImport(true)} fullWidth>
         <Download size={18} />
-        Import Plan from Claude
+        Import Plan from {ai}
       </Button>
     </div>
   )
@@ -421,7 +415,7 @@ export function WeekPlanner() {
               <label htmlFor="plan-changes" className="block text-sm font-medium text-[#a8a29e] mb-1">
                 Or change something first
               </label>
-              <p id="plan-changes-hint" className="text-xs text-[#949494] mb-3">Say what to change and Claude edits last week for you.</p>
+              <p id="plan-changes-hint" className="text-xs text-[#949494] mb-3">Say what to change and {ai} edits last week for you.</p>
               <textarea
                 id="plan-changes"
                 aria-describedby="plan-changes-hint"
@@ -502,7 +496,7 @@ export function WeekPlanner() {
           />
           <Button variant="ghost" onClick={() => setShowImport(true)} fullWidth>
             <Download size={16} />
-            Import a tailored plan from Claude
+            Import a tailored plan from {ai}
           </Button>
         </>}
 
@@ -513,9 +507,9 @@ export function WeekPlanner() {
             {[
               ['1', 'Select your training days above'],
               ['2', 'Pick a session length and add any notes (injuries, events, energy)'],
-              ['3', 'Tap Generate — the Claude app opens with your prompt (profile, recent history, rules) ready to send'],
+              ['3', `Tap Generate — ${provider === 'claude' ? `the ${ai} app` : ai} opens with your prompt (profile, recent history, rules) ready to send`],
               ['4', 'Send it (if the chat is empty, just paste — the prompt is on your clipboard too)'],
-              ['5', 'Copy the JSON Claude replies with, come back, and paste it into the import sheet'],
+              ['5', `Copy the JSON ${ai} replies with, come back, and paste it into the import sheet`],
             ].map(([n, text]) => (
               <li key={n} className="flex items-start gap-3">
                 <span aria-hidden className="w-5 h-5 rounded-full bg-[#d97756]/15 text-[#d97756] text-2xs font-bold flex items-center justify-center shrink-0 mt-0.5">{n}</span>
@@ -528,11 +522,11 @@ export function WeekPlanner() {
       </div>
 
       {showPrompt && (
-        <BottomSheet label="Claude prompt" onClose={() => setShowPrompt(false)}>
+        <BottomSheet label={`${ai} prompt`} onClose={() => setShowPrompt(false)}>
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-[#f5f5f0]">
-                {appMissing ? "Claude app didn't open" : 'Claude Prompt Ready'}
+                {appMissing ? `${ai} app didn't open` : `${ai} Prompt Ready`}
               </h2>
               <span role="status" className="flex items-center gap-1 text-xs font-medium text-emerald-400">
                 {copied && <><Check size={13} aria-hidden /> Copied</>}
@@ -542,10 +536,10 @@ export function WeekPlanner() {
           </div>
           <p className="text-xs text-[#949494] px-5 pb-3">
             {appMissing
-              ? 'Your prompt is copied. Open Claude in your browser (or try the app again) — it should be filled in; if not, paste it.'
+              ? `Your prompt is copied. Open ${ai} in your browser (or try the app again) — it should be filled in; if not, paste it.`
               : copied
-                ? 'Copied to your clipboard — paste it into Claude.'
-                : 'Copy this and paste it into Claude.'}
+                ? `Copied to your clipboard — paste it into ${ai}.`
+                : `Copy this and paste it into ${ai}.`}
           </p>
           <div className="flex-1 overflow-y-auto mx-4 mb-4">
             <pre className="bg-[#0a0a0a] rounded-2xl border border-[#2a2a2a] p-4 text-xs text-[#a8a29e] whitespace-pre-wrap font-mono leading-relaxed">
@@ -553,7 +547,8 @@ export function WeekPlanner() {
             </pre>
           </div>
           <div className="px-4 pb-edge pt-2 flex flex-col gap-2">
-            <OpenClaudeButton
+            <OpenAiButton
+              provider={provider}
               text={promptText}
               onCopied={flashCopied}
               appMissing={appMissing}
@@ -574,7 +569,7 @@ export function WeekPlanner() {
             <SheetCloseButton onClose={() => setShowImport(false)} />
           </div>
           <label htmlFor="import-json" className="block text-xs text-[#949494] px-5 pb-3">
-            Paste the JSON block from Claude's response below.
+            Paste the JSON block from {ai}'s response below.
           </label>
           <div className="flex-1 px-4 overflow-y-auto">
             <textarea
@@ -626,6 +621,7 @@ export function WeekPlanner() {
           replacesPlan={!!existingPlan}
           niggles={niggles}
           launching={launching}
+          ai={ai}
           onStart={handleStartProgram}
           onTailor={tailorProgram}
           onClose={() => setProgramOpen(false)}
@@ -653,9 +649,9 @@ const DAY_NAME: Record<DayOfWeek, string> = {
 }
 
 const METHOD_INFO: Record<PlanMethod, { icon: LucideIcon; title: string; text: string }> = {
-  generate: { icon: Wand2, title: 'New plan from Clawde', text: 'Claude writes a fresh week from your profile and history' },
+  generate: { icon: Wand2, title: 'New plan from Clawde', text: 'Your AI writes a fresh week from your profile and history' },
   repeat: { icon: Repeat, title: 'Last week', text: 'Repeat it instantly, or say what to change' },
-  convert: { icon: ClipboardPaste, title: 'Use my own plan', text: 'Paste a plan as text and Claude formats it' },
+  convert: { icon: ClipboardPaste, title: 'Use my own plan', text: 'Paste a plan as text and your AI formats it' },
   program: { icon: Dumbbell, title: 'Proven program', text: 'A free, tried-and-tested program picked for you. Instant' },
 }
 
