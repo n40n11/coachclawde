@@ -34,6 +34,9 @@ const ProgramEdit = lazyPage(() => import('./pages/ProgramEdit'), 'ProgramEdit')
 const BestEfforts = lazyPage(() => import('./pages/BestEfforts'), 'BestEfforts')
 const MuscleProfile = lazyPage(() => import('./pages/MuscleProfile'), 'MuscleProfile')
 const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const AnimationLab = import.meta.env.DEV || import.meta.env.VITE_ANIMATION_LAB === 'true'
+  ? lazyPage(() => import('./pages/AnimationLab'), 'AnimationLab')
+  : null
 
 function App() {
   useKeyboardInset()
@@ -49,6 +52,7 @@ function App() {
             <div aria-hidden className="absolute top-0 inset-x-0 h-(--safe-top) bg-[#0a0a0a]/90 backdrop-blur-xl pointer-events-none" />
           </FixedLayer>
           <Routes>
+            {AnimationLab && <Route path="/animation-lab" element={<PageSuspense><AnimationLab /></PageSuspense>} />}
             <Route path="/login" element={<PhoneColumn><Login /></PhoneColumn>} />
             <Route path="/signup" element={<PhoneColumn><Login key="sign-up" startMode="sign-up" /></PhoneColumn>} />
             <Route

@@ -27,6 +27,10 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/animation-lab/upstream/*.js'],
+    rules: { 'no-undef': 'error' },
+  },
+  {
     files: ['**/*.{ts,tsx,js,mjs,cjs}'],
     plugins: { local: { rules: { 'no-comments': noComments } } },
     rules: {
