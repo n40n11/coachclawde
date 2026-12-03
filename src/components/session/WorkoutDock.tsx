@@ -66,9 +66,12 @@ export function WorkoutDock() {
   }, [visible, isActive])
 
   const expand = () => {
-    setMinimised(false)
     const here = sessionId && sessionPath(sessionId)
-    if (!here || pathname === here || pathname.startsWith(`${here}/`)) return
+    if (!here || pathname === here || pathname.startsWith(`${here}/`)) {
+      setMinimised(false)
+      return
+    }
+    setMinimised(true)
     navigate(sessionPath(sessionId, nextExerciseId))
   }
   const drag = useFlick({ up: expand })
@@ -91,7 +94,7 @@ export function WorkoutDock() {
           <button
             type="button"
             onClick={expand}
-            aria-label={`Rest, ${time} left. ${label}. Show the timer`}
+            aria-label={`Rest, ${time} left. ${label}. ${pathname.startsWith('/session/') ? 'Show the timer' : 'Open workout'}`}
             className="flex-1 min-w-0 h-full flex items-center gap-3 rounded-(--tabbar-item-radius) pl-2 pr-3 text-left hover:bg-[#1f1f1f] transition-colors"
           >
             <TimerRing elapsed={Math.min(1, Math.max(0, progress))} className="w-9 h-9 shrink-0" strokeWidth={12} />

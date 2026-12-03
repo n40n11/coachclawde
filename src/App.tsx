@@ -1,3 +1,4 @@
+import { AthletePage } from './pages/Athlete'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { isAcceptedAlertUrl } from './lib/alertLink'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -5,7 +6,7 @@ import { applyPendingUpdate } from './lib/appUpdate'
 import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
-import { FriendSearchPage } from './components/shell/social'
+import { FriendSearchPage, MyFriendsPage } from './components/shell/social'
 import { NotificationsPage } from './components/feed/NotificationsButton'
 import { AppShell } from './components/layout/AppShell'
 import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
@@ -171,6 +172,8 @@ function MainApp() {
         <PageSuspense>
           <Routes location={background}>
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/athletes/:id" element={<AthletePage />} />
+            <Route path="/you/friends" element={<MyFriendsPage />} />
             <Route path="/friends/search" element={<FriendSearchPage />} />
             <Route path="/" element={<Feed />} />
             <Route path="/workout" element={<Home />} />

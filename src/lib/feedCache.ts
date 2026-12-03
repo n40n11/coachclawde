@@ -22,7 +22,7 @@ export function parseFeedCache(raw: string | null, userId: string): FeedCache | 
   }
 }
 
-export function feedNeedsRefresh(cache: FeedCache | null, now: number): boolean {
+export function feedNeedsRefresh(cache: Pick<FeedCache, 'fetchedAt'> | null, now: number): boolean {
   if (!cache) return true
   const age = now - cache.fetchedAt
   return age < 0 || age >= FEED_REFRESH_MS

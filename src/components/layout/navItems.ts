@@ -14,7 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 const FULLSCREEN_ROUTES = ['/session/', '/plan']
 
-const NO_TAB_BAR_ROUTES = ['/settings', '/notifications', '/friends/search']
+const NO_TAB_BAR_ROUTES = ['/settings', '/notifications', '/friends/search', '/you/friends']
 
 export function isFullscreenRoute(pathname: string): boolean {
   return FULLSCREEN_ROUTES.some((r) => pathname.startsWith(r))

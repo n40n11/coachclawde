@@ -1,3 +1,5 @@
+import { useAuth } from '../auth/AuthProvider'
+import { FriendCount } from '../components/shell/social'
 import { Activity, Clock, Settings, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
@@ -10,6 +12,7 @@ const sections = [
 ]
 
 export function You() {
+  const { user } = useAuth()
   const name = useAppStore((s) => s.profile.name)
   return (
     <div className="flex flex-col min-h-svh">
@@ -22,20 +25,23 @@ export function You() {
           </div>
         }
         below={
-          <nav aria-label="You" className="grid grid-cols-3 px-4">
-            {sections.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) => `flex min-h-12 flex-col items-center justify-center gap-1 border-b-2 py-2 text-center text-xs font-semibold ${
-                  isActive ? 'border-[#d97756] text-[#f5f5f0]' : 'border-transparent text-[#949494] hover:text-[#f5f5f0]'
-                }`}
-              >
-                <Icon size="1.2em" aria-hidden />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          <>
+            <div className="px-4 text-sm text-[#e39479]"><FriendCount key={user?.id} userId={user?.id} /></div>
+            <nav aria-label="You" className="grid grid-cols-3 px-4">
+              {sections.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) => `flex min-h-12 flex-col items-center justify-center gap-1 border-b-2 py-2 text-center text-xs font-semibold ${
+                    isActive ? 'border-[#d97756] text-[#f5f5f0]' : 'border-transparent text-[#949494] hover:text-[#f5f5f0]'
+                  }`}
+                >
+                  <Icon size="1.2em" aria-hidden />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          </>
         }
       /></div>
       <Outlet />

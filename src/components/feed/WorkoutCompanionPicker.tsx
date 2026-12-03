@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { UsersRound } from 'lucide-react'
-import { loadFriends } from '../../lib/workoutFeed'
+import { useSocialList } from '../../hooks/useSocialList'
 import { useInviteLink } from '../../hooks/useInviteLink'
 import type { WorkoutCompanions } from '../../types'
 
@@ -10,23 +10,8 @@ export function WorkoutCompanionPicker({ userId, value, onChange }: {
   onChange: (value: WorkoutCompanions) => void
 }) {
   const [open, setOpen] = useState(() => value.friends.length > 0 || !!value.others)
-  const [result, setResult] = useState<WorkoutCompanions['friends'] | null>()
+  const { rows: result, failed, retry } = useSocialList('friends', open ? userId : undefined)
   const { invite, notice } = useInviteLink(open ? userId : undefined)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    if (!open || !userId) return
-    let active = true
-    void loadFriends().then(
-      (rows) => {
-        if (active) setResult(rows.map(({ user_a, user_b, name_a, name_b }) =>
-          user_a === userId ? { id: user_b, name: name_b } : { id: user_a, name: name_a },
-        ).sort((a, b) => a.name.localeCompare(b.name)))
-      },
-      () => { if (active) setResult(null) },
-    )
-    return () => { active = false }
-  }, [open, userId, attempt])
 
   const options = [...(result ?? []), ...value.friends.filter(({ id }) => !result?.some((friend) => friend.id === id))]
 
@@ -39,11 +24,11 @@ export function WorkoutCompanionPicker({ userId, value, onChange }: {
       </button>
       {open && (
         <div className="space-y-2 pb-2">
-          {userId && result === undefined && <p role="status" className="text-sm text-[#949494]">Loading friends…</p>}
-          {result === null && (
+          {userId && !failed && result === undefined && <p role="status" className="text-sm text-[#949494]">Loading friends…</p>}
+          {failed && (
             <div className="text-sm text-[#a8a29e]">
               Could not load friends.{' '}
-              <button type="button" className="min-h-11 underline" onClick={() => { setResult(undefined); setAttempt(attempt + 1) }}>Retry</button>
+              <button type="button" className="min-h-11 underline" onClick={retry}>Retry</button>
             </div>
           )}
           {result?.length === 0 && <p className="text-sm text-[#a8a29e]">Invite a friend to tag them on a workout.</p>}

@@ -4,6 +4,8 @@ export const STORAGE_KEYS = {
   runTourSeen: 'coach-clawde-run-tour-seen',
   analytics: 'coach-clawde-analytics',
   feed: 'coach-clawde-feed',
+  friends: 'coach-clawde-friends',
+  notifications: 'coach-clawde-notifications',
   pendingJoin: 'coach-clawde-pending-join',
   headbands: 'coach-clawde-headbands',
 } as const

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured, initialAuthLink } from '../lib/supabase'
 import { signUpOutcome } from '../lib/authLink'
+import { clearSocialCache } from '../lib/socialCache'
 import { clearFeedCache } from '../lib/feedCache'
 
 interface AuthContextValue {
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (!supabase) return
     await supabase.auth.signOut()
+    clearSocialCache()
     clearFeedCache()
   }, [])
 

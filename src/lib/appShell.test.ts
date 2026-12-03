@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDestination, bootScreen, pickNextWorkout, showsBetaBanner } from './appShell'
+import { activeDestination, bootScreen, pickNextWorkout } from './appShell'
 import type { LoggedSession, PlannedSession, WeekPlan } from '../types'
 
 describe('bootScreen', () => {
@@ -50,16 +50,6 @@ describe('activeDestination', () => {
     expect(activeDestination('/workout')).toBeNull()
     expect(activeDestination('/settings')).toBeNull()
     expect(activeDestination('/feedback')).toBeNull()
-  })
-})
-
-describe('showsBetaBanner', () => {
-  it('shows on the main screens', () => {
-    for (const path of ['/', '/workout', '/you/progress', '/settings']) expect(showsBetaBanner(path)).toBe(true)
-  })
-
-  it('hides where leaving for WhatsApp would interrupt a task', () => {
-    for (const path of ['/session/abc', '/plan', '/program/edit', '/onboarding']) expect(showsBetaBanner(path)).toBe(false)
   })
 })
 

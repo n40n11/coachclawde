@@ -35,12 +35,6 @@ export function activeDestination(pathname: string): Destination | null {
   return match?.id ?? null
 }
 
-const NO_BANNER = ['/session/', '/plan', '/program/edit', '/onboarding']
-
-export function showsBetaBanner(pathname: string): boolean {
-  return !NO_BANNER.some((p) => pathname.startsWith(p))
-}
-
 export type NextWorkout =
   | { kind: 'resume'; session: LoggedSession }
   | { kind: 'start'; session: PlannedSession }
