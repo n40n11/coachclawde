@@ -77,7 +77,7 @@ At narrower iPad widths and in split view, collapse columns before the center be
 ## AI preference and launch links
 
 - **AI provider.** Offer provider selection in the introduction and Settings. Save one preference and use it anywhere the athlete copies a plan prompt. Copy the complete prompt and use the selected provider’s name and destination in the handoff. Keep clipboard text usable when an installed app or prefilled prompt is unavailable. Proposed initial choices are Claude and ChatGPT, retaining Claude for existing users until they choose.
-- **Beta testing.** Restore the blue beta-testing banner with a clearly labeled link to the [beta testers’ WhatsApp group](https://chat.whatsapp.com/IE09cngxh9BCgTVHNGrfPM).
+- **Beta testing.** Restore the blue beta-testing banner with a clearly labeled link to the beta testers’ WhatsApp group (the invite URL is build-time config and is never committed; see ADR 0014).
 - **Canonical domain.** Redirect every old public production page to its equivalent on [coachclawde.almostprint.com](https://coachclawde.almostprint.com). Inventory the repository-linked GitHub Pages site, historical production aliases, and retired paths. Map old entry pages to Home when there is no equivalent. Preserve meaningful paths, query parameters, and fragments, particularly on sign-in and invite links. Verify direct visits, old bookmarks, and deep links without redirect loops. PR preview URLs must remain usable for review.
 
 ## Release acceptance
