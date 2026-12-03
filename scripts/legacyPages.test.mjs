@@ -34,8 +34,6 @@ test('only the named production aliases redirect before the SPA rewrite', () => 
 })
 
 test('the old Vercel address redirects its home page, not just deep links', () => {
-  // Vercel served the cached app at coachclawde.vercel.app/ instead of
-  // matching "/:path*", so the bare root needs a rule of its own.
   const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)))
   const root = config.redirects.find(rule => rule.source === '/')
   assert.equal(root?.has[0].value, 'coachclawde.vercel.app')
