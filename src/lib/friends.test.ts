@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  clearPendingJoin, finishPendingJoin, INVITE_TEXT, InvalidFriendLink, inviteShare, inviteUrl, joinHeading,
+  clearPendingJoin, finishPendingJoin, friendLinkCode, INVITE_TEXT, InvalidFriendLink, inviteShare, inviteUrl, joinHeading,
   readJoinCode, readPendingJoin, savePendingJoin, shareInvite,
 } from './friends'
 
@@ -31,6 +31,21 @@ it('keeps a newer pending invite when an earlier join finishes', () => {
   expect(readPendingJoin(storage)).toBe(newer)
   clearPendingJoin(newer, storage)
   expect(readPendingJoin(storage)).toBeNull()
+})
+
+describe('loading the invite link', () => {
+  it('reads an existing invite link without writing to the database', async () => {
+    const create = vi.fn(async () => {})
+    expect(await friendLinkCode({ read: async () => code, create })).toBe(code)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('creates a link only when the athlete has none yet', async () => {
+    let saved: string | null = null
+    const create = vi.fn(async () => { saved = code })
+    expect(await friendLinkCode({ read: async () => saved, create })).toBe(code)
+    expect(create).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('sharing an invite link', () => {
