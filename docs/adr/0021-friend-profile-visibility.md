@@ -1,0 +1,16 @@
+# Friend profile visibility
+
+A reusable invite link shares the inviter's first name before sign-in. A signed-in
+athlete who accepts it becomes a direct friend. Resetting the link revokes the
+old code and keeps existing friendships.
+
+An athlete can view their own profile and their direct friends' profiles, including
+friend lists, activity counts by workout date, and the date, title and duration
+of every completed workout. Captions and companions come from the shared
+workout post, when one exists. An athlete with a mutual friend or a pending
+request can see the other person's name, friend count, mutual-friend count and
+request status. Only athletes who share a mutual friend can start a request.
+
+Raw workout logs, pain and injury notes, exercise details and private companions
+remain owner-only. See [ADR 0010](0010-health-data-and-safety.md). The database
+returns a fixed set of fields and checks the current friendship on each read.
