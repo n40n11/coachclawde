@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, expect, it } from 'vitest'
 
 const alex = '00000000-0000-4000-8000-00000000000a'
 const sam = '00000000-0000-4000-8000-00000000000b'
 const db = new PGlite()
 
 async function signIn(id: string) {
+  await ready
   await db.exec('reset role; set role authenticated')
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id])
 }
@@ -18,7 +19,7 @@ async function headbands(...ids: string[]) {
   return rows
 }
 
-beforeAll(async () => {
+const ready = (async () => {
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -35,7 +36,8 @@ beforeAll(async () => {
     insert into auth.users values ('${alex}', '{"full_name":"Alex"}'), ('${sam}', '{"full_name":"Sam"}');
     grant select, update on public.profiles to authenticated;
   `)
-}, 30_000)
+})()
+ready.catch(() => {})
 
 afterAll(() => db.close())
 
@@ -44,7 +46,7 @@ it("lets any signed-in athlete see another athlete's chosen headband, friends or
   await db.query('update public.profiles set headband = $1 where id = $2', ['green', alex])
   await signIn(sam)
   expect(await headbands(alex, sam)).toEqual([{ id: alex, headband: 'green' }])
-})
+}, 30_000)
 
 it("never lets an athlete change someone else's headband", async () => {
   await signIn(sam)
@@ -60,6 +62,7 @@ it('rejects a headband value that is not a plain colour name', async () => {
 })
 
 it('shows nothing to a signed-out visitor', async () => {
+  await ready
   await db.exec("reset role; set request.jwt.claim.sub = ''; set role anon")
   await expect(headbands(alex)).rejects.toThrow(/permission denied/)
 })
