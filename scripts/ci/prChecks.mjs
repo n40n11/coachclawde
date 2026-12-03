@@ -5,6 +5,10 @@ const NO_NEW_TEST_LABELS = {
   internal: 'labelled internal: nothing visible changed.',
 }
 
+export function docsOnly(paths) {
+  return paths.length > 0 && paths.every((p) => p.endsWith('.md') || p.startsWith('docs/'))
+}
+
 export function isTestFile(path) {
   return /\.(test|spec)\.[cm]?[jt]sx?$/.test(path)
 }

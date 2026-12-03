@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { collectResults, isTestFile, newTestVerdict, skipReason } from './prChecks.mjs'
+import { collectResults, docsOnly, isTestFile, newTestVerdict, skipReason } from './prChecks.mjs'
 
 const MAIN = 'HEAD^1'
 const repo = resolve('.')
@@ -16,6 +16,10 @@ if (skip) {
 
 const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
 const changed = git('diff', '--name-only', '--diff-filter=AMR', MAIN, 'HEAD').split('\n').filter(Boolean)
+if (docsOnly(changed)) {
+  console.log('Skipped: only docs changed.')
+  process.exit(0)
+}
 const testFiles = changed.filter(isTestFile)
 const snapshots = changed.filter((f) => f.includes('__snapshots__/'))
 
