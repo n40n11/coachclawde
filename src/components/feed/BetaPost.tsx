@@ -18,13 +18,13 @@ export function BetaPost({ href = BETA_FEEDBACK_URL }: { href?: string }) {
         </p>
         {href && (
           <a href={href} target="_blank" rel="noopener noreferrer"
-            className="flex w-full items-center gap-2.5 rounded-xl border border-[#292522] bg-[#151312] px-3 py-2">
-            <MessageCircle size={17} className="shrink-0 text-[#efa78d]" aria-hidden />
+            className="flex w-full items-center gap-2.5 rounded-xl border border-[#2b4bb0] bg-[#1e3a8a] px-3 py-2 text-[#dbeafe] focus-visible:outline-2 focus-visible:outline-[#dbeafe]">
+            <MessageCircle size={17} className="shrink-0" aria-hidden />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-[#f5f5f0]">Join the beta testers’ WhatsApp group</span>
-              <span className="block text-xs text-[#949494]">Post feedback and ideas</span>
+              <span className="block text-sm font-semibold text-white">Join the beta testers’ WhatsApp group</span>
+              <span className="block text-xs">Post feedback and ideas</span>
             </span>
-            <ArrowUpRight size={16} aria-hidden className="ml-auto shrink-0 text-[#949494]" />
+            <ArrowUpRight size={16} aria-hidden className="ml-auto shrink-0" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}
