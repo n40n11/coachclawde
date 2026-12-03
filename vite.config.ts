@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
+import { previewSupabase } from './build/previewSupabase'
 
 const APP_VERSION: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 
@@ -14,11 +15,14 @@ export default defineConfig(({ mode }) => {
     }
     return ''
   }
-  const DEMO_DATA = env.VERCEL_ENV === 'preview' || pick('VITE_DEMO_DATA') === 'true'
-  const SUPABASE_URL = DEMO_DATA ? '' : pick('VITE_SUPABASE_URL', 'SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL')
+  const accountPreview = previewSupabase(env)
+  const DEMO_DATA = pick('VITE_DEMO_DATA') === 'true' || (env.VERCEL_ENV === 'preview' && !accountPreview)
+  const SUPABASE_URL = DEMO_DATA
+    ? ''
+    : (accountPreview?.url ?? pick('VITE_SUPABASE_URL', 'SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL'))
   const SUPABASE_ANON_KEY = DEMO_DATA
     ? ''
-    : pick('VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY')
+    : (accountPreview?.key ?? pick('VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'))
 
   const ENABLE_MAGIC_LINK = pick('VITE_ENABLE_MAGIC_LINK', 'ENABLE_MAGIC_LINK')
 

@@ -59,9 +59,8 @@ PRs merge themselves when their checks pass, and the maintainer looks at
    the maintainer asks, and for database migrations.
 7. **Report.** After the merge, tell the maintainer in plain words what
    changed and how to try it on `main`'s preview
-   (`coach-claude-git-main-natecode.vercel.app`). Changes to sign-in or sync
-   can't be tried on previews (they run in demo mode): say so, and suggest
-   releasing them on their own.
+   (`coach-claude-git-main-natecode.vercel.app`). Use an
+   [account preview](DEPLOYMENT.md#account-previews) for sign-in or sync changes.
 
 Issues use the conventions in `docs/agents/` (`issue-tracker.md`,
 `triage-labels.md`); `domain.md` covers `GLOSSARY.md` and `docs/adr/` once
@@ -81,10 +80,10 @@ Security. The app talks to it directly with
 Function, `supabase/functions/rest-alarm` (rest-timer push notifications). Requires
 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; when those are absent the app runs
 in offline single-user "local mode" (no login), so `npm run dev` works without a
-backend. **Vercel preview builds** (every PR) always run in local mode, seeded
+backend. **Vercel preview builds** run in local mode by default, seeded
 with a demo lifter six weeks into a program (`lib/demoData`); `?demo=reset`
 starts the demo over, and `VITE_DEMO_DATA=true` does the same locally.
-Sign-in and sync are only exercised in production. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for setup and the DB schema in
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for account preview setup and the DB schema in
 `supabase/migrations/`.
 
 **Accounts:** Supabase is the only backend. Testers sign in with an email and
@@ -124,7 +123,7 @@ work out of the box.
 ## Releasing
 
 Merging to `main` ships nothing to testers: `main` deploys to its Vercel
-preview (demo data, like every PR). Testers get the `production` branch, which
+preview (demo data by default). Testers get the `production` branch, which
 only the **Release** workflow moves (Actions → Release → Run workflow, on
 `main`; "Dry run", the default, only reports what would ship). It:
 
@@ -361,8 +360,7 @@ things are the way they are.
   `lib/retryPending` (started in `RequireAuth`) pushes pending changes again
   when the device comes back online or the app returns to the foreground,
   and the sync indicator shows "N changes waiting" until they're pushed
-  (`lib/syncBadge`). Sync can't be tried on previews (demo mode): check it in
-  production.
+  (`lib/syncBadge`). Check sync on an [account preview](DEPLOYMENT.md#account-previews).
 - **Runners & athletes (v1.0.2):**
   - `lib/goalFlow` — what's left of the old onboarding goal tree (on the
     `cardio-archive` branch): event labels, `weeksUntil` and
