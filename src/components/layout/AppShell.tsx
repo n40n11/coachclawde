@@ -5,7 +5,6 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAppStore } from '../../store/useAppStore'
 import { DESTINATIONS, type Destination } from '../../lib/appShell'
 import { BottomNav } from './BottomNav'
-import { BetaBannerSlot } from './BetaBanner'
 import { hidesSideNav } from './navItems'
 import { useWideLayout } from '../../hooks/useWideLayout'
 import { Wordmark } from '../shared/Wordmark'
@@ -47,7 +46,6 @@ export function AppShell({ children, pageRef, loading = false }: {
   return (
     <div className="app-shell flex min-h-svh flex-col">
       {chrome && <TopBar home={pathname === '/'} />}
-      <BetaBannerSlot />
       <div className="flex flex-1">
         {chrome && <SideRail compactPanel={!loading && wide && !desktop} workout={workout} />}
         <div className="flex min-w-0 flex-1 flex-col">

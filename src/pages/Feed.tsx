@@ -9,6 +9,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Button } from '../components/shared/Button'
 import { NotificationsButton } from '../components/feed/NotificationsButton'
+import { BetaPost } from '../components/feed/BetaPost'
 import { AddFriends } from '../components/shell/social'
 import { Wordmark } from '../components/shared/Wordmark'
 import { Avatar } from '../components/avatar/Avatar'
@@ -67,6 +68,7 @@ export function Feed() {
         <>
           <FeedHeader />
           <div className="pb-tabbar">
+            <BetaPost />
             {import.meta.env.VITE_DEMO_DATA === 'true' ? (
               <ExamplePost />
             ) : <FeedNotice>Connect your account to add friends and share workouts.</FeedNotice>}
@@ -195,6 +197,7 @@ function FriendsFeed({ userId, homeScreenApp = false, compact = false }: { userI
         </div>
         <p role="alert" className="px-4 pt-3 text-sm text-red-400 empty:hidden">{removeError}</p>
         <section aria-label="Workout posts" aria-busy={loading}>
+          <BetaPost />
           {!result && <p role="status" className="px-4 pt-4 text-sm text-[#949494]">Loading workouts…</p>}
           {result?.failed && result.posts && (
             <p role="alert" className="px-4 pt-3 text-xs text-[#a8a29e]">

@@ -101,8 +101,7 @@ h1[tabindex="-1"]:focus {
      stops short of the bottom by the status bar's height.
    It is also the `app` size container for its children. Clicks pass through
    to the page except on its children. z-index 41: above sticky page headers
-   (z-40), and level with the beta banner, which it beats by coming later in
-   the DOM, so sheets and dialogs cover the banner. */
+   (z-40). */
 #fixed-layer {
   position: fixed;
   inset: 0;
@@ -527,42 +526,6 @@ h1[tabindex="-1"]:focus {
 @media (prefers-reduced-motion: reduce) {
   .clawde-sweat {
     opacity: 0;
-  }
-}
-
-/* Beta feedback banner (components/layout/BetaBanner), home page only: a
-   full-width strip that pushes the page down. On a phone it sits at the very
-   top; at sidebar widths it sits just below the top bar, across the full width
-   (sidebar included). In the installed iPhone app the
-   page runs under the status bar, so the banner starts below it, and it
-   overlaps the top safe-area padding of the screen under it (`pt-safe`, empty
-   by design) so that gap isn't doubled. Above sticky headers (z-40) so they
-   slide under it as the page scrolls, but under #fixed-layer's sheets and
-   dialogs (same z-index, later in the DOM). */
-.beta-banner {
-  position: relative;
-  z-index: 41;
-  display: block;
-  background: #1e3a8a;
-  color: #dbeafe;
-  font-size: 13px;
-  line-height: 18px;
-  text-align: center;
-  text-decoration: none;
-  padding: calc(7px + var(--safe-top)) max(16px, var(--safe-right)) 7px max(16px, var(--safe-left));
-  margin-bottom: calc(0.5rem - max(0.5rem, var(--safe-top)));
-}
-.beta-banner:focus-visible {
-  outline: 2px solid #dbeafe;
-  outline-offset: -4px;
-}
-/* Under the top bar, which already clears the status bar: no safe-area
-   padding, and it slides under the sticky top bar as the page scrolls. */
-@container app (width >= 48rem) {
-  .beta-banner {
-    z-index: 39;
-    padding-top: 7px;
-    margin-bottom: 0;
   }
 }
 

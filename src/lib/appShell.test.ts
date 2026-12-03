@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDestination, bootScreen, pickNextWorkout, showsBetaBanner } from './appShell'
+import { activeDestination, bootScreen, pickNextWorkout } from './appShell'
 import type { LoggedSession, PlannedSession, WeekPlan } from '../types'
 
 describe('bootScreen', () => {
@@ -50,16 +50,6 @@ describe('activeDestination', () => {
     expect(activeDestination('/workout')).toBeNull()
     expect(activeDestination('/settings')).toBeNull()
     expect(activeDestination('/feedback')).toBeNull()
-  })
-})
-
-describe('showsBetaBanner', () => {
-  it('shows on the home page', () => {
-    expect(showsBetaBanner('/')).toBe(true)
-  })
-
-  it('hides on every other screen', () => {
-    for (const path of ['/workout', '/you/progress', '/settings', '/session/abc', '/plan', '/program/edit', '/onboarding']) expect(showsBetaBanner(path)).toBe(false)
   })
 })
 

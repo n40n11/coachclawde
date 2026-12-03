@@ -35,10 +35,6 @@ export function activeDestination(pathname: string): Destination | null {
   return match?.id ?? null
 }
 
-export function showsBetaBanner(pathname: string): boolean {
-  return pathname === '/'
-}
-
 export type NextWorkout =
   | { kind: 'resume'; session: LoggedSession }
   | { kind: 'start'; session: PlannedSession }
