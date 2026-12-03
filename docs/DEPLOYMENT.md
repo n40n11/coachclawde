@@ -121,7 +121,12 @@ The login screen uses Supabase's **Email** provider (enabled by default):
 Paste the templates in [`docs/email/`](email/) into Supabase →
 **Authentication → Email Templates**, leaving out the comment at the top of
 each file (it names the template and the subject line to use). They are plain
-text with one link, plus a small block-character Clawde at the end.
+text, plus a small block-character Clawde at the end. Sign-in, sign-up and
+password-reset emails lead with a 6-digit code (`{{ .Token }}`) that the
+athlete types into the app, so they never leave the Home Screen app; a link
+underneath is the fallback. Set **Authentication → Providers → Email → Email
+OTP length** to **6** to match the app (`EMAIL_CODE_LENGTH` in
+`src/lib/emailCode.ts`). See [ADR 0023](adr/0023-email-codes-not-links.md).
 
 | Supabase template | File |
 | --- | --- |
@@ -152,7 +157,7 @@ Facebook work the same way through `signInWithOAuth`.
 | Variable | Where | What it does |
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Vercel, `.env.local` | The browser's Supabase client. Safe to expose: RLS gates the anon key. Without them the app runs in offline single-user "local mode". |
-| `VITE_ENABLE_MAGIC_LINK` | Vercel, `.env.local` | `true` shows the magic-link option. Anything else hides it. |
+| `VITE_ENABLE_MAGIC_LINK` | Vercel, `.env.local` | `true` shows the "Email me a sign-in code" option. Anything else hides it. |
 | `VITE_DEMO_DATA` | `.env.local` | `true` forces local mode with demo data, matching an ordinary Vercel preview. |
 | `VITE_BETA_FEEDBACK_URL` | Vercel, `.env.local` | Your testers' WhatsApp (or any) group link, shown as a tile on Home. Unset hides the tile. Kept out of the repo because anyone with an invite link can join. |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | `.env.local` only | For the operator scripts. The service-role key **bypasses RLS**: never commit it and never give it a `VITE_` prefix. |

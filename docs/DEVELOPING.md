@@ -93,9 +93,13 @@ See [`DEPLOYMENT.md`](DEPLOYMENT.md) for account preview setup and the DB schema
 
 **Accounts:** Supabase is the only backend. Testers sign in with an email and
 password provisioned by an operator via `scripts/create-beta-user.mjs`, or
-create their own from the login screen. "Forgot password?" emails a reset link;
-reset and invite links open `SetPassword` (ADR 0016, `lib/authLink`).
-Magic-link sign-in is fully wired (`signInWithEmail`, and the `magic-link` mode
+create their own from the login screen. Sign-in, sign-up and "Forgot
+password?" emails carry a 6-digit code the athlete types into
+`components/auth/EmailCodeForm` (rules in `lib/emailCode`,
+`verifyEmailCode` / `resendEmailCode` in `AuthProvider`; ADR 0023), so the
+Home Screen app never hands off to the browser. A reset code, like a reset or
+invite link, opens `SetPassword` (ADR 0016, `lib/authLink`).
+Email-code sign-in is fully wired (`signInWithEmail`, and the `magic-link` mode
 in `Login.tsx`) but **hidden unless `VITE_ENABLE_MAGIC_LINK` is `'true'`** — it
 needs working SMTP, which a free Supabase project doesn't have. The flag is
 resolved in `vite.config.ts` alongside the Supabase credentials and typed in

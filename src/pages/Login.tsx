@@ -4,8 +4,10 @@ import { useAuth } from '../auth/AuthProvider'
 import { Button } from '../components/shared/Button'
 import { ClawdeMark } from '../components/shared/ClawdeMark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { Mail, AlertCircle, CheckCircle, LogIn, UserPlus, KeyRound } from 'lucide-react'
+import { Mail, AlertCircle, LogIn, UserPlus, KeyRound } from 'lucide-react'
 import { MIN_PASSWORD_LENGTH } from '../lib/authLink'
+import { EmailCodeForm } from '../components/auth/EmailCodeForm'
+import type { CodeFlow } from '../lib/emailCode'
 
 function authErrorMessage(e: unknown, fallback: string): string {
   if (e && typeof e === 'object') {
@@ -25,11 +27,6 @@ const MAGIC_LINK_ENABLED = import.meta.env.VITE_ENABLE_MAGIC_LINK === 'true'
 
 type Mode = 'password' | 'magic-link' | 'sign-up' | 'forgot'
 
-const SENT_COPY: Record<'magic-link' | 'sign-up' | 'forgot', [string, string]> = {
-  'magic-link': ['We sent a sign-in link to ', '. Open it on this device to finish signing in.'],
-  'sign-up': ['We sent a confirmation link to ', '. Open it on this device to finish creating your account.'],
-  forgot: ['If ', ' has an account, we sent it a link to choose a new password. Open it on this device.'],
-}
 
 const TITLES: Record<Mode, string> = {
   password: 'Sign in',
@@ -42,7 +39,7 @@ const INTROS: Record<Mode, string> = {
   password: 'Sign in to sync your training across devices and generate personalised weekly plans.',
   'magic-link': 'Sign in to sync your training across devices and generate personalised weekly plans.',
   'sign-up': 'Create an account to sync your training across devices and generate personalised weekly plans.',
-  forgot: "Enter your email and we'll send you a link to choose a new password.",
+  forgot: "Enter your email and we'll send you a code to choose a new password.",
 }
 
 export function Login({ startMode = 'password', heading = 'Coach Clawde', intro }: { startMode?: Mode; heading?: string; intro?: string }) {
@@ -52,7 +49,7 @@ export function Login({ startMode = 'password', heading = 'Coach Clawde', intro 
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkError)
-  const [sent, setSent] = useState<'magic-link' | 'sign-up' | 'forgot' | null>(null)
+  const [sent, setSent] = useState<CodeFlow | null>(null)
   useDocumentTitle(TITLES[mode])
 
   async function run(action: () => Promise<void>, fallback: string) {
@@ -74,8 +71,8 @@ export function Login({ startMode = 'password', heading = 'Coach Clawde', intro 
     if (busy) return
     const address = email.trim()
     if (mode === 'password') void run(() => signInWithPassword(address, password), 'Could not sign in')
-    if (mode === 'magic-link') void run(async () => { await signInWithEmail(address); setSent('magic-link') }, 'Could not send magic link')
-    if (mode === 'forgot') void run(async () => { await sendPasswordReset(address); setSent('forgot') }, 'Could not send the reset link')
+    if (mode === 'magic-link') void run(async () => { await signInWithEmail(address); setSent('sign-in') }, 'Could not send a sign-in code')
+    if (mode === 'forgot') void run(async () => { await sendPasswordReset(address); setSent('reset') }, 'Could not send a reset code')
     if (mode === 'sign-up') {
       void run(async () => {
         if (await signUp(address, password) === 'check-inbox') setSent('sign-up')
@@ -113,14 +110,7 @@ export function Login({ startMode = 'password', heading = 'Coach Clawde', intro 
         </div>
 
         {sent ? (
-          <div className="w-full flex flex-col items-center gap-3 bg-[#161616] border border-[#2a2a2a] rounded-2xl p-6 text-center">
-            <CheckCircle size={28} className="text-emerald-500" aria-hidden />
-            <h2 tabIndex={-1} autoFocus className="text-sm font-medium text-[#f5f5f0] outline-none">Check your inbox</h2>
-            <p className="text-xs text-[#949494]">
-              {SENT_COPY[sent][0]}<span className="text-[#a8a29e]">{email.trim()}</span>{SENT_COPY[sent][1]}
-            </p>
-            <Button variant="ghost" size="sm" onClick={() => setSent(null)}>Use a different email</Button>
-          </div>
+          <EmailCodeForm email={email.trim()} flow={sent} onBack={() => setSent(null)} />
         ) : (
           <form className="w-full flex flex-col gap-2" onSubmit={submit} aria-label={TITLES[mode]}>
             <label htmlFor="email" className="text-xs font-medium text-[#a8a29e] px-1">Email</label>
@@ -200,14 +190,14 @@ export function Login({ startMode = 'password', heading = 'Coach Clawde', intro 
             {mode === 'magic-link' && (
               <Button type="submit" loading={busy} disabled={!email.includes('@')} fullWidth className="mt-2">
                 <Mail size={16} />
-                Email me a sign-in link
+                Email me a sign-in code
               </Button>
             )}
 
             {mode === 'forgot' && (
               <Button type="submit" loading={busy} disabled={!email.includes('@')} fullWidth className="mt-2">
                 <KeyRound size={16} />
-                Email me a reset link
+                Email me a reset code
               </Button>
             )}
 
@@ -226,7 +216,7 @@ export function Login({ startMode = 'password', heading = 'Coach Clawde', intro 
                 onClick={() => switchMode(mode === 'password' ? 'magic-link' : 'password')}
                 className="text-xs text-[#949494] hover:text-[#a8a29e] transition-colors mt-2 py-1"
               >
-                {mode === 'password' ? 'Email me a sign-in link instead' : 'Sign in with a password instead'}
+                {mode === 'password' ? 'Email me a sign-in code instead' : 'Sign in with a password instead'}
               </button>
             )}
 
