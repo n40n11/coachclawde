@@ -308,6 +308,13 @@ demo data by default. The Release workflow moves `production` (see
 2. The first release is tagged by hand: a "Release v0.2.4" commit on top of
    the `main` commit production runs, tagged `v0.2.4`, pushed as
    `production`. The workflow counts from the newest tag.
+3. **Migrations on merge.** Supabase → Project Settings → Database →
+   Connection string → **Session pooler** (GitHub's runners can't reach the
+   direct connection, which is IPv6 only). Copy it, put in the database
+   password, and save it as the repository secret `SUPABASE_DB_URL` (GitHub
+   → Settings → Secrets and variables → Actions). Check it with Actions →
+   Apply migrations → Run workflow, "Dry run" ticked: it should say there is
+   nothing new to apply.
 
 ## How plan generation works
 

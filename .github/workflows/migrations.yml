@@ -1,0 +1,46 @@
+# Applies new database migrations (supabase/migrations) to production as soon
+# as they're merged to main. See scripts/migrations/apply.mjs.
+#
+# Migrations only add (docs/DEVELOPING.md → Releasing), so the app running in
+# production keeps working against the newer schema until the next Release.
+# PRs with a migration are still held for the maintainer to merge by hand:
+# that merge is the sign-off for the database change.
+#
+# Needs the SUPABASE_DB_URL secret (docs/DEPLOYMENT.md → Migrations on merge).
+# Run it by hand (Actions → Apply migrations) to retry a failed run, or with
+# "Dry run" to see what's pending.
+name: Apply migrations
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be applied
+        type: boolean
+        default: false
+
+# One at a time, and never cancelled part-way through.
+concurrency:
+  group: migrations
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply migrations
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/migrations/apply.mjs
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DRY_RUN: ${{ inputs.dry_run }}

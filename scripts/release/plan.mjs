@@ -23,15 +23,19 @@ export function latestRelease(tags) {
   return versions.at(-1) ?? null
 }
 
-export function releaseBlocker(areas, applied) {
-  if (applied) return null
-  const pending = [
-    areas.migrations && 'a database change (supabase/migrations)',
-    areas.functions && 'an Edge Function change (supabase/functions)',
-  ].filter(Boolean)
-  if (pending.length === 0) return null
-  return (
-    `This release includes ${pending.join(' and ')}. Apply it to production first ` +
-    '(ask Claude), then run Release again with "Database and Edge Function changes applied" ticked.'
-  )
+export function releaseBlocker(areas, functionsApplied, migrationsApplied) {
+  const waiting = []
+  if (areas.migrations && !migrationsApplied) {
+    waiting.push(
+      'This release includes a database change (supabase/migrations) and the last "Apply migrations" run on main ' +
+        'did not succeed. Check that run (Actions → Apply migrations), re-run it, then run Release again.',
+    )
+  }
+  if (areas.functions && !functionsApplied) {
+    waiting.push(
+      'This release includes an Edge Function change (supabase/functions). Deploy it to production first ' +
+        '(ask Claude), then run Release again with "Edge Function changes deployed" ticked.',
+    )
+  }
+  return waiting.length ? waiting.join(' ') : null
 }
