@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserRoundPlus } from 'lucide-react'
 import { useAuth } from '../../auth/AuthProvider'
 import { useSocialList } from '../../hooks/useSocialList'
+import { DEMO_ATHLETES } from '../../lib/demoAthletes'
 import { useInviteLink } from '../../hooks/useInviteLink'
 import { Button } from '../shared/Button'
 import { PageHeader } from '../layout/PageHeader'
@@ -39,11 +40,6 @@ export function FriendSearchPage() {
   </>
 }
 
-const demoAthletes: AthleteSearchResult[] = [
-  { id: 'demo', name: 'Alex', username: 'alex', relation: 'none' },
-  { id: 'demo-sam', name: 'Sam', username: 'sam', relation: 'none' },
-]
-
 function SearchResults({ prefix, signedIn }: { prefix: string; signedIn: boolean }) {
   const [rows, setRows] = useState<AthleteSearchResult[]>()
   const [error, setError] = useState('')
@@ -54,7 +50,7 @@ function SearchResults({ prefix, signedIn }: { prefix: string; signedIn: boolean
     if (!signedIn && !demo) return
     let active = true
     const timer = window.setTimeout(() => {
-      const search = demo ? Promise.resolve(demoAthletes.filter(row => row.username.startsWith(prefix) || row.name.toLowerCase().includes(prefix))) : findAthletes(prefix)
+      const search = demo ? Promise.resolve(DEMO_ATHLETES.filter(row => row.username.startsWith(prefix) || row.name.toLowerCase().includes(prefix))) : findAthletes(prefix)
       void search.then(value => { if (active) { setRows(value); setError('') } },
         () => { if (active) setError('Could not search for athletes.') })
     }, 250)

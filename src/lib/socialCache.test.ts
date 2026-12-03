@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { clearSocialCache, friendsChanged, getSocialList, readSocialList } from './socialCache'
+import { clearSocialCache, friendsChanged, getSocialList, readSocialList, SOCIAL_LIST_SAVED } from './socialCache'
 import { loadAthleteFriends, loadIncomingFriendRequests } from './friends'
 import { FEED_REFRESH_MS } from './feedCache'
 
@@ -42,4 +42,14 @@ it('removes an answered notification from the saved inbox and rechecks the frien
   friendsChanged({ userId: 'me', sender: sam.id })
   expect(readSocialList('notifications', 'me')?.rows).toEqual([])
   expect((await getSocialList('friends', 'me')).rows).toEqual([sam])
+})
+
+it('tells every open view when it saves a fresh list, so friend counts agree', async () => {
+  vi.mocked(loadAthleteFriends).mockResolvedValue([sam])
+  const saved = vi.fn()
+  window.addEventListener(SOCIAL_LIST_SAVED, saved)
+  await getSocialList('friends', 'me')
+  expect(saved).toHaveBeenCalledTimes(1)
+  await getSocialList('friends', 'me')
+  expect(saved).toHaveBeenCalledTimes(1)
 })

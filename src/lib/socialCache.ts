@@ -5,6 +5,7 @@ import { feedNeedsRefresh } from './feedCache'
 const loaders = { friends: loadAthleteFriends, notifications: loadIncomingFriendRequests }
 export type SocialList = keyof typeof loaders
 interface Snapshot { userId: string; fetchedAt: number; rows: AthleteSummary[] }
+export const SOCIAL_LIST_SAVED = 'social-list-saved'
 const pending = new Map<string, Promise<Snapshot>>()
 
 export function readSocialList(kind: SocialList, userId?: string): Snapshot | null {
@@ -30,6 +31,7 @@ export function getSocialList(kind: SocialList, userId: string, force = false) {
         localStorage.setItem(STORAGE_KEYS[kind], JSON.stringify(snapshot))
       } catch {
       }
+      window.dispatchEvent(new Event(SOCIAL_LIST_SAVED))
     }
     return snapshot
   }).finally(() => { if (pending.get(key) === request) pending.delete(key) })

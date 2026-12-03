@@ -4,15 +4,17 @@ import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/avatar/Avatar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { findAthletes, loadAthleteProfile, loadAthleteFriends, type AthleteProfile, type AthleteSummary } from '../lib/friends'
+import { demoAthleteProfile, friendCountShown } from '../lib/demoAthletes'
+import { useSocialList } from '../hooks/useSocialList'
 
 export function AthletePage() {
   const { id } = useParams()
   const { user } = useAuth()
   const username = new URLSearchParams(useLocation().search).get('username')
-  return <Athlete key={[user?.id, id, username].join('/')} id={id ?? ''} username={username} />
+  return <Athlete key={[user?.id, id, username].join('/')} id={id ?? ''} username={username} userId={user?.id} />
 }
 
-function Athlete({ id, username }: { id: string; username: string | null }) {
+function Athlete({ id, username, userId }: { id: string; username: string | null; userId?: string }) {
   const [profile, setProfile] = useState<AthleteProfile | null>()
   const [discovered, setDiscovered] = useState<AthleteSummary>()
   const [friends, setFriends] = useState<AthleteSummary[]>()
@@ -20,12 +22,13 @@ function Athlete({ id, username }: { id: string; username: string | null }) {
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
-  const demoName = import.meta.env.VITE_DEMO_DATA === 'true'
-    ? ({ demo: 'Alex', 'demo-sam': 'Sam' } as Record<string, string>)[id] : undefined
+  const { rows: ownFriends } = useSocialList('friends', userId)
+  const demoProfile = import.meta.env.VITE_DEMO_DATA === 'true' ? demoAthleteProfile(id) : undefined
+  const demoName = demoProfile?.name
   useEffect(() => {
     let active = true
     const request = demoName
-      ? Promise.resolve<AthleteProfile>({ id, name: demoName, friend_count: 1, mutual_friend_count: 0, relation: 'friend' })
+      ? Promise.resolve<AthleteProfile>(demoAthleteProfile(id)!)
       : loadAthleteProfile(id).then(async value => {
         if (!value && username) {
           const matches = await findAthletes(username)
@@ -48,7 +51,8 @@ function Athlete({ id, username }: { id: string; username: string | null }) {
     return () => { active = false }
   }, [id, open, demoName])
   const canList = profile?.relation === 'friend' || profile?.relation === 'self'
-  const count = profile && `${profile.friend_count} ${profile.friend_count === 1 ? 'friend' : 'friends'}`
+  const friendCount = profile && friendCountShown(profile, ownFriends)
+  const count = profile && `${friendCount} ${friendCount === 1 ? 'friend' : 'friends'}`
   return <>
     <PageHeader title="Athlete profile" onBack={() => location.key === 'default' ? navigate('/') : navigate(-1)} />
     <div className="space-y-4 p-4 pb-tabbar">
