@@ -45,7 +45,7 @@ export function AppShell({ children, pageRef, loading = false }: {
   const chrome = !hidesSideNav(pathname)
   return (
     <div className="app-shell flex min-h-svh flex-col">
-      {chrome && <TopBar home={pathname === '/'} />}
+      {chrome && <TopBar />}
       <div className="flex flex-1">
         {chrome && <SideRail compactPanel={!loading && wide && !desktop} workout={workout} />}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -115,7 +115,7 @@ function SideRail({ compactPanel, workout }: { compactPanel: boolean; workout: b
   )
 }
 
-function TopBar({ home }: { home: boolean }) {
+function TopBar() {
   const [logging, setLogging] = useState(false)
   const addLog = useAppStore(s => s.addLoggedSession)
   return (
@@ -126,7 +126,7 @@ function TopBar({ home }: { home: boolean }) {
           <Link to="/plan" className="px-2 text-sm">Plan week</Link>
           <button type="button" onClick={() => setLogging(true)} className="min-h-11 px-2 text-sm">Log activity</button>
           <AddFriends />
-          {home && <NotificationsButton />}
+          <NotificationsButton />
           {logging && <QuickLogSheet onClose={() => setLogging(false)} onSave={input => {
             addLog(buildQuickLog(input))
             setLogging(false)
