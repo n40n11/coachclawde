@@ -16,6 +16,7 @@ import { Home } from './pages/Home'
 import { Session } from './pages/Session'
 import { useKeyboardInset } from './hooks/useKeyboardInset'
 import { usePendingJoin } from './hooks/usePendingJoin'
+import { useHomeScreenRecord } from './hooks/useHomeScreenRecord'
 import { lazyPage } from './lib/lazyPage'
 import { focusNewScreen } from './lib/viewTransition'
 import { resetDocumentTitle } from './hooks/useDocumentTitle'
@@ -162,6 +163,7 @@ function MainApp() {
   if (!workout && under !== location) setUnder(location)
   const background = workout ? under ?? WORKOUT_UNDER : location
   usePendingJoin()
+  useHomeScreenRecord()
   return (
     <div className="flex min-h-svh">
       <SideNav />

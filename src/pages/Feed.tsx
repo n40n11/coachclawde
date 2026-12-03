@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Dumbbell, RefreshCw, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
+import { ArrowUpRight, Dumbbell, Smartphone, RefreshCw, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuth } from '../auth/AuthProvider'
@@ -10,6 +10,8 @@ import { FriendsSheet } from '../components/feed/FriendsSheet'
 import { formatWorkoutTime } from '../lib/workoutSummary'
 import { companionNames, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
 import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
+import { getDeviceShape } from '../lib/deviceShape'
+import { homeScreenContext, suggestsHomeScreenApp } from '../lib/homeScreen'
 import { deviceShareTarget, getFriendLink, inviteShare, inviteUrl, shareInvite, type PendingJoinOutcome } from '../lib/friends'
 
 const example: WorkoutPost = {
@@ -28,7 +30,10 @@ export function Feed() {
   const { user } = useAuth()
   return (
     <div className="min-h-svh">
-      {user ? <FriendsFeed key={user.id} userId={user.id} /> : (
+      {user ? (
+        <FriendsFeed key={user.id} userId={user.id}
+          homeScreenApp={suggestsHomeScreenApp(homeScreenContext(user.user_metadata, getDeviceShape().standalone))} />
+      ) : (
         <>
           <PageHeader title="Home" />
           <div className="pb-tabbar">
@@ -46,7 +51,7 @@ export function Feed() {
   )
 }
 
-function FriendsFeed({ userId }: { userId: string }) {
+function FriendsFeed({ userId, homeScreenApp }: { userId: string; homeScreenApp: boolean }) {
   const [cached] = useState(() => readFeedCache(userId))
   const [revision, setRevision] = useState(() => (feedNeedsRefresh(cached, Date.now()) ? 1 : 0))
   const [result, setResult] = useState<{ revision: number; posts: WorkoutPost[] | null; failed: boolean } | undefined>(
@@ -133,6 +138,14 @@ function FriendsFeed({ userId }: { userId: string }) {
             ? `You and ${join.joined} are now friends.`
             : 'That invite link no longer works. Ask your friend to send theirs again.'))}
         </p>
+        {homeScreenApp && join && 'joined' in join && (
+          <div className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-[#d97756]/30 bg-[#d97756]/10 px-3 py-3">
+            <Smartphone size={18} className="mt-0.5 shrink-0 text-[#efa78d]" aria-hidden />
+            <p className="text-sm leading-relaxed text-[#f5f5f0]">
+              You've added Coach Clawde to your Home Screen. To keep using it, open it from there. {join.joined} is in your friends there too.
+            </p>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-[#252525] px-4 py-1">
           <h2 className="text-sm font-semibold text-[#f5f5f0]">Workout activity</h2>
           <Link to="/you/past-activities" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#e39479] hover:underline">

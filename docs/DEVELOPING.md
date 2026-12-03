@@ -182,6 +182,11 @@ things are the way they are.
   Clawde". `hooks/usePendingJoin` (in `MainApp`, so after sign-in and
   onboarding) accepts it and opens the feed. "Add friends" on the feed shares
   the link (`shareInvite`: share sheet, else copy).
+  iPhones always open links in Safari, never the Home Screen app, and Safari
+  can't tell whether the app is installed. So the Home Screen app marks the
+  account (`home_screen_app` in Supabase user metadata, via
+  `hooks/useHomeScreenRecord`; no migration), and after a join in Safari the
+  feed tells such athletes to carry on in the Home Screen app (`lib/homeScreen`).
 - `src/types/index.ts` — **single source of truth** for all data shapes
   (`WeekPlan`, `PlannedSession`, `LoggedSession`, etc.). The schema documented in
   `CLAUDE.md` mirrors these types; if you change one, update the other so the two
