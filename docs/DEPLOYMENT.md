@@ -153,16 +153,15 @@ Facebook work the same way through `signInWithOAuth`.
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Vercel, `.env.local` | The browser's Supabase client. Safe to expose: RLS gates the anon key. Without them the app runs in offline single-user "local mode". |
 | `VITE_ENABLE_MAGIC_LINK` | Vercel, `.env.local` | `true` shows the magic-link option. Anything else hides it. |
-| `VITE_DEMO_DATA` | `.env.local` | `true` runs `npm run dev` like a Vercel preview: local mode, seeded with demo data. Vercel previews set it themselves. |
+| `VITE_DEMO_DATA` | `.env.local` | `true` forces local mode with demo data, matching an ordinary Vercel preview. |
 | `VITE_BETA_FEEDBACK_URL` | Vercel, `.env.local` | Your testers' WhatsApp (or any) group link, shown as a tile on Home. Unset hides the tile. Kept out of the repo because anyone with an invite link can join. |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | `.env.local` only | For the operator scripts. The service-role key **bypasses RLS**: never commit it and never give it a `VITE_` prefix. |
 
 All `VITE_` values are read at **build time**:
 
-1. In Vercel → **Settings → Environment Variables**, tick **Production** and
-   **Preview** for each one you set. Preview builds ignore the Supabase pair
-   and run in local mode with demo data (see `vite.config.ts`), so a PR's
-   preview never reaches the production database.
+1. In Vercel → **Settings → Environment Variables**, set the regular Supabase
+   pair for **Production**. Previews run in demo mode unless the branch has
+   [account preview credentials](#account-previews).
 2. **Redeploy** after any change (Deployments → ⋯ → **Redeploy**); an existing
    build won't pick it up. The build log prints
    `[coach-clawde] Supabase credentials detected — auth enabled` when the
@@ -170,6 +169,23 @@ All `VITE_` values are read at **build time**:
 
 For local development, copy `.env.example` to `.env.local` and fill it in from
 Supabase → **Project Settings → API**.
+
+### Account previews
+
+In Vercel → **Settings → Environment Variables**, add these variables to
+**Preview** and scope each to the specific Git branch you want to test.
+
+| Variable | Value |
+| --- | --- |
+| `AUTH_PREVIEW_SUPABASE_URL` | HTTPS URL of the Supabase project used for testing |
+| `AUTH_PREVIEW_SUPABASE_PUBLISHABLE_KEY` | Its `sb_publishable_…` key |
+
+Redeploy the branch and use its stable preview URL. Sign in with a test account
+from the selected Supabase project. For email confirmation or password reset,
+allowlist that preview origin in the selected project's Auth URL configuration.
+Apply any migrations the feature needs to the test project before testing.
+When the preview uses the production project, workouts and friendships created
+with the test accounts are saved in production.
 
 ---
 
@@ -284,8 +300,8 @@ nobody could deliver are dropped two minutes late.
 
 ## 8. Releases
 
-Testers get the `production` branch; `main` and every PR deploy as previews
-with demo data. The Release workflow moves `production` (see
+Testers get the `production` branch. `main` and PRs deploy as previews and use
+demo data by default. The Release workflow moves `production` (see
 `docs/DEVELOPING.md` → Releasing). One-time setup:
 
 1. Vercel → Settings → Git → **Production Branch**: `production`.
