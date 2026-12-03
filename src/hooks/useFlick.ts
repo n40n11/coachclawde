@@ -10,7 +10,7 @@ export function useFlick(actions: Partial<Record<FlickDir, () => void>>) {
   const allowed = (Object.keys(actions) as FlickDir[]).filter((d) => actions[d])
 
   function onPointerDown(e: PointerEvent<HTMLElement>) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !e.isPrimary) return
     start.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }
     axis.current = null
     moved.current = false
@@ -44,16 +44,13 @@ export function useFlick(actions: Partial<Record<FlickDir, () => void>>) {
     if (!s || s.id !== e.pointerId) return
     start.current = null
     setDragging(false)
+    setOffset({ x: 0, y: 0 })
     const a = axis.current
     if (moved.current && a && !cancelled) {
       const d = a === 'x' ? e.clientX - s.x : e.clientY - s.y
       const dir = flickCommits(a, d, performance.now() - s.t, allowed)
-      if (dir) {
-        actions[dir]?.()
-        return
-      }
+      if (dir) actions[dir]?.()
     }
-    setOffset({ x: 0, y: 0 })
   }
 
   return {

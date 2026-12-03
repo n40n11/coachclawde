@@ -65,15 +65,15 @@ describe('showsBetaBanner', () => {
 
 describe('shellFixtures', () => {
   it('turns on the requested fixtures in a demo build', () => {
-    expect([...shellFixtures('?fixtures=dock,social', true)].sort()).toEqual(['dock', 'social'])
+    expect([...shellFixtures('?fixtures=social', true)]).toEqual(['social'])
   })
 
   it('ignores unknown names', () => {
-    expect([...shellFixtures('?fixtures=dock,bogus', true)]).toEqual(['dock'])
+    expect([...shellFixtures('?fixtures=social,bogus', true)]).toEqual(['social'])
   })
 
   it('never turns fixtures on in a production build', () => {
-    expect(shellFixtures('?fixtures=dock', false).size).toBe(0)
+    expect(shellFixtures('?fixtures=social', false).size).toBe(0)
   })
 })
 

@@ -18,6 +18,7 @@ import { getDeviceShape } from '../lib/deviceShape'
 import { ageFromBirthDate, isValidBirthDate } from '../lib/dateUtils'
 import { toLocalISODate } from '../lib/weekUtils'
 import { fromWeight, toWeight, type DistanceUnit, type WeightUnit } from '../lib/units'
+import { timerAlertsAllowed } from '../lib/timerSilence'
 import { checkRestAlerts, disableRestAlerts, enableRestAlerts, prepareRestAlerts, restAlertSupport, sendTestAlert } from '../lib/restAlerts'
 import { PILOT_STUDY_TEXT } from '../components/onboarding/PilotConsent'
 import type { UserProfile } from '../types'
@@ -346,7 +347,7 @@ function RestAlertsSetting() {
     void prepareRestAlerts()?.catch(() => {})
   }, [])
 
-  if (support === 'unsupported') return null
+  if (support === 'unsupported' || !timerAlertsAllowed()) return null
   const showInfo = support !== 'available' || restAlerts
   const messageClass = `px-5 pb-4 text-xs leading-relaxed ${showInfo ? '-mt-1' : 'pt-4'}`
 

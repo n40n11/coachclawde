@@ -9,8 +9,7 @@ import { BetaBannerSlot } from './BetaBanner'
 import { hidesSideNav } from './navItems'
 import { ProfileAvatar } from '../shell/avatar'
 import { InviteButton, NotificationsBell, UsernameSearchField } from '../shell/social'
-import { WorkoutDockSlot } from '../shell/dock'
-import { useDockReservation, useWorkoutDock } from '../shell/dockState'
+import { WorkoutDock } from '../session/WorkoutDock'
 import { NextWorkoutLink, NextWorkoutPanel } from '../workout/NextWorkoutPanel'
 
 const ICONS: Record<Destination, LucideIcon> = {
@@ -31,8 +30,6 @@ export function AppShell({ children, pageRef, loading = false }: {
 }) {
   const { pathname } = useLocation()
   const chrome = !hidesSideNav(pathname)
-  const dock = useWorkoutDock()
-  useDockReservation(dock)
   return (
     <div className="app-shell flex min-h-svh flex-col">
       <div className="flex flex-1">
@@ -56,7 +53,7 @@ export function AppShell({ children, pageRef, loading = false }: {
         </div>
       </div>
       <BottomNav />
-      <WorkoutDockSlot />
+      <WorkoutDock />
     </div>
   )
 }

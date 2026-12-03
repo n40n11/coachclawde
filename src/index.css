@@ -160,7 +160,8 @@ h1[tabindex="-1"]:focus {
      under the bar there, so the last card on long pages (Progress) was
      covered. Clearing the full bar is always safe: at worst a little extra
      space at the end of a page. */
-  --tabbar-clearance: calc(var(--tabbar-offset) + var(--tabbar-h) + var(--tabbar-gap));
+  --tabbar-lift: max(var(--tabbar-offset), calc(var(--dock-h, 0px) + var(--tabbar-gap)));
+  --tabbar-clearance: calc(var(--tabbar-lift) + var(--tabbar-h) + var(--tabbar-gap));
 
   /* iPad / wide layout: sidebar navigation replaces the tab bar. */
   --sidebar-w: 14rem;
@@ -185,12 +186,6 @@ h1[tabindex="-1"]:focus {
   --tabbar-concentric: max(0.5rem, calc(var(--screen-radius) - var(--tabbar-radius)));
   --tabbar-offset: var(--tabbar-concentric);
   --tabbar-side: var(--tabbar-concentric);
-}
-
-/* Collapsed workout dock: the tab bar sits directly above it, and pages clear
-   both. Comes after the screen-radius rule so it wins. */
-:root[data-dock] {
-  --tabbar-offset: calc(var(--dock-h) + var(--tabbar-gap) / 2);
 }
 
 /* Bottom sheets: never taller than the space under the status bar and above
@@ -248,11 +243,20 @@ h1[tabindex="-1"]:focus {
 }
 
 @utility tabbar-dock {
-  bottom: var(--tabbar-offset);
+  bottom: var(--tabbar-lift);
   left: max(var(--tabbar-side), var(--safe-left));
   right: max(var(--tabbar-side), var(--safe-right));
   height: var(--tabbar-h);
   /* Stay within the phone column (max-w-md) rather than stretching. */
+  max-width: calc(28rem - 2 * var(--tabbar-side));
+  margin-inline: auto;
+}
+
+@utility workout-dock {
+  bottom: var(--tabbar-offset);
+  left: max(var(--tabbar-side), var(--safe-left));
+  right: max(var(--tabbar-side), var(--safe-right));
+  height: var(--tabbar-h);
   max-width: calc(28rem - 2 * var(--tabbar-side));
   margin-inline: auto;
 }

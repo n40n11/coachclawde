@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, CircleQuestionMark, Info } from 'lucide-react'
 import type { LoggedExercise, PlannedExercise } from '../../types'
 import { SetRow } from './SetRow'
@@ -18,9 +18,11 @@ interface ExerciseTileProps {
   onActivate: () => void
   revealNonce?: number
   timedSet?: { setIndex: number; startedAt: number }
+  feel?: ReactNode
+  restNote?: string
 }
 
-export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSetUncomplete, onSetConfirm, isActive, onActivate, timedSet, revealNonce }: ExerciseTileProps) {
+export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSetUncomplete, onSetConfirm, isActive, onActivate, timedSet, revealNonce, feel, restNote }: ExerciseTileProps) {
   const [expanded, setExpanded] = useState(isActive)
   const [prevReveal, setPrevReveal] = useState(revealNonce)
   if (revealNonce !== prevReveal) {
@@ -80,7 +82,7 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
               {planned.name}
             </p>
             <p className="text-xs text-[#858585] mt-0.5">
-              {completedSets}/{totalSets} sets · rest {formatRestTime(planned.sets[0]?.restSeconds ?? 90)}
+              {completedSets}/{totalSets} sets · {restNote ?? `rest ${formatRestTime(planned.sets[0]?.restSeconds ?? 90)}`}
             </p>
           </div>
 
@@ -123,6 +125,8 @@ export function ExerciseTile({ planned, logged, onUpdateSet, onSetComplete, onSe
           </div>
         </div>
       )}
+
+      {feel}
 
       {showGuide && (
         <MovementGuide name={planned.name} notes={planned.coachNotes} onClose={() => setShowGuide(false)} />

@@ -41,8 +41,8 @@ export function showsBetaBanner(pathname: string): boolean {
   return !NO_BANNER.some((p) => pathname.startsWith(p))
 }
 
-export type ShellFixture = 'dock' | 'social'
-const FIXTURES: ShellFixture[] = ['dock', 'social']
+export type ShellFixture = 'social'
+const FIXTURES: ShellFixture[] = ['social']
 
 export function shellFixtures(search: string, demoBuild: boolean): Set<ShellFixture> {
   if (!demoBuild) return new Set()

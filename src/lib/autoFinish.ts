@@ -1,4 +1,5 @@
-import type { LoggedExercise } from '../types'
+import type { LoggedExercise, LoggedSet, PlannedSet } from '../types'
+import { exerciseMetadata } from './exerciseLoad'
 import { nextOpenSet } from './exerciseOrder'
 
 export const AUTO_FINISH_GRACE_MS = 15_000
@@ -23,4 +24,10 @@ export function autoFinishTarget(
     if (set && !set.completed && !set.skipped) return { exerciseIdx: e, setIndex: i }
   }
   return nextOpenSet(exercises, e ?? preferIdx)
+}
+
+export function asksForWeight(exerciseName: string, planned: PlannedSet | undefined, logged: LoggedSet | undefined): boolean {
+  if (!planned || planned.durationSeconds != null || logged?.weightKg != null) return false
+  if (planned.suggestedWeightKg != null) return true
+  return exerciseMetadata(exerciseName).loadSemantics !== 'bodyweight'
 }
