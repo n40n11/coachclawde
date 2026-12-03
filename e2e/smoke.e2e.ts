@@ -24,7 +24,9 @@ test('the app loads Home, switches sections and opens a workout without errors',
   const sections = page.getByRole('navigation', { name: 'You' })
   await expect(sections.getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page')
   await sections.getByRole('link', { name: 'Recovery' }).click()
-  await expect(page.getByRole('heading', { name: 'Recovery' })).toBeVisible()
+  await expect(sections.getByRole('link', { name: 'Recovery' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 2, name: 'Muscle Profile', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All muscle groups' })).toBeVisible()
   await sections.getByRole('link', { name: 'Past Activities' }).click()
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
 
