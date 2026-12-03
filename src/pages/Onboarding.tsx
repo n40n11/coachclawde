@@ -11,6 +11,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { ChoiceChip, ChoiceGroup } from '../components/shared/Choice'
 import { chipLook } from '../components/shared/chipLook'
 import { FixedLayer } from '../components/layout/FixedLayer'
+import { AiProviderChoices } from '../components/ai/AiProviderPicker'
+import { aiProviderOf, withAiProvider, type AiProvider } from '../lib/aiProvider'
 import {
   ACTIVITY_LABEL, GOAL_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
   type ActivityLevel, type BasicAnswers, type GoalChoice, type TrainWhere,
@@ -38,6 +40,7 @@ export function Onboarding() {
   const [now] = useState(() => new Date())
   const [a, setA] = useState<BasicAnswers>(() => (returning ? basicsFromProfile(profile, now) : EMPTY))
   const [activityChosen, setActivityChosen] = useState(returning)
+  const [provider, setProvider] = useState<AiProvider>(() => aiProviderOf(profile))
   useDocumentTitle(returning ? 'Your basics' : 'Welcome')
   const [step, setStep] = useState<'form' | 'finish'>('form')
   const [finishing, setFinishing] = useState(false)
@@ -52,6 +55,7 @@ export function Onboarding() {
       track('pilot_enrolled')
     }
     setProfile(profileFromBasics(a, now, profile))
+    setProfile(withAiProvider(useAppStore.getState().profile, provider))
   }
 
   function handleNext() {
@@ -89,7 +93,8 @@ export function Onboarding() {
       <div key={step} className={`flex-1 flex flex-col px-5 pb-6 fade-in ${returning ? 'pt-safe' : 'pt-6'}`}>
         {step === 'form' ? (
           <>
-            <BasicsForm a={a} set={set} activityChosen={activityChosen} onActivity={(v) => { set({ activity: v }); setActivityChosen(true) }} tried={tried} returning={returning} />
+            <BasicsForm a={a} set={set} activityChosen={activityChosen} onActivity={(v) => { set({ activity: v }); setActivityChosen(true) }} tried={tried} returning={returning}
+              aiChoice={<AiProviderChoices value={provider} onChange={setProvider} />} />
             {askConsent && <PilotConsent checked={consented} onChange={setConsented} tried={tried} />}
           </>
         ) : (
@@ -165,7 +170,8 @@ function Chip({ type = 'radio', name, value, on, onClick, children }: {
 
 const GROUP_LEGEND = 'block text-xs font-medium text-[#a8a29e] mb-2'
 
-function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
+function BasicsForm({ a, set, activityChosen, onActivity, tried, returning, aiChoice }: {
+  aiChoice: React.ReactNode
   a: BasicAnswers
   set: (patch: Partial<BasicAnswers>) => void
   activityChosen: boolean
@@ -271,6 +277,8 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning }: {
           </ChoiceGroup>
           {tried && !a.where.length && <p role="alert" className="text-xs text-red-400 mt-2">Pick at least one, so I only plan exercises you can do.</p>}
         </div>
+
+        {aiChoice}
 
         <div>
           <FieldLabel htmlFor="ob-injuries">Any injuries or niggles?</FieldLabel>

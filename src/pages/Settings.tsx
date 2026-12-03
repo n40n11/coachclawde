@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Button } from '../components/shared/Button'
 import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
+import { AiProviderPicker } from '../components/ai/AiProviderPicker'
 import { UserCircle, CheckCircle, AlertCircle, RefreshCw, LogOut, Sparkles, ChevronRight, Info, ShieldCheck, Bell, Timer, FlaskConical } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Switch } from '../components/shared/Switch'
@@ -204,6 +205,15 @@ export function Settings() {
               </p>
               <UnitToggle legend="Weight" name="unit-weight" options={['kg', 'lb'] as WeightUnit[]} value={units.weight} onChange={setWeightUnit} />
               <UnitToggle legend="Distance" name="unit-distance" options={['km', 'mi'] as DistanceUnit[]} value={units.distance} onChange={(d) => setUnits({ distance: d })} />
+            </CardSection>
+          </Card>
+        </div>
+
+        <div>
+          <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Plan writing</h2>
+          <Card>
+            <CardSection>
+              <AiProviderPicker />
             </CardSection>
           </Card>
         </div>
