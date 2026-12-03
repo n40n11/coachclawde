@@ -1,5 +1,5 @@
 import { PostActions } from '../components/feed/PostActions'
-import { SharedWorkoutSheet } from '../components/feed/SharedWorkoutSheet'
+import { SharedWorkoutView } from '../components/feed/SharedWorkoutView'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Dumbbell, Smartphone, Trash2, UsersRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
@@ -52,7 +52,7 @@ function MiniPost({ post }: { post: WorkoutPost }) {
       <Link className="truncate text-xs text-[#a8a29e] hover:underline" to={`/athletes/${post.author_id}`}>{post.author_name}</Link>
       <button className="wrap-anywhere text-left text-sm font-medium hover:underline" onClick={() => setOpen(true)}>{post.title}</button>
     </div>
-    {open && <SharedWorkoutSheet post={post} onClose={() => setOpen(false)} />}
+    {open && <SharedWorkoutView post={post} onClose={() => setOpen(false)} />}
   </article>
 }
 
@@ -269,7 +269,7 @@ function WorkoutPostRow({ post, onRemove, onSave }: { post: WorkoutPost; onRemov
           </div>
           <ChevronRight size={16} aria-hidden className="ml-auto shrink-0 text-[#949494]" />
         </button>
-        {open && <SharedWorkoutSheet post={post} onClose={() => setOpen(false)} />}
+        {open && <SharedWorkoutView post={post} onClose={() => setOpen(false)} />}
         {(post.tagged_friends.length > 0 || post.worked_out_with) && (
           <p className="flex items-start gap-2 wrap-anywhere text-xs leading-relaxed text-[#a8a29e]">
             <UsersRound size={15} className="mt-0.5 shrink-0 text-[#efa78d]" aria-hidden />

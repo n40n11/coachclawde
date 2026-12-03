@@ -202,3 +202,28 @@ export async function finishPendingJoin(deps: {
     return { invalid: true }
   }
 }
+
+export interface AthleteSearchResult extends AthleteSummary {
+  username: string
+  relation: 'requested' | 'incoming' | 'none'
+}
+
+export function findAthletes(prefix: string) {
+  return rpc<AthleteSearchResult[]>('find_athletes', { prefix })
+}
+
+export function requestByUsername(athlete: AthleteSearchResult) {
+  return rpc<null>('request_by_username', { handle: athlete.username, target: athlete.id })
+}
+
+export async function ownUsername(userId: string) {
+  const { data, error } = await client().from('athlete_usernames').select('username').eq('athlete_id', userId).single()
+  if (error) throw error
+  return data.username as string
+}
+
+export async function changeUsername(userId: string, username: string) {
+  const { error } = await client().from('athlete_usernames').update({ username }).eq('athlete_id', userId).select('username').single()
+  if (error?.code === '23505') throw new Error('That username is already taken.')
+  if (error) throw new Error('Could not save your username.')
+}

@@ -3,16 +3,18 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/avatar/Avatar'
 import { PageHeader } from '../components/layout/PageHeader'
-import { loadAthleteProfile, loadAthleteFriends, type AthleteProfile, type AthleteSummary } from '../lib/friends'
+import { findAthletes, loadAthleteProfile, loadAthleteFriends, type AthleteProfile, type AthleteSummary } from '../lib/friends'
 
 export function AthletePage() {
   const { id } = useParams()
   const { user } = useAuth()
-  return <Athlete key={user?.id + '/' + id} id={id ?? ''} />
+  const username = new URLSearchParams(useLocation().search).get('username')
+  return <Athlete key={[user?.id, id, username].join('/')} id={id ?? ''} username={username} />
 }
 
-function Athlete({ id }: { id: string }) {
+function Athlete({ id, username }: { id: string; username: string | null }) {
   const [profile, setProfile] = useState<AthleteProfile | null>()
+  const [discovered, setDiscovered] = useState<AthleteSummary>()
   const [friends, setFriends] = useState<AthleteSummary[]>()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
@@ -24,11 +26,17 @@ function Athlete({ id }: { id: string }) {
     let active = true
     const request = demoName
       ? Promise.resolve<AthleteProfile>({ id, name: demoName, friend_count: 1, mutual_friend_count: 0, relation: 'friend' })
-      : loadAthleteProfile(id)
+      : loadAthleteProfile(id).then(async value => {
+        if (!value && username) {
+          const matches = await findAthletes(username)
+          if (active) setDiscovered(matches.find(athlete => athlete.id === id && athlete.username === username))
+        }
+        return value
+      })
     void request.then(value => { if (active) setProfile(value) },
       () => { if (active) setError('Could not load this profile.') })
     return () => { active = false }
-  }, [id, demoName])
+  }, [id, demoName, username])
   useEffect(() => {
     if (!open) return
     let active = true
@@ -46,7 +54,11 @@ function Athlete({ id }: { id: string }) {
     <div className="space-y-4 p-4 pb-tabbar">
       {error && <p role="alert">{error}</p>}
       {profile === undefined && !error && <p role="status">Loading profile…</p>}
-      {profile === null && <p>This profile is unavailable.</p>}
+      {profile === null && !discovered && <p>This profile is unavailable.</p>}
+      {discovered && <div className="flex items-center gap-3">
+        <Avatar accountId={id} size={56} />
+        <div><h2 className="font-semibold">{discovered.name}</h2><p className="text-sm text-[#a8a29e]">@{username}</p></div>
+      </div>}
       {profile && <>
         <div className="flex items-center gap-3">
           <Avatar accountId={id} size={56} />

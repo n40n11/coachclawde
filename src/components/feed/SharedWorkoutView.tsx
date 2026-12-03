@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { BottomSheet, SheetCloseButton } from '../shared/BottomSheet'
+import { FullScreenDialog } from '../shared/FullScreenDialog'
 import { loadSharedWorkout, type SharedWorkout, type WorkoutPost } from '../../lib/workoutFeed'
 import { formatWorkoutTime } from '../../lib/workoutSummary'
 
-export function SharedWorkoutSheet({ post, onClose }: { post: WorkoutPost; onClose: () => void }) {
+export function SharedWorkoutView({ post, onClose }: { post: WorkoutPost; onClose: () => void }) {
   const [summary, setSummary] = useState<SharedWorkout | null>()
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -15,9 +15,9 @@ export function SharedWorkoutSheet({ post, onClose }: { post: WorkoutPost; onClo
     void request.then(value => { if (active) setSummary(value) }, () => { if (active) setError(true) })
     return () => { active = false }
   }, [post])
-  return <BottomSheet label="Workout summary" onClose={onClose}>
-    <div className="overflow-y-auto px-5 pt-5 pb-edge">
-      <div className="flex justify-between"><h2 className="text-lg font-semibold">{summary?.title ?? 'Workout summary'}</h2><SheetCloseButton onClose={onClose} /></div>
+  return <FullScreenDialog title="Workout summary" onClose={onClose}>
+    <div>
+      <h3 className="text-2xl font-semibold">{summary?.title}</h3>
       {error ? <p role="alert">Could not load this workout.</p> : summary === undefined ? <p role="status">Loading workout…</p>
         : summary === null ? <p>This workout is no longer available.</p> : <>
           <p className="pb-3 text-sm text-[#a8a29e]">{format(parseISO(summary.date), 'MMM d, yyyy')}{summary.duration_seconds !== null && ` · ${formatWorkoutTime(summary.duration_seconds)}`}</p>
@@ -26,5 +26,5 @@ export function SharedWorkoutSheet({ post, onClose }: { post: WorkoutPost; onClo
           )}</ul> : <p className="text-sm text-[#a8a29e]">No exercises recorded.</p>}
         </>}
     </div>
-  </BottomSheet>
+  </FullScreenDialog>
 }

@@ -1,3 +1,4 @@
+import { UsernameSetting } from '../components/shell/UsernameSetting'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSettingsStore } from '../store/useSettingsStore'
@@ -126,6 +127,7 @@ export function Settings() {
 
         <div>
           <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Profile</h2>
+          {user && <UsernameSetting key={user.id} userId={user.id} />}
           <Card>
             <CardSection className="flex flex-col gap-3">
               <p className="text-xs text-[#949494] leading-relaxed">
