@@ -33,7 +33,7 @@ import { localize, toWeight, type Units } from '../lib/units'
 import { MovementGuide } from '../components/session/MovementGuide'
 import { logForSession } from '../lib/weekStatus'
 import { dispatchWorkout, plannedExerciseOf, type WorkoutEvent, type WorkoutResult } from '../lib/activeWorkout'
-import { enrichSessionLoads } from '../lib/loadEnrichment'
+import { enrichSessionLoads, weightPredictions } from '../lib/loadEnrichment'
 
 const currentTime = () => Date.now()
 
@@ -76,10 +76,11 @@ export function Session() {
     : loggedSessions.find((ls) => ls.plannedSessionId === id)
   const loggedSession = existingLog ?? null
   const profile = useAppStore((s) => s.profile)
-  const shown = useMemo(
-    () => planned && enrichSessionLoads(planned, { logs: loggedSessions, currentLog: loggedSession, profile, now: new Date(), unit: units.weight }).session,
+  const enriched = useMemo(
+    () => planned && enrichSessionLoads(planned, { logs: loggedSessions, currentLog: loggedSession, profile, now: new Date(), unit: units.weight }),
     [planned, loggedSessions, loggedSession, profile, units.weight],
   )
+  const shown = enriched?.session
 
   const [restOver, setRestOver] = useState('')
   const lastRest = useRef<{ endsAt: number; label: string } | null>(null)
@@ -176,7 +177,9 @@ export function Session() {
     runOnLog({ kind: 'edit', exerciseIdx, setIndex, updates })
   }
   function completeSet(exerciseIdx: number, setIndex: number, payload?: Partial<LoggedSet>) {
-    runOnLog({ kind: 'tick', exerciseIdx, setIndex, payload })
+    const exerciseId = currentLog()?.loggedExercises?.[exerciseIdx]?.plannedExerciseId
+    const predictions = exerciseId && planned ? weightPredictions(planned, enriched, exerciseId, setIndex) : {}
+    runOnLog({ kind: 'tick', exerciseIdx, setIndex, payload: { ...predictions, ...payload } })
   }
   function confirmSet(exerciseIdx: number, setIndex: number) {
     runOnLog({ kind: 'confirm', exerciseIdx, setIndex })

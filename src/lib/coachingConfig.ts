@@ -193,7 +193,7 @@ export const STRENGTH_ENGINE = {
   effectiveRepsRange: [2, 12] as [number, number],
 } as const
 
-export type StrengthEngineMode = 'off' | 'assist' | 'full'
+export type StrengthEngineMode = 'off' | 'shadow' | 'assist' | 'full'
 
 export type LoadGridSpec = { min: number; step: number; max: number } | { listKg: number[] }
 
