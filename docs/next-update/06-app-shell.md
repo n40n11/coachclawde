@@ -8,7 +8,7 @@ Remove the standalone Friends section from Home and Feed. Mount a compact orange
 
 On iPad and desktop, use a left mini profile with Feed, Progress, Recovery and Past Activities destinations, the selected content in the center with Feed initially selected, and the next workout with start/resume or empty state on the right. Top bar actions are username search, invite, Notifications and Settings. Reflow on iPad portrait and split view while keeping each destination reachable.
 
-Restore the blue beta-testing banner and its [WhatsApp group link](https://chat.whatsapp.com/IE09cngxh9BCgTVHNGrfPM).
+Restore the blue beta-testing banner and its WhatsApp group link, read from build-time config (ADR 0014); never commit the URL.
 
 **Ownership and integration.** Own shared router registrations, headers, navigation, responsive CSS, Feed/Home outer layout, Settings page composition and introduction-page composition. Mount 01’s social entry points, 02’s profile routes and plan control, 03’s summary and lifting control, 04’s headband picker, 05’s dock and 07’s provider selector. Feature owners deliver components and persistence. For the You header have 02 mount the controls you supply. Inventory any remaining sync-button placements. Agree on shared store/type edits with the relevant feature owner before touching them.
 
