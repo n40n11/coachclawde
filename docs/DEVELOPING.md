@@ -276,25 +276,17 @@ things are the way they are.
   `#root` inert while the sheet is up. The sheet is portalled into the fixed
   layer, scrolls internally and has a grab handle: drag the header down,
   tap the chevron or press Escape and it slides away, then goes back
-  (`history.state.idx`, else Home). Dragging the minimised rest bar left
-  (`RestTimerOverlay`; `hooks/useFlick`, `lib/swipe`) squeezes it towards
-  the dock circle while the sheet slides down in step; the two share one
-  progress through `session/sheetMotion`. The iPad sidebar stays beside the
+  (`history.state.idx`, else Home). The iPad sidebar stays beside the
   sheet (`hidesSideNav`). Before starting, **Peek** lists the planned
   exercises read-only; while in progress, **Reset session** (under "Did
-  something else?") clears the log after a confirm. Off the workout screen,
-  `hooks/useWorkoutDock` drives `layout/WorkoutDock`: a timer circle left of
-  the tab bar (or in the iPad sidebar): the rest countdown, or between rests
-  the session type's icon (`shared/SessionIcon`); tap it or drag it right to
-  open the workout, or flick it up to open it at the exercise in progress
-  (`timer.nextExerciseId` during a rest) with the rest timer full screen.
-  The rest bar flicks up to maximise; the full-screen timer flicks down to
-  minimise. Home shows the same workout (`useCurrentWorkout`) as an
-  "In progress" card at the top. Home and Progress have no entrance
-  animations (the old `Reveal` was removed: it looked like loading jank). The rest bar and the circle share `view-transition-name:
-  workout-timer` (`.vt-workout-timer` in index.css), and those navigations
-  run through `lib/viewTransition`, so one morphs into the other. Only one
-  of them may be on screen at a time. Exercise order is the
+  something else?") clears the log after a confirm. The **rest timer**
+  (`session/RestTimer` → `RestTimerOverlay`, driven by `hooks/useRestTimer`
+  and `lib/restTimer`) only shows inside the workout: a full-screen card
+  that flicks down to minimise, and a minimised bar that flicks up (or taps)
+  to maximise. Nothing shows it off the workout screen. Home shows the
+  workout in progress (`hooks/useCurrentWorkout`) as an "In progress" card
+  at the top. Home and Progress have no entrance animations (the old
+  `Reveal` was removed: it looked like loading jank). Exercise order is the
   order of `loggedExercises` (`lib/exerciseOrder`: reorder, and promote an
   exercise started early).
 - **Edge swipe back:** `layout/EdgeSwipeBack` + `lib/backGesture`. A swipe
@@ -420,7 +412,7 @@ things are the way they are.
     Push (VAPID + RFC 8291, checked against the RFC's worked example). It's
     type-checked by `tsconfig.functions.json` (part of `npm run build`);
     `deno.d.ts` stands in for the Deno globals.
-  - `RestTimerOverlay` minimises to a pill in the tab bar's dock
+  - `RestTimerOverlay` minimises to a bar in the tab bar's slot
     (`tabbar-dock`); the choice is remembered in the settings store. Session
     has no pinned bar: "Complete Session" sits at the end of the workout.
 - `scripts/create-beta-user.mjs` — provisions beta accounts (email + password,

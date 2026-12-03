@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { FixedLayer } from '../layout/FixedLayer'
 import { useFlick } from '../../hooks/useFlick'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { SheetContext, type SheetMotion } from './sheetMotion'
 
 const SHEET_CLOSE_MS = 300
 const EASE = 'cubic-bezier(0.32,0.72,0,1)'
@@ -22,20 +21,14 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
   const panel = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [height, setHeight] = useState(0)
-  const [follow, setFollow] = useState<number | null>(null)
   const [closing, setClosing] = useState(false)
   const close = useRef(onClose)
   useEffect(() => { close.current = onClose })
 
   const drag = useFlick({ down: () => setClosing(true) })
   const pulled = height > 0 ? Math.min(1, Math.max(0, drag.y / height)) : 0
-  const progress = closing ? 1 : follow ?? pulled
-  const dragging = !closing && (follow !== null || drag.dragging)
-
-  const motion = useMemo<SheetMotion>(
-    () => ({ progress, dragging, follow: setFollow, dismiss: () => setClosing(true) }),
-    [progress, dragging],
-  )
+  const progress = closing ? 1 : pulled
+  const dragging = !closing && drag.dragging
 
   useEffect(() => {
     if (!closing) return
@@ -68,8 +61,7 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
 
   const ease = dragging || reduceMotion() ? 'none' : `${SHEET_CLOSE_MS}ms ${EASE}`
   return (
-    <SheetContext.Provider value={motion}>
-      <FixedLayer>
+    <FixedLayer>
         <div className="absolute inset-0 z-30">
           <div
             aria-hidden
@@ -124,7 +116,6 @@ export function WorkoutSheet({ title, subtitle, right, onClose, below, children 
             {children}
           </div>
         </div>
-      </FixedLayer>
-    </SheetContext.Provider>
+    </FixedLayer>
   )
 }

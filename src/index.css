@@ -380,35 +380,12 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* --- Workout timer morph (lib/viewTransition) ---
-   The workout's bottom timer bar and the Home dock circle share one name, so
-   leaving or opening the workout shrinks the bar into the circle and back.
-   Only one of them is ever on screen. */
-.vt-workout-timer {
-  view-transition-name: workout-timer;
-}
-::view-transition-group(workout-timer) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-/* Bar and circle have different shapes: fill the group instead of stretching. */
-::view-transition-old(workout-timer),
-::view-transition-new(workout-timer) {
-  height: 100%;
-  object-fit: cover;
-}
-/* A backdrop blur is drawn square in the transition's snapshots: the dock
-   circle and bar go without it for the moment they're captured. */
-:root[data-vt] .vt-workout-timer {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
+/* --- View transitions (lib/viewTransition) --- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 220ms;
 }
-/* The workout sheet slides up as the dock opens it (the timer morphs at
-   the same time), and down if a transition takes it away. */
+/* The workout sheet slides down if a transition takes it away. */
 .vt-workout-sheet {
   view-transition-name: workout-sheet;
 }
@@ -431,7 +408,7 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* Sheets, the rest bar and the dock slide up from the bottom edge; under
+/* Sheets and the rest bar slide up from the bottom edge; under
    reduced motion they only fade in. */
 @keyframes slide-up {
   from { transform: translateY(100%); opacity: 0; }

@@ -1,12 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { ClawdeMark } from '../shared/ClawdeMark'
 import { NAV_ITEMS, hidesSideNav, type NavItem } from './navItems'
-import { WorkoutDockButton } from './WorkoutDock'
-import { useWorkoutDock } from '../../hooks/useWorkoutDock'
 
 export function SideNav() {
   const location = useLocation()
-  const dock = useWorkoutDock()
 
   if (hidesSideNav(location.pathname)) return null
 
@@ -39,14 +36,6 @@ export function SideNav() {
         <span className="text-sm font-semibold text-[#f5f5f0]">Coach Clawde</span>
       </div>
       <ul className="flex flex-col gap-1">{NAV_ITEMS.map(item)}</ul>
-      <div className="mt-auto flex flex-col gap-3">
-        {dock && (
-          <div className="flex items-center gap-3 px-1">
-            <div className="h-14"><WorkoutDockButton dock={dock} /></div>
-            <span className="text-xs text-[#a8a29e]">Back to workout</span>
-          </div>
-        )}
-      </div>
     </nav>
   )
 }

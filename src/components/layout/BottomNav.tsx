@@ -1,19 +1,15 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { NAV_ITEMS, hidesTabBar } from './navItems'
 import { FixedLayer } from './FixedLayer'
-import { WorkoutDockButton } from './WorkoutDock'
-import { useWorkoutDock } from '../../hooks/useWorkoutDock'
 
 export function BottomNav() {
   const location = useLocation()
-  const dock = useWorkoutDock()
 
   if (hidesTabBar(location.pathname)) return null
 
   return (
     <FixedLayer>
       <div className="absolute tabbar-dock @3xl/app:hidden flex gap-2">
-      {dock && <WorkoutDockButton dock={dock} />}
       <nav aria-label="Primary" className="flex-1 min-w-0 h-full">
         <ul className="flex h-full rounded-(--tabbar-radius) p-(--tabbar-pad) bg-[#161616]/85 backdrop-blur-xl ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50">
           {NAV_ITEMS.map(({ path, icon: Icon, label }) => (
