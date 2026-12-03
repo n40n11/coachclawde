@@ -24,8 +24,8 @@ import { formatDuration, formatRestTime } from '../lib/dateUtils'
 import { warmExerciseDb } from '../lib/exerciseGuide'
 import { nextOpenSet, reorderByIds } from '../lib/exerciseOrder'
 import { asksForWeight, autoFinishTarget, graceOver } from '../lib/autoFinish'
-import { displayGroups, supersetBlocks, supersetPosition } from '../lib/superset'
-import { SetRow } from '../components/session/SetRow'
+import { displayGroups, supersetBlocks } from '../lib/superset'
+import { SupersetTile } from '../components/session/SupersetTile'
 import { summarizeWorkout, type WorkoutSummary } from '../lib/workoutSummary'
 import type { Intensity, LoggedExercise, LoggedSession, LoggedSet, PlannedExercise, PlannedSession } from '../types'
 import { Dumbbell, Waves, Clock, CheckCircle2, AlertTriangle, Shuffle, ArrowUpDown, Check, Eye, EyeOff, RotateCcw, Info, CircleQuestionMark } from 'lucide-react'
@@ -429,7 +429,8 @@ export function Session() {
               />
             ) : (
               displayGroups(supersetBlocks(planned.exercises ?? []), logged).map((group) => {
-                const tiles = group.map((i, n) => {
+                if (group.length === 1) {
+                  const i = group[0]
                   const le = logged[i]
                   const ex = plannedOf(le, i)
                   if (!ex) return null
@@ -446,43 +447,24 @@ export function Session() {
                       onActivate={() => setActiveExerciseId(le.plannedExerciseId)}
                       onSetConfirm={(setIdx) => confirmSet(i, setIdx)}
                       timedSet={inProgress?.exerciseIdx === i && clockHere ? { setIndex: inProgress.setIndex, startedAt: clockHere.startedAt } : undefined}
-                      restNote={n < group.length - 1 ? 'then straight into the next' : undefined}
                     />
                   )
-                })
-                if (group.length === 1) return tiles[0]
-                const pos = supersetPosition(group, logged)
-                const upNext = pos.nextIdx != null ? logged[pos.nextIdx].name : null
+                }
                 return (
-                  <section
+                  <SupersetTile
                     key={`superset-${logged[group[0]].plannedExerciseId}`}
-                    aria-label={`Superset: ${group.map((i) => logged[i].name).join(', ')}`}
-                    className="rounded-[2rem] border border-[#2a2a2a] bg-[#161616] p-4 space-y-3"
-                  >
-                    <p className="px-3 pt-1 flex items-baseline justify-between gap-3 text-xs">
-                      <span className="font-medium uppercase tracking-widest text-[#d97756]">Superset</span>
-                      <span className="min-w-0 truncate text-[#a8a29e] tabular-nums">
-                        {upNext ? `Round ${pos.round} of ${pos.rounds} · Next: ${upNext}` : `${pos.rounds} rounds done`}
-                      </span>
-                    </p>
-                    {Array.from({ length: pos.rounds }, (_, round) => group.map((i) => {
-                      const exercise = plannedOf(logged[i], i)
-                      const set = exercise?.sets[round]
-                      if (!exercise || !set) return null
-                      return (
-                        <div key={exercise.id + '-' + round} data-exercise={exercise.id} className="@container rounded-2xl bg-[#101010] p-2">
-                          <button type="button" onClick={() => setGuide(exercise)} className="px-2 py-2 text-left text-sm font-semibold">
-                            {exercise.name}
-                          </button>
-                          <SetRow setIndex={round} plannedSet={set} loggedSet={logged[i].sets[round]}
-                            onUpdate={(updates) => updateExerciseSet(i, round, updates)}
-                            onComplete={(payload) => completeSet(i, round, payload)}
-                            onUncomplete={() => uncompleteSet(i, round)} onConfirm={() => confirmSet(i, round)}
-                            inProgressSince={inProgress?.exerciseIdx === i && inProgress.setIndex === round ? clockHere?.startedAt : undefined} />
-                        </div>
-                      )
-                    }))}
-                  </section>
+                    group={group}
+                    logged={logged}
+                    plannedOf={plannedOf}
+                    activeId={activeId}
+                    inProgress={inProgress && clockHere ? { ...inProgress, since: clockHere.startedAt } : null}
+                    onGuide={setGuide}
+                    onActivate={setActiveExerciseId}
+                    onUpdateSet={updateExerciseSet}
+                    onSetComplete={completeSet}
+                    onSetUncomplete={uncompleteSet}
+                    onSetConfirm={confirmSet}
+                  />
                 )
               })
             )}

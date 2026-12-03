@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { ShareWorkoutSheet } from '../components/feed/ShareWorkoutSheet'
-import { Card, CardSection } from '../components/shared/Card'
 import { Badge } from '../components/shared/Badge'
 import { Check, ChevronRight, Dumbbell, Share2, Waves, Star, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
@@ -133,12 +132,12 @@ export function History() {
         {grouped.map(({ weekLabel, sessions }) => (
           <div key={weekLabel}>
             <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">{weekLabel}</h2>
-            <div className="grid grid-cols-1 gap-2 @3xl/app:gap-0 @3xl/app:divide-y @3xl/app:divide-[#292929]">
+            <div className="grid grid-cols-1 divide-y divide-[#292929] border-y border-[#292929]">
               {sessions.map((session) => {
                 const planned = getPlanned(session)
                 const isSelected = selected.has(session.id)
                 const body = (
-                  <CardSection className="flex items-center gap-3 py-3">
+                  <div className="flex items-center gap-3 px-1 py-3">
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                       session.type === 'weights' ? 'bg-[#d97756]/15' : 'bg-blue-500/15'
                     }`}>
@@ -148,7 +147,7 @@ export function History() {
                       }
                     </div>
 
-                    <div className="flex-1 min-w-0 @3xl/app:grid @3xl/app:grid-cols-2 @3xl/app:items-center">
+                    <div className="flex-1 min-w-0 @xl/app:grid @xl/app:grid-cols-2 @xl/app:items-center">
                       <p className="text-sm font-semibold text-[#f5f5f0] truncate">{localize(session.title, units)}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-[#949494]">{formatSessionDate(session.date)}</span>
@@ -180,22 +179,22 @@ export function History() {
                         <ChevronRight size={14} className="text-[#858585]" aria-hidden />
                       )}
                     </div>
-                  </CardSection>
+                  </div>
                 )
                 return editing ? (
                   <label
                     key={session.id}
-                    className={`block cursor-pointer @3xl/app:rounded-none @3xl/app:border-0 @3xl/app:bg-transparent bg-[#161616] rounded-3xl border overflow-hidden has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#d97756] ${
-                      isSelected ? 'border-[#d97756]/30' : 'border-[#2a2a2a]'
+                    className={`block cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#d97756] ${
+                      isSelected ? 'bg-[#d97756]/8' : ''
                     }`}
                   >
                     <input type="checkbox" className="sr-only" checked={isSelected} onChange={() => toggle(session.id)} />
                     {body}
                   </label>
                 ) : (
-                  <Card className="@3xl/app:rounded-none @3xl/app:border-0 @3xl/app:bg-transparent @3xl/app:hover:bg-[#161616]" key={session.id} to={`/session/${session.plannedSessionId}`}>
+                  <Link className="block hover:bg-[#161616] active:bg-[#161616] transition-colors duration-100" key={session.id} to={`/session/${session.plannedSessionId}`}>
                     {body}
-                  </Card>
+                  </Link>
                 )
               })}
             </div>
