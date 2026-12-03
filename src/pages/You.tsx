@@ -1,7 +1,7 @@
 import { Activity, Clock, Settings, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
-import { SyncIndicator } from '../components/shared/SyncIndicator'
+import { NotificationsButton } from '../components/feed/NotificationsButton'
 import { useAppStore } from '../store/useAppStore'
 
 const sections = [
@@ -19,7 +19,7 @@ export function You() {
         subtitle={name}
         right={
           <div className="flex items-center gap-2">
-            <SyncIndicator />
+            <NotificationsButton />
             <HeaderIconLink to="/settings" label="Settings"><Settings size={16} aria-hidden /></HeaderIconLink>
           </div>
         }
