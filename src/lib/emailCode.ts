@@ -1,6 +1,6 @@
 export type CodeFlow = 'sign-in' | 'sign-up' | 'reset'
 
-export const EMAIL_CODE_LENGTH = 6
+export const EMAIL_CODE_LENGTH = 8
 export const RESEND_WAIT_SECONDS = 60
 
 export function cleanEmailCode(raw: string): string {
