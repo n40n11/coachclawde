@@ -14,3 +14,8 @@ request status. Only athletes who share a mutual friend can start a request.
 Raw workout logs, pain and injury notes, exercise details and private companions
 remain owner-only. See [ADR 0010](0010-health-data-and-safety.md). The database
 returns a fixed set of fields and checks the current friendship on each read.
+
+Avatar headband colours (`profiles.headband`, `athlete_headbands`) are readable
+by every signed-in account, not just friends: avatars appear in username search
+and friend requests before anyone is connected, and a colour says nothing about
+training.

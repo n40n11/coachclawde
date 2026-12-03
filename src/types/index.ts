@@ -233,6 +233,7 @@ export interface LoggedExercise {
   plannedExerciseId: string;
   name: string;
   sets: LoggedSet[];
+  feel?: Rating;
 }
 
 export interface LoggedInterval {
