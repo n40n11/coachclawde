@@ -21,7 +21,10 @@ export interface ProgramConfig {
   startDate?: string;
   daysPerWeek?: number;
   muscleProfile?: MuscleProfilePrefs;
+  aiProvider?: AiProvider;
 }
+
+export type AiProvider = 'claude' | 'chatgpt';
 
 export type AnatomyModel = 'male' | 'female';
 export type RecoverySpeed = 'faster' | 'typical' | 'slower';
