@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { BottomNav } from './components/layout/BottomNav'
 import { SideNav } from './components/layout/SideNav'
+import { WorkoutDock } from './components/session/WorkoutDock'
 import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
 import { FixedLayer } from './components/layout/FixedLayer'
 import { PageSuspense } from './components/layout/PageSuspense'
@@ -198,6 +199,7 @@ function MainApp() {
         </Routes>
       )}
       <BottomNav />
+      <WorkoutDock />
       <EdgeSwipeBack target={page} />
     </div>
   )

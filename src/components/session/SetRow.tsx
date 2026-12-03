@@ -77,6 +77,7 @@ function RepSetRow({ setIndex, plannedSet, loggedSet, onUpdate, onComplete, onUn
         <input
           type="text"
           ref={weightRef}
+          data-weight
           inputMode="decimal"
           enterKeyHint="done"
           onKeyDown={(e) => {

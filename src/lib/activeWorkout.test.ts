@@ -68,7 +68,7 @@ describe('workoutStep', () => {
       { ...base, log: started.log, timer: { ...IDLE_TIMER, isActive: true, sessionId: 's1' }, setClock: { sessionId: 's1', startedAt: 1 } },
       { kind: 'delete' },
     )
-    expect(own).toMatchObject({ log: null, rest: 'skip', clock: 'stop' })
+    expect(own).toMatchObject({ log: null, rest: 'cancel', clock: 'stop' })
   })
 
   it('times a set from the end of the rest before it', () => {

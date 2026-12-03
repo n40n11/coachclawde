@@ -291,9 +291,19 @@ things are the way they are.
   exercises read-only; while in progress, **Reset session** (under "Did
   something else?") clears the log after a confirm. The **rest timer**
   (`session/RestTimer` → `RestTimerOverlay`, driven by `hooks/useRestTimer`
-  and `lib/restTimer`) only shows inside the workout: a full-screen card
-  that flicks down to minimise, and a minimised bar that flicks up (or taps)
-  to maximise. Nothing shows it off the workout screen. Home shows the
+  and `lib/restTimer`) is silent (ADR 0022). Inside the workout it's a
+  full-screen card that flicks down to collapse; collapsed, or anywhere
+  else in the app, it's `session/WorkoutDock`: a bar at the bottom safe area
+  (mounted once in `MainApp`) that flicks up (or taps) to open the workout.
+  The tab bar stacks above it via `--workout-dock-space`
+  (`hooks/useWorkoutDock`, contract in `docs/next-update/contracts/05.md`).
+  When a rest ends the workout reopens once at the exercise up next
+  (`lib/workoutDock`: `restReopen` queue, cleared by skip, finish and reset).
+  **Supersets** (`lib/superset`): an exercise whose coach notes say
+  "Superset with the next exercise" leads into the next; the block shows
+  its round and the exercise up next, A goes straight to B, and only the
+  last exercise of a round rests. With auto-finish, finishing a loaded set
+  focuses its weight field (`asksForWeight`). Home shows the
   workout in progress (`hooks/useCurrentWorkout`) as an "In progress" card
   at the top. Home and Progress have no entrance animations (the old
   `Reveal` was removed: it looked like loading jank). Exercise order is the
@@ -385,8 +395,7 @@ things are the way they are.
   - `lib/goalPrompt` — the prompt's `<user_profile>` JSON (`profileForPrompt`) and the phase skeleton.
     `lib/goalProfile` — zones / measurement helpers and the legacy mapping.
   - `lib/workout` (reads older plans' structured workouts and converts legacy
-    `intervals[]`), `lib/zones` (VDOT pace zones), `lib/audioCues` (Web Audio
-    tones, `transient` audio session, Android vibration).
+    `intervals[]`), `lib/zones` (VDOT pace zones).
   - `lib/coachingConfig` — **every coaching number** (min weeks, ambition
     thresholds, zones, tapers, deloads). Must be reviewed by a qualified coach.
   - `lib/quickLog` — "Did something else?" and "Log a session".
@@ -405,8 +414,9 @@ things are the way they are.
     only while the app is hidden mid-rest, armed by beacon, cancelled on return.
   - `lib/restTimer` — the rest timer's rules (pure, tested): start, skip, the
     rest running out (the set clock starts from its end, once), and picking a
-    rest back up on reopen with its tone and alert. `hooks/useRestTimer`
-    wires in the clock, audio and alert and only subscribes.
+    rest back up on reopen with its alert (armed only where the
+    notification is guaranteed silent, `lib/timerSilence`). `hooks/useRestTimer`
+    wires in the clock and alert and only subscribes.
   - `public/push-sw.js` — the service worker's push and notification-click
     handlers, pulled into the generated worker by `workbox.importScripts`.
     A tapped alert opens the workout at the exercise up next: the alarm's URL
@@ -422,8 +432,8 @@ things are the way they are.
     Push (VAPID + RFC 8291, checked against the RFC's worked example). It's
     type-checked by `tsconfig.functions.json` (part of `npm run build`);
     `deno.d.ts` stands in for the Deno globals.
-  - `RestTimerOverlay` minimises to a bar in the tab bar's slot
-    (`tabbar-dock`); the choice is remembered in the settings store. Session
+  - `RestTimerOverlay` collapses to `WorkoutDock` (`workout-dock`, below the
+    tab bar); the choice is remembered in the settings store. Session
     has no pinned bar: "Complete Session" sits at the end of the workout.
 - `scripts/create-beta-user.mjs` — provisions beta accounts (email + password,
   pre-confirmed) with the service-role key. `scripts/check-setup.mjs` is a
