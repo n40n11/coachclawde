@@ -55,6 +55,11 @@ PRs merge themselves when their checks pass, and the maintainer looks at
    the merge even after a later run passes, so never cancel these runs; if a
    check fails for real, fix it with a new commit on the branch (its checks
    start clean).
+
+   A PR that only changes docs (`.md` files and `docs/`) skips the lint,
+   tests, build, smoke test and "New tests fail on main" (rule: `docsOnly`
+   in `scripts/ci/prChecks.mjs`); it still needs its release label.
+
    **Hold** (no auto-merge; the maintainer reads it and merges by hand) when
    the maintainer asks, and for database migrations.
 7. **Report.** After the merge, tell the maintainer in plain words what

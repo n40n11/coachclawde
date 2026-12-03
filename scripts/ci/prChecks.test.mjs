@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   collectResults,
+  docsOnly,
   isTestFile,
   labelVerdict,
   newTestVerdict,
@@ -32,6 +33,22 @@ describe('skipReason', () => {
 
   it('runs for features and fixes', () => {
     expect(skipReason(['fix'])).toBeNull()
+  })
+})
+
+describe('docsOnly', () => {
+  it('is true when a PR only changes markdown and docs', () => {
+    expect(docsOnly(['README.md', 'CLAUDE.md', 'docs/DEVELOPING.md', 'docs/img/flow.png'])).toBe(true)
+  })
+
+  it('is false as soon as any app, test or config file changes', () => {
+    expect(docsOnly(['README.md', 'src/lib/units.ts'])).toBe(false)
+    expect(docsOnly(['README.md', 'package.json'])).toBe(false)
+    expect(docsOnly(['.github/workflows/ci.yml'])).toBe(false)
+  })
+
+  it('is false when nothing changed, so the checks still run', () => {
+    expect(docsOnly([])).toBe(false)
   })
 })
 

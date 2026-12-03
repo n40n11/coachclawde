@@ -18,13 +18,26 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # On a PR this is the PR merged into main: HEAD^1 is main.
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 2
+      # A PR that only changes docs (scripts/ci/docs-only.mjs) passes
+      # without running the rest. Runs on main always do everything.
+      - id: changes
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci/docs-only.mjs
+      - if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm ci
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm run lint
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm test
       # No Supabase variables here, so this builds the offline "local mode" app.
-      - run: npm run build
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm run build

@@ -1,7 +1,7 @@
 # The smoke test (e2e/smoke.e2e.ts) on every PR and every merge to main: a
 # demo-mode build on a phone-sized browser loads, shows Home and opens a
 # workout with no errors. A required check, so a PR that breaks it can't
-# merge. Release runs it too, before shipping.
+# merge (docs-only PRs skip it). Release runs it too, before shipping.
 name: Smoke
 
 on:
@@ -18,14 +18,26 @@ jobs:
     name: Smoke test
     runs-on: ubuntu-latest
     steps:
+      # On a PR this is the PR merged into main: HEAD^1 is main.
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 2
+      # A PR that only changes docs (scripts/ci/docs-only.mjs) passes
+      # without running the rest.
+      - id: changes
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci/docs-only.mjs
+      - if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run smoke
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm ci
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: npm run smoke
       - name: Keep the trace of a failure
         if: failure()
         uses: actions/upload-artifact@v7
