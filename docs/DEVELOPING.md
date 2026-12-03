@@ -190,13 +190,24 @@ things are the way they are.
   A link opens `/join/:code` (`pages/Join`, outside sign-in), which saves the
   code as a pending join and, signed out, shows sign-up as "Join Bob on Coach
   Clawde". `hooks/usePendingJoin` (in `MainApp`, so after sign-in and
-  onboarding) accepts it and opens the feed. "Add friends" on the feed shares
-  the link (`shareInvite`: share sheet, else copy).
+  onboarding) accepts it and opens the feed. "Invite a friend" (in the Add
+  friends sheet and the wide top bar) shares the link (`shareInvite`: share
+  sheet, else copy; `hooks/useInviteLink`).
   iPhones always open links in Safari, never the Home Screen app, and Safari
   can't tell whether the app is installed. So the Home Screen app marks the
   account (`home_screen_app` in Supabase user metadata, via
   `hooks/useHomeScreenRecord`; no migration), and after a join in Safari the
   feed tells such athletes to carry on in the Home Screen app (`lib/homeScreen`).
+- **Avatars and exercise ratings:** `lib/avatarArt` draws the Coach Clawde
+  character from the icon's pixel grid with a headband colour and a face
+  (neutral for avatars, one per rating). `components/avatar/Avatar` is the
+  profile picture for any account id; `lib/headbandCache` (pure, tested)
+  batches and caches headband reads, wired to Supabase in `lib/headbands`
+  (`profiles.headband`, migration `0014`, ADR 0021). `HeadbandPicker` is the
+  Settings section. `lib/exerciseFeel` reads per-exercise ratings
+  (`LoggedExercise.feel`) apart from old session-wide `feelings` (ADR 0008);
+  `components/feel` has the input and readout. Mounting notes:
+  `docs/next-update/contracts/04.md`.
 - `src/types/index.ts` — **single source of truth** for all data shapes
   (`WeekPlan`, `PlannedSession`, `LoggedSession`, etc.). The schema documented in
   `CLAUDE.md` mirrors these types; if you change one, update the other so the two
@@ -214,8 +225,8 @@ things are the way they are.
 - `src/pages/` — one component per tab (`Home`, `WeekPlanner`, `Session`,
   `Progress`, `History`, `Settings`), wired in `src/App.tsx` (every page but
   `Home` and `Session` loads on first visit via `lib/lazyPage`; keep anything
-  a workout needs out of lazy chunks, see `WEB-AUDIT.md`) with `BottomNav` (floating tab bar, phones) and
-  `SideNav` (sidebar, when the `app` container is 48rem+ — iPad / landscape).
+  a workout needs out of lazy chunks, see `WEB-AUDIT.md`) inside `AppShell`
+  (below).
   Edge offsets come from the layout tokens in `src/index.css` (`--safe-*`,
   `--tabbar-*`): use `pb-tabbar` / `pb-edge` / `pt-safe` /
   `px-safe` instead of hardcoding `pb-24`-style guesses. See `docs/DEVICE-FIT.md`.
@@ -236,10 +247,28 @@ things are the way they are.
   Weekly check-ins were removed (#25): `/check-in` goes to Home, and the
   `check_ins` table is left as it is. When the block ends, Home's "Start the
   next block" restarts it (`nextBlockProgram` in `lib/programProgress`).
-- `components/shared/BetaFeedbackTile` — the Home tile linking beta testers
-  to the WhatsApp feedback group. The invite link is build-time config
+- `components/layout/BetaBanner` — the blue strip at the top of the main
+  screens linking beta testers to the WhatsApp group (hidden mid-task:
+  `showsBetaBanner` in `lib/appShell`). The invite link is build-time config
   (`VITE_BETA_FEEDBACK_URL`, read in `lib/betaFeedback`), never source, and
-  the tile is hidden when it's unset.
+  the banner is hidden when it's unset.
+- **App shell** (`components/layout/AppShell`, rules in `lib/appShell`): one
+  frame for every signed-in screen. Phones get `BottomNav`; from 48rem the
+  left rail (mini profile, Feed / Progress / Recovery / Past Activities,
+  Workout) and a top bar (username search, invite, Notifications, Settings);
+  from 64rem a right column with the next workout (`NextWorkoutPanel`; under
+  64rem a compact link in the rail). `RequireAuth` shows the same frame with a
+  loader while a slow sign-in check or first pull runs (`bootScreen`), so the
+  navigation is there from the first screen. Pages' sticky headers sit under
+  the top bar via `--shell-top`.
+  - Other workstreams' parts are mounted behind small adapters in
+    `components/shell/social` (Add friends, username search, invite, and the
+    Notifications bell, which renders 01's `feed/NotificationsButton` once:
+    in the Feed header on phones, in the top bar from 48rem). Search is a
+    stand-in until 01 publishes it. The shell renders 05's `session/WorkoutDock`
+    once; while it shows it sets `--dock-h` / `data-dock` on `<html>`, the tab
+    bar sits directly above it (`--tabbar-lift`), and `pb-tabbar` pages and the
+    rail clear both.
 - **Pilot analytics (ADR 0017):** `lib/analytics` (the offline queue and its
   rules, pure, tested) and `lib/track` (wired to `localStorage`, Supabase and
   the profile's `pilotParticipantId`). Pages call `track('<event>')`; it
@@ -286,14 +315,24 @@ things are the way they are.
   `#root` inert while the sheet is up. The sheet is portalled into the fixed
   layer, scrolls internally and has a grab handle: drag the header down,
   tap the chevron or press Escape and it slides away, then goes back
-  (`history.state.idx`, else Home). The iPad sidebar stays beside the
+  (`history.state.idx`, else Home). The iPad rail stays beside the
   sheet (`hidesSideNav`). Before starting, **Peek** lists the planned
   exercises read-only; while in progress, **Reset session** (under "Did
   something else?") clears the log after a confirm. The **rest timer**
   (`session/RestTimer` → `RestTimerOverlay`, driven by `hooks/useRestTimer`
-  and `lib/restTimer`) only shows inside the workout: a full-screen card
-  that flicks down to minimise, and a minimised bar that flicks up (or taps)
-  to maximise. Nothing shows it off the workout screen. Home shows the
+  and `lib/restTimer`) is silent (ADR 0022). Inside the workout it's a
+  full-screen card that flicks down to collapse; collapsed, or anywhere
+  else in the app, it's `session/WorkoutDock`: a bar at the bottom safe area
+  (mounted once in `MainApp`) that flicks up (or taps) to open the workout.
+  The tab bar stacks above it via `--dock-h`
+  (`hooks/useWorkoutDock`, contract in `docs/next-update/contracts/05.md`).
+  When a rest ends the workout reopens once at the exercise up next
+  (`lib/workoutDock`: `restReopen` queue, cleared by skip, finish and reset).
+  **Supersets** (`lib/superset`): an exercise whose coach notes say
+  "Superset with the next exercise" leads into the next; the block shows
+  its round and the exercise up next, A goes straight to B, and only the
+  last exercise of a round rests. With auto-finish, finishing a loaded set
+  focuses its weight field (`asksForWeight`). Home shows the
   workout in progress (`hooks/useCurrentWorkout`) as an "In progress" card
   at the top. Home and Progress have no entrance animations (the old
   `Reveal` was removed: it looked like loading jank). Exercise order is the
@@ -318,6 +357,9 @@ things are the way they are.
   and offered first, and an old remembered `modify` reads as `repeat`).
   "Last week" (`repeat`) copies the newest plan in the app with one tap; typing
   changes under it switches to `buildModifyPlanPrompt`.
+- **AI provider (ADR 0022):** `lib/aiProvider` (the saved choice, Claude by
+  default) and `lib/aiHandoff` (the one place that copies a plan prompt and
+  opens Claude or ChatGPT). `components/ai/AiProviderPicker` is the control.
 - **Proven programs (ADR 0017):** `lib/programLibrary` is the data: ten free,
   published programs with their source, who they suit and their workouts in
   a short notation (`'4x5,1x5+'`: the `+` marks the all-out last set;
@@ -385,8 +427,7 @@ things are the way they are.
   - `lib/goalPrompt` — the prompt's `<user_profile>` JSON (`profileForPrompt`) and the phase skeleton.
     `lib/goalProfile` — zones / measurement helpers and the legacy mapping.
   - `lib/workout` (reads older plans' structured workouts and converts legacy
-    `intervals[]`), `lib/zones` (VDOT pace zones), `lib/audioCues` (Web Audio
-    tones, `transient` audio session, Android vibration).
+    `intervals[]`), `lib/zones` (VDOT pace zones).
   - `lib/coachingConfig` — **every coaching number** (min weeks, ambition
     thresholds, zones, tapers, deloads). Must be reviewed by a qualified coach.
   - `lib/quickLog` — "Did something else?" and "Log a session".
@@ -405,8 +446,9 @@ things are the way they are.
     only while the app is hidden mid-rest, armed by beacon, cancelled on return.
   - `lib/restTimer` — the rest timer's rules (pure, tested): start, skip, the
     rest running out (the set clock starts from its end, once), and picking a
-    rest back up on reopen with its tone and alert. `hooks/useRestTimer`
-    wires in the clock, audio and alert and only subscribes.
+    rest back up on reopen with its alert (armed only where the
+    notification is guaranteed silent, `lib/timerSilence`). `hooks/useRestTimer`
+    wires in the clock and alert and only subscribes.
   - `public/push-sw.js` — the service worker's push and notification-click
     handlers, pulled into the generated worker by `workbox.importScripts`.
     A tapped alert opens the workout at the exercise up next: the alarm's URL
@@ -422,8 +464,8 @@ things are the way they are.
     Push (VAPID + RFC 8291, checked against the RFC's worked example). It's
     type-checked by `tsconfig.functions.json` (part of `npm run build`);
     `deno.d.ts` stands in for the Deno globals.
-  - `RestTimerOverlay` minimises to a bar in the tab bar's slot
-    (`tabbar-dock`); the choice is remembered in the settings store. Session
+  - `RestTimerOverlay` collapses to `WorkoutDock` (`workout-dock`, below the
+    tab bar); the choice is remembered in the settings store. Session
     has no pinned bar: "Complete Session" sits at the end of the workout.
 - `scripts/create-beta-user.mjs` — provisions beta accounts (email + password,
   pre-confirmed) with the service-role key. `scripts/check-setup.mjs` is a

@@ -1,27 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
-import { audioContext, combine, scheduleEarcon, unlockAudio, type CueHandle } from '../lib/audioCues'
 import { restAlarm, watchVisibilityForRestAlarm } from '../lib/restAlerts'
 import { restAlertUrl } from '../lib/alertLink'
 import { createRestTimer } from '../lib/restTimer'
+import { createReopenQueue } from '../lib/workoutDock'
 
-function scheduleTone(seconds: number): CueHandle {
-  unlockAudio()
-  const handles: CueHandle[] = []
-  for (const k of [3, 2, 1]) {
-    if (seconds > k + 1) handles.push(scheduleEarcon('pip', seconds - k, { vibrate: false }))
-  }
-  handles.push(scheduleEarcon('restOver', seconds))
-  return combine(handles)
-}
+export const restReopen = createReopenQueue()
 
 const restTimer = createRestTimer({
   now: () => Date.now(),
-  scheduleTone,
   alert: restAlarm,
   alertUrl: (t) => restAlertUrl(t.sessionId, t.nextExerciseId, window.location.pathname),
   getState: () => useAppStore.getState(),
   setState: (patch) => useAppStore.setState(patch),
+  expired: restReopen.expired,
+  cancelled: restReopen.clear,
 })
 
 let wired = false
@@ -31,20 +24,15 @@ function wireUp() {
   wired = true
   watchVisibilityForRestAlarm()
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') restTimer.retime()
+    if (document.visibilityState === 'visible') restTimer.tick()
   })
+  window.addEventListener('pageshow', () => restTimer.tick())
   restTimer.restore()
-  if (audioContext()?.state !== 'running') {
-    document.addEventListener('pointerdown', () => {
-      unlockAudio()
-      restTimer.retime()
-    }, { once: true, capture: true })
-  }
 }
 
 export function useRestTimer() {
   const timer = useAppStore((s) => s.timer)
-  const [remaining, setRemaining] = useState<number>(0)
+  const [remaining, setRemaining] = useState(() => timer.isActive && timer.endTime ? Math.max(0, Math.ceil((timer.endTime - Date.now()) / 1000)) : 0)
 
   useEffect(wireUp, [])
 
@@ -72,7 +60,9 @@ export function useRestTimer() {
     isActive: timer.isActive,
     label: timer.label,
     sessionId: timer.sessionId,
+    nextExerciseId: timer.nextExerciseId,
     startTimer: restTimer.start,
     skipTimer: restTimer.skip,
+    cancelTimer: restTimer.cancel,
   }
 }

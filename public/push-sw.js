@@ -5,11 +5,13 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
+  const tag = data.tag || 'rest-timer'
   event.waitUntil(
     self.registration.showNotification(data.title || 'Rest over', {
       body: data.body || 'Time for your next set.',
-      tag: data.tag || 'rest-timer',
+      tag,
       renotify: true,
+      silent: tag === 'rest-timer',
       icon: '/icons/icon-192.png',
       data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/' },
     }),

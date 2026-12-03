@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { UsersRound } from 'lucide-react'
-import { loadFriends, WORKOUT_COMPANION_LIMIT } from '../../lib/workoutFeed'
+import { loadFriends } from '../../lib/workoutFeed'
+import { useInviteLink } from '../../hooks/useInviteLink'
 import type { WorkoutCompanions } from '../../types'
 
 export function WorkoutCompanionPicker({ userId, value, onChange }: {
@@ -10,6 +11,7 @@ export function WorkoutCompanionPicker({ userId, value, onChange }: {
 }) {
   const [open, setOpen] = useState(() => value.friends.length > 0 || !!value.others)
   const [result, setResult] = useState<WorkoutCompanions['friends'] | null>()
+  const { invite, notice } = useInviteLink(open ? userId : undefined)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function WorkoutCompanionPicker({ userId, value, onChange }: {
               <button type="button" className="min-h-11 underline" onClick={() => { setResult(undefined); setAttempt(attempt + 1) }}>Retry</button>
             </div>
           )}
-          {result?.length === 0 && <p className="text-sm text-[#a8a29e]">Add friends from Home to tag them.</p>}
+          {result?.length === 0 && <p className="text-sm text-[#a8a29e]">Invite a friend to tag them on a workout.</p>}
           {options.length > 0 && (
             <fieldset className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">
               <legend className="sr-only">Tag friends</legend>
@@ -61,12 +63,10 @@ export function WorkoutCompanionPicker({ userId, value, onChange }: {
               ))}
             </fieldset>
           )}
-          <label className="flex flex-col gap-1.5 text-sm text-[#a8a29e]">
-            {userId ? 'Anyone else? (optional)' : 'Names (optional)'}
-            <input value={value.others} maxLength={WORKOUT_COMPANION_LIMIT}
-              onChange={(e) => onChange({ ...value, others: e.target.value })}
-              className="w-full rounded-xl border border-[#66615c] bg-[#121211] px-3 py-2.5 text-base text-[#f5f5f0]" />
-          </label>
+          <button type="button" onClick={() => void invite()} className="min-h-11 text-sm font-semibold text-[#e39479]">
+            Invite a workout partner
+          </button>
+          <p role="status" className="empty:hidden text-sm text-[#a8a29e]">{notice}</p>
         </div>
       )}
     </div>

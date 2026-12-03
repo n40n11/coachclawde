@@ -19,6 +19,13 @@ describe('buildDemoData', () => {
     expect(demo.weekPlans.some((p) => p.weekStartDate === thisMonday)).toBe(true)
   })
 
+  it('pairs the dumbbell bench press and cable row in the Full Body demo', () => {
+    const workout = demo.weekPlans[demo.weekPlans.length - 1]?.sessions.find(session => session.title === 'Full Body')
+    const lifts = workout?.exercises ?? []
+    expect(lifts.find(lift => lift.name === 'Dumbbell Bench Press')?.coachNotes).toMatch(/superset with the next exercise/i)
+    expect(lifts[2]?.name).toBe('Seated Cable Row')
+  })
+
   it('logs every past session and leaves today’s and later ones to do', () => {
     const sessions = demo.weekPlans.flatMap((p) => p.sessions)
     const logged = new Set(demo.loggedSessions.map((l) => l.plannedSessionId))

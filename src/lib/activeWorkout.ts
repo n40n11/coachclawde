@@ -1,5 +1,5 @@
 import type { LoggedExercise, LoggedSession, LoggedSet, PlannedExercise, PlannedSession, SetClock, TimerState } from '../types'
-import { promoteStarted } from './exerciseOrder'
+import { blockIndices, promoteWithBlock, supersetBlocks, supersetTransition } from './superset'
 
 
 export interface WorkoutContext {
@@ -21,7 +21,7 @@ export type WorkoutEvent =
 
 export interface WorkoutResult {
   log: LoggedSession | null
-  rest?: { seconds: number; label: string; nextExerciseId?: string } | 'skip'
+  rest?: { seconds: number; label: string; nextExerciseId?: string } | 'skip' | 'cancel'
   clock?: 'start' | 'stop'
   activeExerciseId?: string
 }
@@ -73,17 +73,37 @@ function tick(ctx: WorkoutContext, log: LoggedSession, exerciseIdx: number, setI
     clock = 'stop'
   }
 
-  const next = withSet(promoteStarted(list, exerciseIdx), exerciseId, setIndex, {
+  const blocks = supersetBlocks(ctx.planned.exercises ?? [])
+  const next = withSet(promoteWithBlock(list, exerciseIdx, blocks), exerciseId, setIndex, {
     completed: true, ...(workSeconds ? { workSeconds } : {}), ...payload,
   })
   const result: WorkoutResult = { log: { ...log, loggedExercises: next }, activeExerciseId: exerciseId, clock }
 
   if (log.status === 'complete') return result
-  const restSeconds = plannedExerciseOf(ctx.planned, done, exerciseIdx)?.sets[setIndex]?.restSeconds ?? 90
+  const restOf = (ex: LoggedExercise, i: number) => plannedExerciseOf(ctx.planned, ex, i)?.sets[setIndex]?.restSeconds
+  const restSeconds = restOf(done, exerciseIdx) ?? 90
+  const at = next.findIndex((e) => e.plannedExerciseId === exerciseId)
+  const block = blockIndices(blocks, next, at)
+  let blockDone = false
+  if (block.length > 1) {
+    const t = supersetTransition(block, next, at, setIndex)
+    if (t.kind === 'next-in-round') return { ...result, activeExerciseId: next[t.nextIdx].plannedExerciseId, clock: 'start' }
+    if (t.kind === 'round-rest') {
+      const upNext = next[t.nextIdx]
+      const last = block[block.length - 1]
+      const roundRest = restOf(next[last], last) ?? restSeconds
+      if (roundRest <= 0) return { ...result, activeExerciseId: upNext.plannedExerciseId, clock: 'start' }
+      return {
+        ...result,
+        activeExerciseId: upNext.plannedExerciseId,
+        rest: { seconds: roundRest, label: `Round ${t.round} of ${t.rounds} · Up next: ${upNext.name}`, nextExerciseId: upNext.plannedExerciseId },
+      }
+    }
+    blockDone = true
+  }
   if (restSeconds <= 0) return { ...result, clock: 'start' }
 
-  const isLastSet = setIndex === done.sets.length - 1
-  const at = next.findIndex((e) => e.plannedExerciseId === exerciseId)
+  const isLastSet = blockDone || setIndex === done.sets.length - 1
   const upNext = next.slice(at + 1).find((e) => e.sets.some((s) => !s.completed && !s.skipped))
   const label = isLastSet
     ? upNext ? `Up next: ${upNext.name}` : 'Last set — finish up'
@@ -115,13 +135,14 @@ export function workoutStep(ctx: WorkoutContext, event: WorkoutEvent): WorkoutRe
       }))
       return {
         log: { ...log, ...event.updates, completedAt: event.finishedAt, ...(confirmed ? { loggedExercises: confirmed } : {}) },
+        rest: ctx.timer.sessionId === ctx.planned.id ? 'cancel' : undefined,
         clock: ownClock(ctx) ? 'stop' : undefined,
       }
     }
     case 'delete':
       return {
         log: null,
-        rest: ctx.timer.sessionId === ctx.planned.id ? 'skip' : undefined,
+        rest: ctx.timer.sessionId === ctx.planned.id ? 'cancel' : undefined,
         clock: ownClock(ctx) ? 'stop' : undefined,
       }
   }

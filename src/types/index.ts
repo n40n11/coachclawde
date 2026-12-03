@@ -21,7 +21,10 @@ export interface ProgramConfig {
   startDate?: string;
   daysPerWeek?: number;
   muscleProfile?: MuscleProfilePrefs;
+  aiProvider?: AiProvider;
 }
+
+export type AiProvider = 'claude' | 'chatgpt';
 
 export type AnatomyModel = 'male' | 'female';
 export type RecoverySpeed = 'faster' | 'typical' | 'slower';
@@ -233,6 +236,7 @@ export interface LoggedExercise {
   plannedExerciseId: string;
   name: string;
   sets: LoggedSet[];
+  feel?: Rating;
 }
 
 export interface LoggedInterval {
@@ -282,6 +286,7 @@ export interface LoggedSession {
   loggedExercises?: LoggedExercise[];
   loggedIntervals?: LoggedInterval[];
   feelings?: Rating;
+  exertion?: Rating;
   painNotes?: string;
   generalNotes?: string;
   companions?: WorkoutCompanions;

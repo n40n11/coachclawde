@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Button } from '../components/shared/Button'
 import { Card, CardSection } from '../components/shared/Card'
 import { SyncIndicator } from '../components/shared/SyncIndicator'
+import { AiProviderPicker } from '../components/ai/AiProviderPicker'
 import { UserCircle, CheckCircle, AlertCircle, RefreshCw, LogOut, Sparkles, ChevronRight, Info, ShieldCheck, Bell, Timer, FlaskConical } from 'lucide-react'
 import { ConfirmDialog } from '../components/shared/ConfirmDialog'
 import { Switch } from '../components/shared/Switch'
@@ -17,6 +18,7 @@ import { getDeviceShape } from '../lib/deviceShape'
 import { ageFromBirthDate, isValidBirthDate } from '../lib/dateUtils'
 import { toLocalISODate } from '../lib/weekUtils'
 import { fromWeight, toWeight, type DistanceUnit, type WeightUnit } from '../lib/units'
+import { timerAlertsAllowed } from '../lib/timerSilence'
 import { checkRestAlerts, disableRestAlerts, enableRestAlerts, prepareRestAlerts, restAlertSupport, sendTestAlert } from '../lib/restAlerts'
 import { PILOT_STUDY_TEXT } from '../components/onboarding/PilotConsent'
 import type { UserProfile } from '../types'
@@ -208,6 +210,15 @@ export function Settings() {
           </Card>
         </div>
 
+        <div>
+          <h2 className="text-xs text-[#858585] uppercase tracking-widest font-medium px-1 mb-3">Plan writing</h2>
+          <Card>
+            <CardSection>
+              <AiProviderPicker />
+            </CardSection>
+          </Card>
+        </div>
+
         <RestAlertsSetting />
 
         <BetaFeatures />
@@ -336,7 +347,7 @@ function RestAlertsSetting() {
     void prepareRestAlerts()?.catch(() => {})
   }, [])
 
-  if (support === 'unsupported') return null
+  if (support === 'unsupported' || !timerAlertsAllowed()) return null
   const showInfo = support !== 'available' || restAlerts
   const messageClass = `px-5 pb-4 text-xs leading-relaxed ${showInfo ? '-mt-1' : 'pt-4'}`
 

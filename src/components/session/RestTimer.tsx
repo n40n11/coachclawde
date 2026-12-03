@@ -2,89 +2,36 @@ import { useEffect, useRef, useState } from 'react'
 import { useRestTimer } from '../../hooks/useRestTimer'
 import { useModal } from '../../hooks/useModal'
 import { secondsToDisplay } from '../../lib/dateUtils'
-import { Bell, CheckCircle, ChevronDown, ChevronUp, SkipForward } from 'lucide-react'
+import { Bell, CheckCircle, ChevronDown, SkipForward } from 'lucide-react'
 import { FixedLayer } from '../layout/FixedLayer'
 import { Button } from '../shared/Button'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { enableRestAlerts, prepareRestAlerts, restAlertSupport } from '../../lib/restAlerts'
 import { useFlick } from '../../hooks/useFlick'
-import { rubberBand } from '../../lib/swipe'
+import { timerAlertsAllowed } from '../../lib/timerSilence'
+import { TimerRing } from './TimerRing'
 
 export function RestTimerOverlay() {
   const { remaining, progress, isActive, label, skipTimer } = useRestTimer()
   const minimised = useSettingsStore((s) => s.restTimerMinimised)
   const setMinimised = useSettingsStore((s) => s.setRestTimerMinimised)
-  const barRef = useRef<HTMLButtonElement>(null)
-  const focusBar = useRef(false)
-  const drag = useFlick({ up: () => setMinimised(false) })
-  const lift = rubberBand(drag.y, 40)
 
-  useEffect(() => {
-    if (!focusBar.current) return
-    focusBar.current = false
-    if (isActive && minimised) barRef.current?.focus()
-  }, [isActive, minimised])
-
-  if (!isActive) return null
-
-  const elapsed = Math.min(1, Math.max(0, progress))
-  const time = secondsToDisplay(remaining)
-  const pulse = remaining <= 5 ? 'timer-pulse' : ''
-
-  if (minimised) {
-    return (
-      <FixedLayer>
-        <div
-          {...drag.handlers}
-          style={{ transform: lift ? `translateY(${lift}px)` : undefined }}
-          className={`absolute tabbar-dock z-40 slide-up touch-none select-none rounded-(--tabbar-radius) bg-[#161616] ring-1 ring-inset ring-[#2a2a2a] shadow-lg shadow-black/50 ${
-            drag.dragging ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
-          }`}
-        >
-          <div className="h-full flex items-center gap-1 p-(--tabbar-pad)">
-            <button
-              ref={barRef}
-              onClick={() => setMinimised(false)}
-              aria-label={`Rest, ${time} left. Show the timer`}
-              className="flex-1 min-w-0 h-full flex items-center gap-3 rounded-(--tabbar-item-radius) pl-2 pr-3 text-left hover:bg-[#1f1f1f] transition-colors"
-            >
-              <Ring elapsed={elapsed} className="w-9 h-9 shrink-0" strokeWidth={12} />
-              <span className="flex-1 min-w-0">
-                <span className={`block text-lg font-bold text-[#f5f5f0] tabular-nums leading-tight ${pulse}`}>{time}</span>
-                <span className="block text-xs text-[#949494] truncate">{label}</span>
-              </span>
-              <ChevronUp size={18} className="text-[#949494] shrink-0" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={skipTimer}
-              aria-label="Skip rest"
-              title="Skip rest"
-              className="h-full aspect-square shrink-0 rounded-(--tabbar-item-radius) flex items-center justify-center text-[#a8a29e] hover:text-[#d97756] hover:bg-[#d97756]/10 transition-colors"
-            >
-              <SkipForward size={18} aria-hidden />
-            </button>
-          </div>
-        </div>
-      </FixedLayer>
-    )
-  }
+  if (!isActive || minimised) return null
 
   return (
     <RestCard
       label={label}
-      time={time}
-      elapsed={elapsed}
-      pulse={pulse}
+      time={secondsToDisplay(remaining)}
+      elapsed={Math.min(1, Math.max(0, progress))}
+      pulse={remaining <= 5 ? 'timer-pulse' : ''}
       onMinimise={() => setMinimised(true)}
       onSkip={skipTimer}
-      onOpenerGone={() => { focusBar.current = true }}
     />
   )
 }
 
 function RestCard({
-  label, time, elapsed, pulse, onMinimise, onSkip, onOpenerGone,
+  label, time, elapsed, pulse, onMinimise, onSkip,
 }: {
   label: string
   time: string
@@ -92,10 +39,9 @@ function RestCard({
   pulse: string
   onMinimise: () => void
   onSkip: () => void
-  onOpenerGone: () => void
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
-  useModal(dialogRef, { onEscape: onMinimise, onOpenerGone })
+  useModal(dialogRef, { onEscape: onMinimise, onOpenerGone: focusDock })
   const drag = useFlick({ down: onMinimise })
   const drop = Math.max(0, drag.y)
   return (
@@ -109,9 +55,9 @@ function RestCard({
           aria-label="Rest timer"
           tabIndex={-1}
           {...drag.handlers}
-          style={{ transform: drop ? `translateY(${drop}px)` : undefined }}
-          className={`relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 slide-up outline-none touch-none select-none ${
-            drag.dragging ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+          style={{ translate: drop ? `0 ${drop}px` : undefined }}
+          className={`relative bg-[#111] rounded-3xl border border-[#2a2a2a] p-8 short:p-5 w-72 flex flex-col items-center gap-5 short:gap-3 outline-none touch-none select-none ${
+            drag.dragging ? '' : 'motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out'
           }`}
         >
           <button
@@ -127,7 +73,7 @@ function RestCard({
           <p className="text-sm text-[#a8a29e] text-center">{label}</p>
 
           <div className="relative w-32 h-32 short:w-24 short:h-24">
-            <Ring elapsed={elapsed} className="w-full h-full" strokeWidth={8} />
+            <TimerRing elapsed={elapsed} className="w-full h-full" strokeWidth={8} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span role="timer" aria-label="Rest left" className={`text-4xl short:text-3xl font-bold text-[#f5f5f0] tabular-nums ${pulse}`}>{time}</span>
             </div>
@@ -149,24 +95,8 @@ function RestCard({
   )
 }
 
-function Ring({ elapsed, className, strokeWidth }: { elapsed: number; className: string; strokeWidth: number }) {
-  const r = 50 - strokeWidth / 2
-  const circumference = 2 * Math.PI * r
-  return (
-    <svg className={`${className} -rotate-90`} viewBox="0 0 100 100" aria-hidden>
-      <circle cx="50" cy="50" r={r} fill="none" stroke="#1f1f1f" strokeWidth={strokeWidth} />
-      <circle
-        cx="50" cy="50" r={r}
-        fill="none"
-        stroke="#d97756"
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * elapsed}
-        className="transition-[stroke-dashoffset] duration-200 ease-linear"
-      />
-    </svg>
-  )
+function focusDock() {
+  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.workout-dock button')?.focus())
 }
 
 function RestAlertOffer() {
@@ -177,7 +107,7 @@ function RestAlertOffer() {
   const [justEnabled, setJustEnabled] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [offer] = useState(
-    () => !restAlerts && !dismissed && restAlertSupport() === 'available' && Notification.permission === 'default',
+    () => !restAlerts && !dismissed && restAlertSupport() === 'available' && timerAlertsAllowed() && Notification.permission === 'default',
   )
 
   useEffect(() => {

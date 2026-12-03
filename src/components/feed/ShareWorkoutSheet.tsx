@@ -16,7 +16,7 @@ interface ShareWorkoutSheetProps {
 
 export function ShareWorkoutSheet({ userId, authorName, workout, onClose, onPublished }: ShareWorkoutSheetProps) {
   const [caption, setCaption] = useState('')
-  const [companions, setCompanions] = useState<WorkoutCompanions>(workout.companions ?? { friends: [], others: '' })
+  const [companions, setCompanions] = useState<WorkoutCompanions>({ friends: workout.companions?.friends ?? [], others: '' })
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState('')
   const { title, durationSeconds } = workoutPostDetails(workout)

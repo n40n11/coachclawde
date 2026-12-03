@@ -5,8 +5,9 @@ import { applyPendingUpdate } from './lib/appUpdate'
 import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
-import { BottomNav } from './components/layout/BottomNav'
-import { SideNav } from './components/layout/SideNav'
+import { FriendSearchPage } from './components/shell/social'
+import { NotificationsPage } from './components/feed/NotificationsButton'
+import { AppShell } from './components/layout/AppShell'
 import { EdgeSwipeBack } from './components/layout/EdgeSwipeBack'
 import { FixedLayer } from './components/layout/FixedLayer'
 import { PageSuspense } from './components/layout/PageSuspense'
@@ -165,41 +166,39 @@ function MainApp() {
   usePendingJoin()
   useHomeScreenRecord()
   return (
-    <div className="flex min-h-svh">
-      <SideNav />
-      <main className="app-main flex-1 min-w-0 @3xl/app:pr-(--safe-right)">
-        <div ref={page} className="w-full max-w-md @3xl/app:max-w-xl @5xl/app:max-w-2xl mx-auto min-h-svh relative">
-          <PageSuspense>
-            <Routes location={background}>
-              <Route path="/" element={<Feed />} />
-              <Route path="/workout" element={<Home />} />
-              <Route path="/plan" element={<WeekPlanner />} />
-              <Route path="/you" element={<You />}>
-                <Route index element={<Navigate to="progress" replace />} />
-                <Route path="progress" element={<Progress />} />
-                <Route path="recovery" element={<MuscleProfile />} />
-                <Route path="past-activities" element={<History />} />
-              </Route>
-              <Route path="/you/progress/best-efforts" element={<BestEfforts />} />
-              <Route path="/history" element={<Navigate to="/you/past-activities" replace />} />
-              <Route path="/progress" element={<Navigate to="/you/progress" replace />} />
-              <Route path="/progress/best-efforts" element={<Navigate to="/you/progress/best-efforts" replace />} />
-              <Route path="/program" element={<Program />} />
-              <Route path="/program/edit" element={<ProgramEdit />} />
-              <Route path="/settings" element={<Settings />} />
-            </Routes>
-          </PageSuspense>
-        </div>
-      </main>
+    <>
+      <AppShell pageRef={page}>
+        <PageSuspense>
+          <Routes location={background}>
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/friends/search" element={<FriendSearchPage />} />
+            <Route path="/" element={<Feed />} />
+            <Route path="/workout" element={<Home />} />
+            <Route path="/plan" element={<WeekPlanner />} />
+            <Route path="/you" element={<You />}>
+              <Route index element={<Navigate to="progress" replace />} />
+              <Route path="progress" element={<Progress />} />
+              <Route path="recovery" element={<MuscleProfile />} />
+              <Route path="past-activities" element={<History />} />
+            </Route>
+            <Route path="/you/progress/best-efforts" element={<BestEfforts />} />
+            <Route path="/history" element={<Navigate to="/you/past-activities" replace />} />
+            <Route path="/progress" element={<Navigate to="/you/progress" replace />} />
+            <Route path="/progress/best-efforts" element={<Navigate to="/you/progress/best-efforts" replace />} />
+            <Route path="/program" element={<Program />} />
+            <Route path="/program/edit" element={<ProgramEdit />} />
+            <Route path="/settings" element={<Settings />} />
+          </Routes>
+        </PageSuspense>
+      </AppShell>
       {workout && (
         <Routes>
           <Route path="/session/:id" element={<Session />} />
           <Route path="/session/:id/next/:exerciseId" element={<Session />} />
         </Routes>
       )}
-      <BottomNav />
       <EdgeSwipeBack target={page} />
-    </div>
+    </>
   )
 }
 

@@ -7,7 +7,7 @@
 <p align="center">
   <b>Plans your week. Runs your sessions. Learns from both.</b><br>
   A training app that writes next week's plan around your goal, your free days and your injuries,<br>
-  then coaches you through every set, rep and interval.
+  then coaches you through every set and rep.
 </p>
 
 <p align="center">
@@ -23,25 +23,24 @@
 
 <p align="center">
   <img src="site/assets/screens/home.webp" width="160" alt="Home: today's session and the rest of the week">
-  <img src="site/assets/screens/chat.webp" width="160" alt="Onboarding chat with Clawde">
   <img src="site/assets/screens/rest.webp" width="160" alt="Rest timer between sets">
-  <img src="site/assets/screens/run-mode.webp" width="160" alt="Run Mode timing a 1 km rep">
+  <img src="site/assets/screens/lift.webp" width="160" alt="Logging sets in a workout">
   <img src="site/assets/screens/progress.webp" width="160" alt="Progress through a 26-week block">
 </p>
 
-> **Invite-only beta:** accounts are created by hand, so there's no sign-up. Screenshots show demo data.
+> **Beta:** sign up in the app or join from a friend's invite link. Screenshots show demo data.
 
 ## What it does
 
-- **Chat onboarding.** Clawde asks what you're training for (a race, fitness, physique, strength, a sport, or your own plan), then your time, kit and health. Ten questions at most.
-- **One-tap weekly plans.** The app builds a prompt from your goal, injuries, working weights and recent sessions and opens it in Claude. Paste the JSON back and the week is set, with warm-ups, cool-downs and progressive overload.
-- **Guided lifting.** Log reps and weight per set; the rest timer starts itself (minimise it to keep logging) and every exercise has a movement guide. Rest alerts notify you when rest is over, even with your phone locked.
-- **Run Mode.** Audio cues for every rep, a LAP button for distance work, pace zones from a recent race time, and a log that fills itself in.
-- **Progress and PRs** across the block, plus full history. Installable PWA, offline-ready, synced across devices.
+- **Quick onboarding.** One short form: your goal, body, starting strength, where you train, injuries and anything else Clawde should know.
+- **One-tap weekly plans.** The app builds a prompt from your goal, injuries, working weights and recent sessions and opens it in Claude or ChatGPT, your choice. Paste the JSON back and the week is set, with warm-ups and progressive overload. Or follow a proven program (GZCLP, 5/3/1 for Beginners and more) built from your own logs.
+- **Guided lifting.** Log reps and weight per set, with a movement guide for every exercise. Supersets run as one block, round by round. A silent rest timer starts itself and docks at the bottom of every screen. Rate each exercise when you finish it.
+- **Friends.** Share a workout to your friends' feed, tag who you trained with, and invite people with a link. Everyone gets a Coach Clawde avatar in their own headband colour.
+- **Progress, recovery and past activities.** Personal bests across the block, a muscle-by-muscle recovery view, and every session in one list. Installable PWA, offline-ready, synced across devices, laid out for phones, iPads and desktop.
 
 ## How it works
 
-No server-side AI. The app writes the prompt, you send it to Claude, and the reply comes back as typed JSON the app validates and imports.
+No server-side AI. The app writes the prompt, you send it to Claude (or ChatGPT), and the reply comes back as typed JSON the app validates and imports.
 
 ```mermaid
 flowchart LR
@@ -53,7 +52,7 @@ flowchart LR
 | Piece | Where |
 |---|---|
 | Per-athlete prompt (only the rules and kit that apply) | `src/lib/promptBuilder.ts`, `src/lib/historySummary.ts` |
-| Coaching numbers: VDOT pace zones, tapers, deloads | `src/lib/coachingConfig.ts` |
+| Coaching numbers: progression, deloads, recovery | `src/lib/coachingConfig.ts` |
 | Per-user data with owner-only RLS | `supabase/migrations/` |
 | Rest alerts: dependency-free Web Push, timed by a pg_cron ticker | `supabase/functions/rest-alarm/`, `src/lib/restAlerts.ts` |
 

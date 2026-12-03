@@ -4,6 +4,7 @@ import { nanoid } from './nanoid'
 import { createRestAlarmController } from './restAlarmController'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { isAppleMobile } from './homeScreen'
+import { timerAlertsAllowed } from './timerSilence'
 
 const FUNCTION_URL = isSupabaseConfigured ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/rest-alarm` : ''
 
@@ -175,7 +176,7 @@ export const restAlarm = createRestAlarmController<Prepared>({
   isHidden: () => document.visibilityState === 'hidden',
   newId: nanoid,
   async prepare(endTime) {
-    if (!useSettingsStore.getState().restAlerts) return null
+    if (!useSettingsStore.getState().restAlerts || !timerAlertsAllowed()) return null
     const sub = await currentSubscription()
     if (!sub) {
       void checkRestAlerts()

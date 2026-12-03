@@ -6,6 +6,7 @@ import { setBackAction } from '../../lib/backGesture'
 
 interface PageHeaderProps {
   title: string
+  titleContent?: ReactNode
   subtitle?: string
   backTo?: string
   onBack?: () => void
@@ -13,7 +14,7 @@ interface PageHeaderProps {
   below?: ReactNode
 }
 
-export function PageHeader({ title, subtitle, backTo, onBack, right, below }: PageHeaderProps) {
+export function PageHeader({ title, titleContent, subtitle, backTo, onBack, right, below }: PageHeaderProps) {
   const navigate = useNavigate()
   const showBack = onBack || backTo
   useDocumentTitle(title)
@@ -23,8 +24,8 @@ export function PageHeader({ title, subtitle, backTo, onBack, right, below }: Pa
   useEffect(() => (showBack ? setBackAction(() => backRef.current()) : undefined), [showBack])
 
   return (
-    <header className="sticky top-0 bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
-      <div className="flex items-center gap-3 px-4 pt-safe pb-2">
+    <header className="sticky top-(--shell-top) bg-[#0a0a0a]/95 backdrop-blur-xl z-40 border-b border-[#1a1a1a]">
+      <div className="flex items-center gap-3 px-4 pt-safe @3xl/app:pt-2 pb-2">
         {showBack && (
           <button
             type="button"
@@ -36,7 +37,7 @@ export function PageHeader({ title, subtitle, backTo, onBack, right, below }: Pa
           </button>
         )}
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{title}</h1>
+          <h1 className="text-lg font-semibold text-[#f5f5f0] leading-tight truncate">{titleContent ?? title}</h1>
           {subtitle && <p className="text-xs text-[#949494] mt-0.5">{subtitle}</p>}
         </div>
         {right && <div className="shrink-0">{right}</div>}

@@ -23,7 +23,9 @@ import { useRestTimer } from '../hooks/useRestTimer'
 import { formatDuration, formatRestTime } from '../lib/dateUtils'
 import { warmExerciseDb } from '../lib/exerciseGuide'
 import { nextOpenSet, reorderByIds } from '../lib/exerciseOrder'
-import { autoFinishTarget, graceOver } from '../lib/autoFinish'
+import { asksForWeight, autoFinishTarget, graceOver } from '../lib/autoFinish'
+import { displayGroups, supersetBlocks } from '../lib/superset'
+import { SupersetTile } from '../components/session/SupersetTile'
 import { summarizeWorkout, type WorkoutSummary } from '../lib/workoutSummary'
 import type { Intensity, LoggedExercise, LoggedSession, LoggedSet, PlannedExercise, PlannedSession } from '../types'
 import { Dumbbell, Waves, Clock, CheckCircle2, AlertTriangle, Shuffle, ArrowUpDown, Check, Eye, EyeOff, RotateCcw, Info, CircleQuestionMark } from 'lucide-react'
@@ -59,14 +61,14 @@ export function Session() {
     weekPlans, loggedSessions, addLoggedSession, updateLoggedSession, removeLoggedSession, setActiveSession,
     setClock, startSetClock,
   } = useAppStore()
-  const { startTimer, skipTimer, isActive: resting, label: restLabel } = useRestTimer()
+  const { startTimer, skipTimer, cancelTimer, isActive: resting, label: restLabel } = useRestTimer()
   const restEndsAt = useAppStore((s) => s.timer.endTime)
-  const restBarShowing = useSettingsStore((s) => s.restTimerMinimised) && resting
   const units = useUnits()
   const [activeExerciseId, setActiveExerciseId] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const [summary, setSummary] = useState<WorkoutSummary | null>(null)
   const [showQuickLog, setShowQuickLog] = useState(false)
+  const [guide, setGuide] = useState<PlannedExercise>()
   const [peeking, setPeeking] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -100,6 +102,10 @@ export function Session() {
     if (id) setActiveSession(id)
     return () => setActiveSession(null)
   }, [id, setActiveSession])
+
+  useEffect(() => () => {
+    if (useAppStore.getState().timer.isActive) useSettingsStore.getState().setRestTimerMinimised(true)
+  }, [])
 
   useEffect(() => {
     if (planned?.type !== 'cardio') warmExerciseDb()
@@ -158,6 +164,7 @@ export function Session() {
     const r = dispatchWorkout(store, { planned: planned!, setClock: st.setClock, timer: st.timer, now: currentTime() }, event)
     if (r.clock === 'stop') startSetClock(null)
     if (r.rest === 'skip') skipTimer()
+    else if (r.rest === 'cancel') cancelTimer(planned!.id)
     else if (r.rest) startTimer(r.rest.seconds, r.rest.label, planned!.id, r.rest.nextExerciseId)
     if (r.clock === 'start') startSetClock(planned!.id)
     if (r.activeExerciseId) setActiveExerciseId(r.activeExerciseId)
@@ -211,8 +218,20 @@ export function Session() {
       Math.max(0, list.findIndex((l) => l.plannedExerciseId === activeExerciseId)),
     )
     if (!pick) return
-    if (plannedOf(list[pick.exerciseIdx], pick.exerciseIdx)?.sets[pick.setIndex]?.durationSeconds != null) return
+    const pickedPlan = plannedOf(list[pick.exerciseIdx], pick.exerciseIdx)
+    const plannedSet = pickedPlan?.sets[pick.setIndex]
+    if (plannedSet?.durationSeconds != null) return
     completeSet(pick.exerciseIdx, pick.setIndex, { unconfirmed: true })
+    if (!pickedPlan || !asksForWeight(pickedPlan.name, plannedSet, list[pick.exerciseIdx].sets[pick.setIndex])) return
+    if (el.closest('input, textarea, select, button, a')) return
+    const field = document.querySelector<HTMLInputElement>(
+      `[data-exercise="${CSS.escape(pickedPlan.id)}"] [data-set="${pick.setIndex}"] [data-weight]`,
+    )
+    if (!field) return
+    e.preventDefault()
+    field.focus({ preventScroll: true })
+    field.select()
+    field.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
   }
 
   function openComplete() {
@@ -235,6 +254,7 @@ export function Session() {
       finishedAt,
       updates: {
         status: 'complete',
+        exertion: data.exertion,
         generalNotes: data.comments || undefined,
         companions,
         feedPost,
@@ -408,22 +428,42 @@ export function Session() {
                 onChange={(ids) => commitExercises(reorderByIds(logged, ids))}
               />
             ) : (
-              logged.map((le, i) => {
-                const ex = plannedOf(le, i)
-                if (!ex) return null
+              displayGroups(supersetBlocks(planned.exercises ?? []), logged).map((group) => {
+                if (group.length === 1) {
+                  const i = group[0]
+                  const le = logged[i]
+                  const ex = plannedOf(le, i)
+                  if (!ex) return null
+                  return (
+                    <ExerciseTile
+                      key={le.plannedExerciseId}
+                      planned={ex}
+                      logged={le}
+                      onUpdateSet={(setIdx, updates) => updateExerciseSet(i, setIdx, updates)}
+                      onSetComplete={(setIdx, payload) => completeSet(i, setIdx, payload)}
+                      onSetUncomplete={(setIdx) => uncompleteSet(i, setIdx)}
+                      isActive={le.plannedExerciseId === activeId}
+                      revealNonce={reveal.target === le.plannedExerciseId ? reveal.n : undefined}
+                      onActivate={() => setActiveExerciseId(le.plannedExerciseId)}
+                      onSetConfirm={(setIdx) => confirmSet(i, setIdx)}
+                      timedSet={inProgress?.exerciseIdx === i && clockHere ? { setIndex: inProgress.setIndex, startedAt: clockHere.startedAt } : undefined}
+                    />
+                  )
+                }
                 return (
-                  <ExerciseTile
-                    key={le.plannedExerciseId}
-                    planned={ex}
-                    logged={le}
-                    onUpdateSet={(setIdx, updates) => updateExerciseSet(i, setIdx, updates)}
-                    onSetComplete={(setIdx, payload) => completeSet(i, setIdx, payload)}
-                    onSetUncomplete={(setIdx) => uncompleteSet(i, setIdx)}
-                    isActive={le.plannedExerciseId === activeId}
-                    revealNonce={reveal.target === le.plannedExerciseId ? reveal.n : undefined}
-                    onActivate={() => setActiveExerciseId(le.plannedExerciseId)}
-                    onSetConfirm={(setIdx) => confirmSet(i, setIdx)}
-                    timedSet={inProgress?.exerciseIdx === i && clockHere ? { setIndex: inProgress.setIndex, startedAt: clockHere.startedAt } : undefined}
+                  <SupersetTile
+                    key={`superset-${logged[group[0]].plannedExerciseId}`}
+                    group={group}
+                    logged={logged}
+                    plannedOf={plannedOf}
+                    activeId={activeId}
+                    inProgress={inProgress && clockHere ? { ...inProgress, since: clockHere.startedAt } : null}
+                    onGuide={setGuide}
+                    onActivate={setActiveExerciseId}
+                    onUpdateSet={updateExerciseSet}
+                    onSetComplete={completeSet}
+                    onSetUncomplete={uncompleteSet}
+                    onSetConfirm={confirmSet}
                   />
                 )
               })
@@ -455,16 +495,18 @@ export function Session() {
           </div>
         )}
 
-        {restBarShowing && <div aria-hidden className="h-[calc(var(--tabbar-h)+var(--tabbar-gap))]" />}
+        <div aria-hidden className="h-(--dock-h,0px)" />
         <div aria-hidden className="h-(--kb)" />
       </div>
 
+      {guide && <MovementGuide name={guide.name} notes={guide.coachNotes} onClose={() => setGuide(undefined)} />}
       <RestTimerOverlay />
       <p role="status" className="sr-only">{restOver}</p>
 
       {summary && (
         <WorkoutComplete
           summary={summary}
+          initialExertion={loggedSession?.exertion}
           userId={user?.id}
           onSave={handleSessionSave}
           onFinish={finishAndLeave}

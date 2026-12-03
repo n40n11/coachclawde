@@ -119,6 +119,7 @@ function plannedSession(t: Template, date: string, week: number): PlannedSession
     return {
       id: `ex-${date}-${t.key}-${i + 1}`,
       name: lift.name,
+      ...(t.key === 'full' && lift.name === 'Dumbbell Bench Press' ? { coachNotes: 'Superset with the next exercise.' } : {}),
       sets: Array.from({ length: SETS }, () =>
         lift.timed
           ? { reps: '', restSeconds: lift.restSeconds, durationSeconds: amount }
