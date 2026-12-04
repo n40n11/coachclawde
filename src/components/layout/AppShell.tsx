@@ -80,7 +80,7 @@ function SideRail({ compactPanel, workout }: { compactPanel: boolean; workout: b
         <Avatar accountId={user?.id ?? null} size={44} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-[#f5f5f0]">{name || 'You'}</span>
-          <span className="flex flex-wrap gap-x-1 text-xs text-[#949494]"><WorkoutCount /><span aria-hidden>·</span><FriendCount key={user?.id} userId={user?.id} /></span>
+          <span className="flex flex-wrap gap-x-1 text-xs text-[#949494]"><FriendCount key={user?.id} userId={user?.id} /><span aria-hidden>·</span><WorkoutCount /></span>
         </span>
       </div>
       <ul className="flex flex-col gap-1">
