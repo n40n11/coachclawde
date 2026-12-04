@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Ellipsis } from 'lucide-react'
-import { FEED_CAPTION_LIMIT, type WorkoutPost } from '../../lib/workoutFeed'
+import { FEED_CAPTION_LIMIT, type PostChanges, type WorkoutPost } from '../../lib/workoutFeed'
 import { Button } from '../shared/Button'
 import { FullScreenDialog } from '../shared/FullScreenDialog'
 
-export function PostActions({ post, onDelete, onSave }: { post: WorkoutPost; onDelete: () => void; onSave: (caption: string) => Promise<void> }) {
+export function PostActions({ post, onDelete, onSave }: { post: WorkoutPost; onDelete: () => void; onSave: (changes: PostChanges) => Promise<void> }) {
   const [panel, setPanel] = useState<'actions' | 'edit'>()
   const [caption, setCaption] = useState(post.caption)
+  const [showDetails, setShowDetails] = useState(post.show_details !== false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const anchor = useRef<HTMLDivElement>(null)
@@ -24,9 +25,9 @@ export function PostActions({ post, onDelete, onSave }: { post: WorkoutPost; onD
     setBusy(true)
     setError('')
     try {
-      await onSave(caption.trim())
+      await onSave({ caption: caption.trim(), showDetails })
       setPanel(undefined)
-    } catch { setError('Could not save your caption. Try again.') }
+    } catch { setError('Could not save your post. Try again.') }
     finally { setBusy(false) }
   }
   return <>
@@ -41,7 +42,7 @@ export function PostActions({ post, onDelete, onSave }: { post: WorkoutPost; onD
       </button>
       {panel === 'actions' && <div aria-label="Post options" role="group" className="absolute right-0 top-full z-30 mt-2 w-40 rounded-xl border border-[#373737] bg-[#191919] p-1 shadow-xl">
         <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-[#282828]" onClick={() => {
-          trigger.current?.focus(); setCaption(post.caption); setError(''); setPanel('edit')
+          trigger.current?.focus(); setCaption(post.caption); setShowDetails(post.show_details !== false); setError(''); setPanel('edit')
         }}>Edit post</button>
         <button className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-red-400 hover:bg-[#282828]" onClick={() => {
           trigger.current?.focus(); setPanel(undefined); onDelete()
@@ -52,6 +53,11 @@ export function PostActions({ post, onDelete, onSave }: { post: WorkoutPost; onD
       <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void save() }}>
         <label className="grid gap-2">Caption<textarea className="rounded-xl border border-[#333] bg-[#161616] p-3" rows={3}
           value={caption} disabled={busy} maxLength={FEED_CAPTION_LIMIT} onChange={e => setCaption(e.target.value)} /></label>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" className="size-5 shrink-0 accent-[#e07f5e]" checked={showDetails} disabled={busy}
+            onChange={e => setShowDetails(e.target.checked)} />
+          Show weights and times
+        </label>
         {error && <p role="alert">{error}</p>}
         <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
       </form>

@@ -247,7 +247,7 @@ export function Session() {
     const finishedAt = summary?.finishedAt ?? new Date().toISOString()
     const companions = data.companions.friends.length || data.companions.others ? data.companions : undefined
     const feedPost = data.postToFeed
-      ? buildWorkoutPost(useAppStore.getState().profile.name, { ...log, completedAt: finishedAt }, data.comments)
+      ? buildWorkoutPost(useAppStore.getState().profile.name, { ...log, completedAt: finishedAt }, data.comments, data.showDetails)
       : undefined
     run({
       kind: 'finish',

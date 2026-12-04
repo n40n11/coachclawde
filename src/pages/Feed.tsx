@@ -13,7 +13,7 @@ import { AddFriends } from '../components/shell/social'
 import { Wordmark } from '../components/shared/Wordmark'
 import { Avatar } from '../components/avatar/Avatar'
 import { DEMO_POST } from '../lib/demoAthletes'
-import { editPostCaption, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type WorkoutPost } from '../lib/workoutFeed'
+import { editPost, loadWorkoutPosts, removeWorkoutPost, WORKOUT_POSTS_CHANGED, type PostChanges, type WorkoutPost } from '../lib/workoutFeed'
 import { feedNeedsRefresh, readFeedCache, saveFeedCache } from '../lib/feedCache'
 import { getDeviceShape } from '../lib/deviceShape'
 import { homeScreenContext, suggestsHomeScreenApp } from '../lib/homeScreen'
@@ -72,7 +72,7 @@ function ExamplePost() {
   if (!post) return <FeedNotice>No shared workouts yet.</FeedNotice>
   return <>
     <p className="px-4 pt-4 text-xs font-medium text-[#949494]">Example workout post</p>
-    <WorkoutPostRow post={post} onSave={async caption => setPost({ ...post, caption })} onRemove={() => setConfirm(true)} />
+    <WorkoutPostRow post={post} onSave={async ({ caption, showDetails }) => setPost({ ...post, caption, show_details: showDetails })} onRemove={() => setConfirm(true)} />
     {confirm && <RemovePostDialog onConfirm={() => setPost(null)} onCancel={() => setConfirm(false)} />}
   </>
 }
@@ -129,10 +129,10 @@ function FriendsFeed({ userId, homeScreenApp = false, compact = false }: { userI
     return () => request.abort()
   }, [revision, userId])
 
-  function updatePost(post: WorkoutPost, caption?: string) {
+  function updatePost(post: WorkoutPost, changes?: PostChanges) {
     const posts = result?.posts?.flatMap(item => {
       if (item.author_id !== post.author_id || item.session_id !== post.session_id) return [item]
-      return caption === undefined ? [] : [{ ...item, caption }]
+      return changes === undefined ? [] : [{ ...item, caption: changes.caption, show_details: changes.showDetails }]
     })
     if (posts) {
       saveFeedCache({ userId, fetchedAt: 0, posts })
@@ -200,9 +200,9 @@ function FriendsFeed({ userId, homeScreenApp = false, compact = false }: { userI
           {result?.posts?.length === 0 && <FeedNotice>Workouts you and your friends share will show up here.</FeedNotice>}
           {result?.posts?.map((post) => (
             <WorkoutPostRow key={post.author_id + '/' + post.session_id} post={post}
-              onSave={async caption => {
-                await editPostCaption(post, caption)
-                updatePost(post, caption)
+              onSave={async changes => {
+                await editPost(post, changes)
+                updatePost(post, changes)
               }}
               onRemove={post.author_id === userId ? () => setSelectedPost(post) : undefined} />
           ))}

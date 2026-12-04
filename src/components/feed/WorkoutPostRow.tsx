@@ -6,9 +6,9 @@ import { Avatar } from '../avatar/Avatar'
 import { PostActions } from './PostActions'
 import { SharedWorkoutView } from './SharedWorkoutView'
 import { formatWorkoutTime } from '../../lib/workoutSummary'
-import type { WorkoutPost } from '../../lib/workoutFeed'
+import type { PostChanges, WorkoutPost } from '../../lib/workoutFeed'
 
-export function WorkoutPostRow({ post, onRemove, onSave }: { post: WorkoutPost; onRemove?: () => void; onSave?: (caption: string) => Promise<void> }) {
+export function WorkoutPostRow({ post, onRemove, onSave }: { post: WorkoutPost; onRemove?: () => void; onSave?: (changes: PostChanges) => Promise<void> }) {
   const [open, setOpen] = useState(false)
   const profile = `/athletes/${post.author_id}`
   return (

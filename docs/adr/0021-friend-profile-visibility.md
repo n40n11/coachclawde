@@ -16,8 +16,13 @@ activities as hidden. A profile's activity feed is that athlete's shared workout
 posts; their friend list opens on its own page, split into friends you share and
 everyone else.
 
-Raw workout logs, pain and injury notes, exercise details and private companions
-remain owner-only. See [ADR 0010](0010-health-data-and-safety.md). The database
+A shared workout's summary lists each exercise with its finished set count and,
+unless the author unticks "Show weights and times" (on the finish page, the
+share sheet or Edit post; the last choice is remembered on the device), each
+set's weight, reps or time (`workout_posts.show_details`, migration `0019`).
+
+Raw workout logs, pain and injury notes, other exercise details and private
+companions remain owner-only. See [ADR 0010](0010-health-data-and-safety.md). The database
 returns a fixed set of fields and checks the current friendship on each read.
 
 Avatar headband colours (`profiles.headband`, `athlete_headbands`) are readable
