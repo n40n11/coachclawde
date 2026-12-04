@@ -9,7 +9,7 @@ export function SharedWorkoutView({ post, onClose }: { post: WorkoutPost; onClos
   const [error, setError] = useState(false)
   useEffect(() => {
     let active = true
-    const request = import.meta.env.VITE_DEMO_DATA === 'true' && post.author_id === 'demo'
+    const request = import.meta.env.VITE_DEMO_DATA === 'true' && post.author_id.startsWith('demo')
       ? Promise.resolve({ ...post, date: post.created_at.slice(0, 10), exercises: [{ name: 'Bench press', sets: 3 }] })
       : loadSharedWorkout(post.author_id, post.session_id)
     void request.then(value => { if (active) setSummary(value) }, () => { if (active) setError(true) })

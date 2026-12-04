@@ -10,7 +10,7 @@ import {
   cancelFriendRequest, findAthletes, loadAthleteProfile, requestByUsername, requestFriend, respondFriendRequest,
   type AthleteProfile, type AthleteSearchResult,
 } from '../lib/friends'
-import { DEMO_POST, demoAthleteProfile, friendCountShown } from '../lib/demoAthletes'
+import { demoAthleteProfile, demoProfilePosts, friendCountShown } from '../lib/demoAthletes'
 import { countLabel, friendsLabel, profileAction, showsActivity } from '../lib/athleteProfile'
 import { friendsChanged } from '../lib/socialCache'
 import { loadWorkoutPosts, type WorkoutPost } from '../lib/workoutFeed'
@@ -125,7 +125,7 @@ function ProfilePosts({ id, demo, self }: { id: string; demo: boolean; self: boo
   const [posts, setPosts] = useState<WorkoutPost[] | null>()
   useEffect(() => {
     const request = new AbortController()
-    const load = demo ? Promise.resolve(id === DEMO_POST.author_id ? [DEMO_POST] : []) : loadWorkoutPosts(request.signal, id)
+    const load = demo ? Promise.resolve(demoProfilePosts(id)) : loadWorkoutPosts(request.signal, id)
     void load.then(value => { if (!request.signal.aborted) setPosts(value) },
       () => { if (!request.signal.aborted) setPosts(null) })
     return () => request.abort()
