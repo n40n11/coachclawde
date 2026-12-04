@@ -20,6 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- The app: Sign up opens its /signup page, Log in its /login page. -->
 <link rel="preconnect" href="https://coachclawde.almostprint.com">
+<!-- Averia Libre for the n40n11 mark only: subset to its letters. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Averia+Libre&amp;text=n401&amp;display=swap">
 <style id="fonts">
 @font-face { font-family: "Tiny5"; src: url("assets/fonts/tiny5.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Geist"; src: url("assets/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -82,7 +86,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
   display: grid; place-items: center;
-  padding: max(2rem, env(safe-area-inset-top, 0px)) var(--gutter-r) max(2rem, env(safe-area-inset-bottom, 0px)) var(--gutter);
+  padding: max(2rem, env(safe-area-inset-top, 0px)) var(--gutter-r) max(3.5rem, calc(env(safe-area-inset-bottom, 0px) + 2.5rem)) var(--gutter);
   background: radial-gradient(ellipse min(900px, 140vw) 620px at 50% 0, rgba(217, 119, 86, 0.3), transparent 70%) no-repeat, var(--bg);
   color: var(--ink);
   font: 400 1.0625rem/1.6 var(--font-body);
@@ -154,10 +158,31 @@ p { margin: 0; }
 .hero .tagline { margin-top: 1.15rem; font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
 .hero .ctas { margin-top: 1.6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
+/* --- maker mark --- */
+/* Light spreads out from the pointer: a white pool grows from where it enters,
+   follows it, and shrinks back into the point where it leaves. */
+@property --lr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --glow { syntax: "<number>"; inherits: false; initial-value: 0; }
+.maker {
+  position: fixed; left: 50%; bottom: max(0.9rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  font: 400 0.8125rem/1 "Averia Libre", var(--font-body); letter-spacing: 0.04em;
+}
+.maker a {
+  --lx: 50%; --ly: 50%;
+  display: inline-block; padding: 0.5rem 0.75rem; text-decoration: none;
+  color: var(--ink-2);
+  background: radial-gradient(circle at var(--lx) var(--ly), #fff 0, #fff calc(var(--lr) * 0.55), var(--ink-2) var(--lr));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 4px rgba(255, 214, 180, calc(var(--glow) * 0.9))) drop-shadow(0 0 10px rgba(217, 119, 86, calc(var(--glow) * 0.45)));
+  transition: --lr 650ms var(--ease-out), --glow 650ms var(--ease-out);
+}
+.maker a:hover, .maker a:focus-visible { --lr: 120px; --glow: 1; }
+
 @media (prefers-reduced-motion: reduce) {
   .glyph, .glyph svg, .glyph .bead, .hero h1 { animation: none; }
   .glyph .bead { opacity: 0; }
   .btn { transition: none; }
+  .maker a { transition: --lr 200ms linear, --glow 200ms linear; }
 }
 </style>
 </head>
@@ -323,6 +348,24 @@ p { margin: 0; }
       <a class="btn ghost" href="https://coachclawde.almostprint.com/login">Log in</a>
     </div>
 </main>
+
+<footer class="maker"><a href="https://n40n11.github.io/">n40n11</a></footer>
+<script>
+  // Keep the light's centre on the pointer, so it grows from where the pointer
+  // enters and shrinks back to where it leaves.
+  (() => {
+    const mark = document.querySelector('.maker a');
+    const aim = e => {
+      const b = mark.getBoundingClientRect();
+      mark.style.setProperty('--lx', `${e.clientX - b.left}px`);
+      mark.style.setProperty('--ly', `${e.clientY - b.top}px`);
+    };
+    mark.addEventListener('pointerenter', aim);
+    mark.addEventListener('pointermove', aim);
+    mark.addEventListener('pointerleave', aim);
+    mark.addEventListener('focus', () => { mark.style.setProperty('--lx', '50%'); mark.style.setProperty('--ly', '50%'); });
+  })();
+</script>
 
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 Coach Clawde is a workout app for planning weekly training, following guided sessions, and tracking progress over time.
 
-[Open the app](https://coachclawde.almostprint.com)
+[Website](https://n40n11.github.io/coachclawde/) · [Open the app](https://coachclawde.almostprint.com)
 
 ## Run locally
 

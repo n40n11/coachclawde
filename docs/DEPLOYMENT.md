@@ -333,6 +333,6 @@ pre-filled, the athlete sends it, and pastes the JSON reply back into the app.
 
 ## Legacy bookmarks
 
-The canonical host is `coachclawde.almostprint.com`. Vercel redirects the legacy coachclawde.vercel.app hostname when attached to this project. Preview hosts keep their own deployments. GitHub Pages serves the same redirect for the project root and missing deep links. The Pages workflow requires Pages to be enabled on a public repository.
+The canonical host is `coachclawde.almostprint.com`. Vercel redirects the legacy coachclawde.vercel.app hostname when attached to this project. Preview hosts keep their own deployments. GitHub Pages serves the marketing page (`site/`) at the project root and uses `site/redirect.html` as its 404 page, so missing deep links (old app bookmarks) redirect to the app. The Pages workflow requires Pages to be enabled on a public repository.
 
 After deployment, open an invitation and a sign-in callback through each active alias using a test account. Check a nested GitHub Pages bookmark and a PR preview separately. Confirm additional historical aliases in the hosting dashboard before retiring them.

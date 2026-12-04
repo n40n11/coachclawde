@@ -1,6 +1,8 @@
 name: Website
 
-# Publishes the legacy bookmark redirects to GitHub Pages. One-time setup:
+# Publishes site/ (the marketing page) to GitHub Pages, with site/redirect.html
+# as the 404 page so old app bookmarks under /coachclawde/… reach the app.
+# One-time setup:
 # Settings → Pages → Build and deployment → Source: GitHub Actions.
 on:
   push:
@@ -28,11 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - name: Prepare root and deep-link redirects
+      - name: Add the deep-link redirect as the 404 page
         run: |
-          mkdir pages
-          cp site/redirect.html pages/index.html
-          cp site/redirect.html pages/404.html
+          cp -r site pages
+          mv pages/redirect.html pages/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: pages
