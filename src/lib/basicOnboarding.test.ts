@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basicsFromProfile, needsBasicsForm, profileFromBasics, type BasicAnswers } from './basicOnboarding'
+import { basicsFromProfile, needsBasicsForm, profileFromBasics, toggleGoal, type BasicAnswers } from './basicOnboarding'
 import { ageFromBirthDate } from './dateUtils'
 import { DEFAULT_PROFILE } from './profileData'
 import { buildWeekPlanPrompt } from './promptBuilder'
@@ -125,33 +125,67 @@ describe('gender Other', () => {
 
 describe('the goal question', () => {
   it('records the goal the athlete picks and sets the program goals from it', () => {
-    const fat = profileFromBasics({ ...basics, goal: 'fat-loss' }, now)
+    const fat = profileFromBasics({ ...basics, goals: ['fat-loss'] }, now)
     expect(fat.goal).toMatchObject({ pursuit: 'physique', physique: { change: 'lose-fat' }, statement: 'Lose fat and keep my muscle' })
     expect(fat.goals).toEqual(['Lose fat and keep my muscle'])
     expect(fat.program?.goals).toEqual(['look-great', 'get-fit'])
-    expect(profileFromBasics({ ...basics, goal: 'muscle' }, now).goal).toMatchObject({ pursuit: 'physique', physique: { change: 'build-muscle' } })
-    expect(profileFromBasics({ ...basics, goal: 'strength' }, now).program?.goals).toEqual(['get-strong'])
-    expect(profileFromBasics({ ...basics, goal: 'fitness' }, now).goal?.pursuit).toBe('fitness')
+    expect(profileFromBasics({ ...basics, goals: ['muscle'] }, now).goal).toMatchObject({ pursuit: 'physique', physique: { change: 'build-muscle' } })
+    expect(profileFromBasics({ ...basics, goals: ['strength'] }, now).program?.goals).toEqual(['get-strong'])
+    expect(profileFromBasics({ ...basics, goals: ['fitness'] }, now).goal?.pursuit).toBe('fitness')
   })
 
   it('defaults to all-round strength and a balanced physique, and reads that back', () => {
     const p = profileFromBasics(basics, now)
     expect(p.goal).toMatchObject({ pursuit: 'strength', strength: { kind: 'all-round' }, statement: 'Get stronger and build a balanced physique' })
-    expect(basicsFromProfile({ ...DEFAULT_PROFILE, ...p } as UserProfile, now).goal).toBe('all-round')
+    expect(basicsFromProfile({ ...DEFAULT_PROFILE, ...p } as UserProfile, now).goals).toEqual(['all-round'])
   })
 
   it('reads the picked goal back for re-onboarding', () => {
-    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goal: 'muscle' }, now) } as UserProfile
-    expect(basicsFromProfile(p, now).goal).toBe('muscle')
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goals: ['muscle'] }, now) } as UserProfile
+    expect(basicsFromProfile(p, now).goals).toEqual(['muscle'])
   })
 
   it('maps an older account’s goal onto the closest choice', () => {
     const legacy = goalFromLegacyProfile({ ...DEFAULT_PROFILE, program: { ...DEFAULT_PROFILE.program!, goals: ['look-great'] } })
-    expect(basicsFromProfile({ ...DEFAULT_PROFILE, goal: { ...legacy, physique: { change: 'lose-fat' } } }, now).goal).toBe('fat-loss')
+    expect(basicsFromProfile({ ...DEFAULT_PROFILE, goal: { ...legacy, physique: { change: 'lose-fat' } } }, now).goals).toEqual(['fat-loss'])
+  })
+
+  it('combines several picked goals, led by the first in the list', () => {
+    const p = profileFromBasics({ ...basics, goals: ['fitness', 'strength'] }, now)
+    expect(p.goal).toMatchObject({ pursuit: 'strength', strength: { kind: 'all-round' }, statement: 'Get stronger and get fitter and healthier' })
+    expect(p.goals).toEqual(['Get stronger', 'Get fitter and healthier'])
+    expect(p.program?.goals).toEqual(['get-strong', 'get-fit'])
+  })
+
+  it('treats building muscle and losing fat together as a recomp', () => {
+    const p = profileFromBasics({ ...basics, goals: ['muscle', 'fat-loss'] }, now)
+    expect(p.goal).toMatchObject({ pursuit: 'physique', physique: { change: 'recomp' }, statement: 'Build muscle and lose fat' })
+    expect(p.program?.goals).toEqual(['look-great', 'get-fit'])
+  })
+
+  it('reads several picked goals back for re-onboarding', () => {
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goals: ['strength', 'fitness'] }, now) } as UserProfile
+    expect(basicsFromProfile(p, now).goals).toEqual(['strength', 'fitness'])
+    expect(profileFromBasics(basicsFromProfile(p, now), now, p).goal?.statement).toBe('Get stronger and get fitter and healthier')
+  })
+
+  it('reads a single goal saved before goals were multi-select', () => {
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goals: ['muscle'] }, now) } as UserProfile
+    const old = { ...p, goal: { ...p.goal!, answers: { basic: { ...basics, goal: 'fat-loss' } } } } as UserProfile
+    expect(basicsFromProfile(old, now).goals).toEqual(['fat-loss'])
+  })
+
+  it('toggles goals on and off, keeping "a bit of everything" on its own', () => {
+    expect(toggleGoal(['strength'], 'muscle')).toEqual(['strength', 'muscle'])
+    expect(toggleGoal(['muscle'], 'strength')).toEqual(['strength', 'muscle'])
+    expect(toggleGoal(['strength', 'muscle'], 'strength')).toEqual(['muscle'])
+    expect(toggleGoal(['strength', 'muscle'], 'all-round')).toEqual(['all-round'])
+    expect(toggleGoal(['all-round'], 'fitness')).toEqual(['fitness'])
+    expect(toggleGoal(['fitness'], 'fitness')).toEqual(['all-round'])
   })
 
   it('gives Claude the picked goal in the plan prompt', () => {
-    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goal: 'muscle' }, now) } as UserProfile
+    const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goals: ['muscle'] }, now) } as UserProfile
     expect(buildWeekPlanPrompt(['Mon'], '', 60, undefined, now, p, [], now)).toMatch(/"goal": "Build muscle"/)
   })
 })

@@ -14,7 +14,7 @@ import { FixedLayer } from '../components/layout/FixedLayer'
 import { AiProviderChoices } from '../components/ai/AiProviderPicker'
 import { aiProviderOf, withAiProvider, type AiProvider } from '../lib/aiProvider'
 import {
-  ACTIVITY_LABEL, GOAL_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, needsBasicsForm, profileFromBasics,
+  ACTIVITY_LABEL, GOAL_LABEL, PUSH_UP_LABEL, WHERE_LABEL, basicsFromProfile, chosenGoals, needsBasicsForm, profileFromBasics, toggleGoal,
   type ActivityLevel, type BasicAnswers, type GoalChoice, type TrainWhere,
 } from '../lib/basicOnboarding'
 import { useSettingsStore } from '../store/useSettingsStore'
@@ -197,9 +197,9 @@ function BasicsForm({ a, set, activityChosen, onActivity, tried, returning, aiCh
           <TextInput id="ob-name" autoComplete="given-name" autoCapitalize="words" value={a.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your name" />
         </div>
 
-        <ChoiceGroup legend="What’s your main goal?" legendClassName={GROUP_LEGEND} className="flex flex-wrap gap-2">
+        <ChoiceGroup legend={<>What are your goals? <span className="font-normal">Pick any.</span></>} legendClassName={GROUP_LEGEND} className="flex flex-wrap gap-2">
           {(Object.keys(GOAL_LABEL) as GoalChoice[]).map((v) => (
-            <Chip key={v} name="ob-goal" value={v} on={(a.goal ?? 'all-round') === v} onClick={() => set({ goal: v })}>{GOAL_LABEL[v]}</Chip>
+            <Chip key={v} type="checkbox" name="ob-goal" value={v} on={chosenGoals(a).includes(v)} onClick={() => set({ goals: toggleGoal(chosenGoals(a), v) })}>{GOAL_LABEL[v]}</Chip>
           ))}
         </ChoiceGroup>
 

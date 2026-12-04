@@ -9,6 +9,7 @@ export type GoalChoice = 'all-round' | 'strength' | 'muscle' | 'fat-loss' | 'fit
 
 export interface BasicAnswers {
   name: string
+  goals?: GoalChoice[]
   goal?: GoalChoice
   sex?: 'male' | 'female' | 'other'
   age?: number
@@ -72,6 +73,42 @@ function goalChoiceOf(goal: GoalProfile | undefined): GoalChoice {
   return 'all-round'
 }
 
+const GOAL_ORDER = Object.keys(GOAL_LABEL) as GoalChoice[]
+
+export function toggleGoal(goals: GoalChoice[], v: GoalChoice): GoalChoice[] {
+  if (v === 'all-round') return ['all-round']
+  const next = goals.includes(v) ? goals.filter((g) => g !== v) : [...goals.filter((g) => g !== 'all-round'), v]
+  return next.length ? GOAL_ORDER.filter((g) => next.includes(g)) : ['all-round']
+}
+
+export function chosenGoals(a: Pick<BasicAnswers, 'goals' | 'goal'>): GoalChoice[] {
+  const picked = a.goals?.length ? a.goals : a.goal ? [a.goal] : []
+  const ordered = GOAL_ORDER.filter((g) => picked.includes(g))
+  if (!ordered.length || ordered.includes('all-round')) return ['all-round']
+  return ordered
+}
+
+function joinStatements(parts: string[]): string {
+  const lower = parts.map((s, i) => (i ? s[0].toLowerCase() + s.slice(1) : s))
+  return lower.length < 2 ? lower.join('') : `${lower.slice(0, -1).join(', ')} and ${lower[lower.length - 1]}`
+}
+
+function combineGoals(choices: GoalChoice[]): { statement: string; statements: string[]; goals: ProgramGoal[]; shape: Pick<GoalProfile, 'pursuit' | 'strength' | 'physique'> } {
+  const picked = choices.map((c) => GOAL[c])
+  const recomp = choices.includes('muscle') && choices.includes('fat-loss')
+  const parts = recomp
+    ? choices.filter((c) => c !== 'fat-loss').map((c) => (c === 'muscle' ? 'Build muscle and lose fat' : GOAL[c].statement))
+    : picked.map((g) => g.statement)
+  const lead = picked[0].shape
+  const shape = recomp && lead.pursuit === 'physique' ? { pursuit: 'physique' as const, physique: { change: 'recomp' as const } } : lead
+  return {
+    statement: joinStatements(parts),
+    statements: picked.map((g) => g.statement),
+    goals: [...new Set(picked.flatMap((g) => g.goals))],
+    shape,
+  }
+}
+
 export function birthDateFromAge(age: number, now: Date): string {
   return `${now.getFullYear() - age}-01-01`
 }
@@ -86,12 +123,16 @@ export const injuryLines = (text: string) => text.split(/\n+/).map((l) => l.trim
 export function basicsFromProfile(p: UserProfile, now: Date): BasicAnswers {
   const stored = (p.goal?.answers as { basic?: BasicAnswers } | undefined)?.basic
   const body = { heightCm: p.heightCm || undefined, weightKg: p.weightKg || undefined }
-  if (stored) return { ...stored, ...body, goal: stored.goal ?? goalChoiceOf(p.goal), sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
+  if (stored) {
+    const { goal: legacy, ...rest } = stored
+    const goals = stored.goals?.length || legacy ? chosenGoals(stored) : [goalChoiceOf(p.goal)]
+    return { ...rest, ...body, goals, sex: stored.sex ?? 'other', name: p.name, injuries: p.injuries.join('\n') }
+  }
   const born = p.birthDate ? Number(p.birthDate.slice(0, 4)) : undefined
   const f = p.program?.facilities ?? []
   return {
     name: p.name,
-    goal: goalChoiceOf(p.goal),
+    goals: [goalChoiceOf(p.goal)],
     sex: p.sex,
     age: born ? now.getFullYear() - born : undefined,
     ...body,
@@ -118,7 +159,8 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
   const removed = (prev?.injuries ?? []).filter((i) => !injuries.includes(i))
   const pastInjuries = [...new Set([...(prev?.goal?.health.pastInjuries ?? []), ...removed])]
 
-  const picked = GOAL[a.goal ?? 'all-round']
+  const choices = chosenGoals(a)
+  const picked = combineGoals(choices)
   const goal: GoalProfile = {
     version: 1,
     origin: 'onboarding',
@@ -140,7 +182,7 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
     ...(prev?.goal?.askedDeferred ? { askedDeferred: prev.goal.askedDeferred } : {}),
     ...(prev?.goal?.checkInsOff ? { checkInsOff: true } : {}),
     migrated: true,
-    answers: { basic: a },
+    answers: { basic: { ...a, goals: choices } },
     createdAt: prev?.goal?.createdAt ?? ts,
     updatedAt: ts,
   }
@@ -159,7 +201,7 @@ export function profileFromBasics(a: BasicAnswers, now: Date, previous?: UserPro
     weightKg: a.weightKg ?? prev?.weightKg ?? 0,
     birthDate: a.age && a.age > 0 && a.age < 120 ? birthDateFromAge(a.age, now) : prev?.birthDate,
     goal,
-    goals: [picked.statement],
+    goals: picked.statements,
     experienceLevel: goal.starting.level,
     fitnessBackground: background,
     injuries,

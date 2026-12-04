@@ -92,16 +92,21 @@ describe('recommendPrograms', () => {
   })
 
   it('leans towards the main goal picked at onboarding', () => {
-    expect(top(athlete({ goal: 'muscle' }))).toBe('fierce5')
-    expect(top(athlete({ goal: 'strength' }))).toBe('gzclp')
-    expect(top(athlete({ goal: 'muscle', activity: '3x+' }), 4)).toBe('gbr')
-    expect(top(athlete({ goal: 'strength', activity: '3x+' }), 4)).toBe('gzclp')
-    const [best] = recommendPrograms(athlete({ goal: 'fat-loss' }), { now })
+    expect(top(athlete({ goals: ['muscle'] }))).toBe('fierce5')
+    expect(top(athlete({ goals: ['strength'] }))).toBe('gzclp')
+    expect(top(athlete({ goals: ['muscle'], activity: '3x+' }), 4)).toBe('gbr')
+    expect(top(athlete({ goals: ['strength'], activity: '3x+' }), 4)).toBe('gzclp')
+    const [best] = recommendPrograms(athlete({ goals: ['fat-loss'] }), { now })
     expect(best.reasons).toContain('Built for your goal: keeping muscle while you lose fat')
   })
 
+  it('leans towards the first of several goals that a program is built for', () => {
+    expect(top(athlete({ goals: ['muscle', 'fitness'] }))).toBe('fierce5')
+    expect(top(athlete({ goals: ['strength', 'muscle'] }))).toBe('gzclp')
+  })
+
   it('never picks a custom split over a proven program', () => {
-    const variants = [athlete(), athlete({ activity: '3x+', goal: 'muscle' }), athlete({ activity: '3x+', goal: 'strength' }), athlete({ goal: 'all-round', activity: '3x+' })]
+    const variants = [athlete(), athlete({ activity: '3x+', goals: ['muscle'] }), athlete({ activity: '3x+', goals: ['strength'] }), athlete({ goals: ['all-round'], activity: '3x+' })]
     for (const p of variants) {
       const fits = recommendPrograms(p, { now })
       const custom = fits.findIndex((f) => f.program.custom)

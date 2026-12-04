@@ -1,6 +1,6 @@
 import type { DayOfWeek, LoggedSession, PlannedExercise, PlannedSet, PlannedSession, RoutineItem, UserProfile, WeekPlan } from '../types'
 import { PROGRAM_FIT, STARTING_RESERVE_REPS, TRAINING_MAX_LOOKBACK_DAYS, TRAINING_MAX_PCT, WARMUP_RAMP } from './coachingConfig'
-import { basicsFromProfile, type ActivityLevel, type GoalChoice } from './basicOnboarding'
+import { basicsFromProfile, chosenGoals, type ActivityLevel, type GoalChoice } from './basicOnboarding'
 import { ageFromBirthDate } from './dateUtils'
 import { liftKey } from './prComputations'
 import { PROGRAM_LIBRARY, programById, type ProgramFocus, type ProgramKit, type ProgramTemplate, type TemplateExercise } from './programLibrary'
@@ -61,7 +61,7 @@ export function recommendPrograms(profile: UserProfile, opts: { days?: number; n
   const age = ageFromBirthDate(profile.birthDate, opts.now ?? new Date())
   const conservative = isCareful(profile)
   const careful = conservative || (age ?? 0) >= PROGRAM_FIT.carefulAge
-  const wants = GOAL_FOCUS[basicsFromProfile(profile, opts.now ?? new Date()).goal ?? 'all-round']
+  const wants = chosenGoals(basicsFromProfile(profile, opts.now ?? new Date())).map((g) => GOAL_FOCUS[g]).find(Boolean)
   const F = PROGRAM_FIT
 
   return PROGRAM_LIBRARY
