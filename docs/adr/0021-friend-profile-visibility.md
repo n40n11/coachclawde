@@ -13,8 +13,8 @@ request status, and how many workouts they have finished (a count, no dates or
 titles). Only athletes who share a mutual friend can start a request, or someone
 who found them by username. Until they are friends, the profile shows their
 activities as hidden. A profile's activity feed is that athlete's shared workout
-posts; their friend list opens on its own page, split into friends you share and
-everyone else.
+posts; their friend list opens on its own page, with you first (marked "You"),
+then friends you share, then everyone else.
 
 A shared workout's summary lists each exercise with its finished set count and,
 unless the author unticks "Show weights and times" (on the finish page, the
