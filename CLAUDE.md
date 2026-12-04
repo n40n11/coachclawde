@@ -5,10 +5,10 @@ This repo is a workout tracking PWA. Claude generates personalised weekly workou
 ## Onboarding
 
 Onboarding happens entirely in the app, as one short form
-(`src/lib/basicOnboarding.ts`): name, main goal (a bit of everything, get
-stronger, build muscle, lose fat, or feel fitter and healthier; "a bit of
-everything" means all-round strength and a balanced physique, and is the
-default), gender, age, height, weight, how many
+(`src/lib/basicOnboarding.ts`): name, goals (pick any of get stronger, build
+muscle, lose fat, or feel fitter and healthier, or "a bit of everything",
+which stands alone, means all-round strength and a balanced physique, and is
+the default), gender, age, height, weight, how many
 press-ups they can do in one go (a rough strength estimate until lifts are
 logged), how active they are now,
 where they train (gym, home weights, bodyweight), injuries (plus one

@@ -166,6 +166,7 @@ describe('the goal question', () => {
   it('reads several picked goals back for re-onboarding', () => {
     const p = { ...DEFAULT_PROFILE, ...profileFromBasics({ ...basics, goals: ['strength', 'fitness'] }, now) } as UserProfile
     expect(basicsFromProfile(p, now).goals).toEqual(['strength', 'fitness'])
+    expect(profileFromBasics(basicsFromProfile(p, now), now, p).goal?.statement).toBe('Get stronger and get fitter and healthier')
   })
 
   it('reads a single goal saved before goals were multi-select', () => {
