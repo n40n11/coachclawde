@@ -45,6 +45,7 @@ function FriendsOf({ id, userId }: { id: string; userId?: string }) {
           <Link className="flex min-h-11 items-center gap-3 py-2" to={`/athletes/${friend.id}`}>
             <Avatar accountId={friend.id} size={32} />
             <span className="min-w-0 wrap-anywhere">{friend.name}</span>
+            {friend.you && <span className="text-sm text-[#949494]">You</span>}
             {friend.mutual && <span className="text-sm text-[#949494]">Mutual</span>}
           </Link>
         </li>

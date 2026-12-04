@@ -17,11 +17,12 @@ it('names the mutual friend count only when there are mutual friends', () => {
   expect(mutualLabel(0)).toBe('')
 })
 
-it('lists friends you share first, each marked mutual, then everyone else, leaving you out', () => {
+it('lists you first, marked as you, then friends you share, each marked mutual, then everyone else', () => {
   expect(markMutualFriends([sam, me, jo, alex], [alex, jo], 'me')).toEqual([
-    { ...jo, mutual: true }, { ...alex, mutual: true }, { ...sam, mutual: false },
+    { ...me, mutual: false, you: true },
+    { ...jo, mutual: true, you: false }, { ...alex, mutual: true, you: false }, { ...sam, mutual: false, you: false },
   ])
-  expect(markMutualFriends([alex], [], 'me')).toEqual([{ ...alex, mutual: false }])
+  expect(markMutualFriends([alex], [], 'me')).toEqual([{ ...alex, mutual: false, you: false }])
 })
 
 it('offers to add a stranger, shows a sent request as pending and asks you to answer an incoming one', () => {

@@ -13,8 +13,12 @@ export function mutualLabel(mutual: number): string {
 
 export function markMutualFriends(friends: AthleteSummary[], ownFriends: AthleteSummary[], selfId?: string) {
   const own = new Set(ownFriends.map(friend => friend.id))
-  const listed = friends.filter(friend => friend.id !== selfId).map(friend => ({ ...friend, mutual: own.has(friend.id) }))
-  return [...listed.filter(friend => friend.mutual), ...listed.filter(friend => !friend.mutual)]
+  const listed = friends.map(friend => ({ ...friend, mutual: own.has(friend.id), you: friend.id === selfId }))
+  return [
+    ...listed.filter(friend => friend.you),
+    ...listed.filter(friend => !friend.you && friend.mutual),
+    ...listed.filter(friend => !friend.you && !friend.mutual),
+  ]
 }
 
 export function profileAction(relation: AthleteProfile['relation'] | undefined): ProfileAction {
