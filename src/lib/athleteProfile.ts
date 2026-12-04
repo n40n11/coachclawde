@@ -7,9 +7,8 @@ export function countLabel(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-export function friendsLabel(friends: number, mutual: number): string {
-  const label = countLabel(friends, 'friend')
-  return mutual > 0 ? `${label} · ${mutual} mutual` : label
+export function mutualLabel(mutual: number): string {
+  return mutual > 0 ? `${mutual} mutual` : ''
 }
 
 export function splitFriends(friends: AthleteSummary[], ownFriends: AthleteSummary[], selfId?: string) {

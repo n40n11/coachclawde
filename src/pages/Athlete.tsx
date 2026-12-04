@@ -11,7 +11,7 @@ import {
   type AthleteProfile, type AthleteSearchResult,
 } from '../lib/friends'
 import { demoAthleteProfile, demoProfilePosts, friendCountShown } from '../lib/demoAthletes'
-import { countLabel, friendsLabel, profileAction, showsActivity } from '../lib/athleteProfile'
+import { countLabel, mutualLabel, profileAction, showsActivity } from '../lib/athleteProfile'
 import { friendsChanged } from '../lib/socialCache'
 import { loadWorkoutPosts, type WorkoutPost } from '../lib/workoutFeed'
 import { useSocialList } from '../hooks/useSocialList'
@@ -53,7 +53,8 @@ function Athlete({ id, username, userId }: { id: string; username: string | null
   const current = relation ?? profile?.relation ?? discovered?.relation
   const name = profile?.name ?? discovered?.name
   const friendCount = profile && friendCountShown(profile, ownFriends)
-  const friendsText = profile && friendsLabel(friendCount!, profile.mutual_friend_count)
+  const mutual = profile ? mutualLabel(profile.mutual_friend_count) : ''
+  const friendsText = profile && <>{countLabel(friendCount!, 'friend')}{mutual && <span className="text-[#949494]"> {mutual}</span>}</>
   return <>
     <PageHeader title="Athlete profile" onBack={() => location.key === 'default' ? navigate('/') : navigate(-1)} />
     <div className="space-y-4 p-4 pb-tabbar">
