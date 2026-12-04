@@ -9,7 +9,12 @@ friend lists, activity counts by workout date, and the date, title and duration
 of every completed workout. Captions and companions come from the shared
 workout post, when one exists. An athlete with a mutual friend or a pending
 request can see the other person's name, friend count, mutual-friend count and
-request status. Only athletes who share a mutual friend can start a request.
+request status, and how many workouts they have finished (a count, no dates or
+titles). Only athletes who share a mutual friend can start a request, or someone
+who found them by username. Until they are friends, the profile shows their
+activities as hidden. A profile's activity feed is that athlete's shared workout
+posts; their friend list opens on its own page, split into friends you share and
+everyone else.
 
 Raw workout logs, pain and injury notes, exercise details and private companions
 remain owner-only. See [ADR 0010](0010-health-data-and-safety.md). The database

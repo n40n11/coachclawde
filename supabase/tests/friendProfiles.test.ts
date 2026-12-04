@@ -37,6 +37,8 @@ beforeAll(async () => {
   if (existsSync(summary)) await db.exec(readFileSync(summary, 'utf8'))
   const usernames = new URL('../migrations/0016_athlete_usernames.sql', import.meta.url)
   if (existsSync(usernames)) await db.exec(readFileSync(usernames, 'utf8'))
+  const workoutCounts = new URL('../migrations/0018_profile_workout_counts.sql', import.meta.url)
+  if (existsSync(workoutCounts)) await db.exec(readFileSync(workoutCounts, 'utf8'))
 }, 30_000)
 
 beforeEach(async () => {
@@ -101,7 +103,7 @@ it('allows requests only through a mutual friend and creates a friendship only o
 
   await signIn(sam)
   expect(await value('public.athlete_profile($1)', jo)).toEqual({
-    id: jo, name: 'Jo', friend_count: 1, mutual_friend_count: 1, relation: 'none',
+    id: jo, name: 'Jo', friend_count: 1, mutual_friend_count: 1, relation: 'none', workout_count: 0,
   })
   expect((await db.query('select * from public.athlete_friends($1)', [jo])).rows).toEqual([])
   expect((await db.query('select * from public.athlete_workouts($1)', [jo])).rows).toEqual([])
@@ -164,6 +166,27 @@ it('pages every completed workout for direct friends and keeps private health fi
     .toEqual([{ date: new Date('2026-11-01'), count: 2 }])
   await db.query('delete from public.feed_friends where user_a = $1 and user_b = $2', [alex, sam])
   expect((await workouts(alex)).rows).toEqual([])
+})
+
+it('counts finished workouts on a profile for anyone who can see it, and never drafts or skips', async () => {
+  await db.exec(`
+    insert into public.logged_sessions (user_id, id, date, type, status, session) values
+      ('${jo}', 'one', '2026-11-01', 'weights', 'complete', '{}'),
+      ('${jo}', 'two', '2026-11-02', 'weights', 'complete', '{}'),
+      ('${jo}', 'draft', '2026-11-03', 'weights', 'in-progress', '{}'),
+      ('${jo}', 'missed', '2026-11-04', 'weights', 'skipped', '{}');
+  `)
+  await connect(alex, sam)
+  await connect(alex, jo)
+  await signIn(jo)
+  expect(await value("(public.athlete_profile($1)->>'workout_count')::int", jo)).toBe(2)
+  await signIn(alex)
+  expect(await value("(public.athlete_profile($1)->>'workout_count')::int", jo)).toBe(2)
+  await signIn(sam)
+  expect(await value("public.athlete_profile($1)->>'relation'", jo)).toBe('none')
+  expect(await value("(public.athlete_profile($1)->>'workout_count')::int", jo)).toBe(2)
+  await signIn(remy)
+  expect(await value('public.athlete_profile($1)', jo)).toBeNull()
 })
 
 it('shows shared exercise totals to current friends and lets only the author edit the caption', async () => {

@@ -1,5 +1,5 @@
 import { useAuth } from '../auth/AuthProvider'
-import { FriendCount } from '../components/shell/social'
+import { FriendCount, WorkoutCount } from '../components/shell/social'
 import { Activity, Clock, Settings, TrendingUp } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { HeaderIconLink, PageHeader } from '../components/layout/PageHeader'
@@ -26,7 +26,7 @@ export function You() {
         }
         below={
           <>
-            <div className="px-4 text-sm text-[#e39479]"><FriendCount key={user?.id} userId={user?.id} /></div>
+            <div className="flex gap-2 px-4 text-sm text-[#e39479]"><FriendCount key={user?.id} userId={user?.id} /><span aria-hidden className="text-[#949494]">·</span><WorkoutCount /></div>
             <nav aria-label="You" className="grid grid-cols-3 px-4">
               {sections.map(({ to, label, icon: Icon }) => (
                 <NavLink
