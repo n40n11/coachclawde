@@ -246,3 +246,13 @@ export async function changeUsername(userId: string, username: string) {
   if (error?.code === '23505') throw new Error('That username is already taken.')
   if (error) throw new Error('Could not save your username.')
 }
+
+export function searchPrefix(query: string): string {
+  return query.trim().replace(/^@/, '').toLowerCase()
+}
+
+export function matchingFriends(friends: AthleteSummary[] | undefined, query: string): AthleteSummary[] {
+  const prefix = searchPrefix(query)
+  if (Array.from(prefix).length < 2) return []
+  return (friends ?? []).filter(friend => friend.name.toLowerCase().includes(prefix))
+}

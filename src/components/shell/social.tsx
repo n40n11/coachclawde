@@ -1,4 +1,4 @@
-import { findAthletes, requestByUsername, type AthleteSearchResult } from '../../lib/friends'
+import { findAthletes, matchingFriends, requestByUsername, searchPrefix, type AthleteSearchResult, type AthleteSummary } from '../../lib/friends'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserRoundPlus } from 'lucide-react'
@@ -22,7 +22,9 @@ export function FriendSearchPage() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const { notice, invite } = useInviteLink(user?.id)
-  const prefix = query.trim().replace(/^@/, '').toLowerCase()
+  const { rows: friends } = useSocialList('friends', user?.id)
+  const prefix = searchPrefix(query)
+  const friendMatches = matchingFriends(friends, query)
   return <>
     <SocialHeader title="Add friends" />
     <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
@@ -32,7 +34,10 @@ export function FriendSearchPage() {
       </label>
       {!user && import.meta.env.VITE_DEMO_DATA === 'true' && <p className="text-sm text-[#a8a29e]">This preview searches demo athletes only. Try Alex or Sam.</p>}
       {prefix && (Array.from(prefix).length >= 2
-        ? <SearchResults key={user?.id + '/' + prefix} prefix={prefix} signedIn={!!user} />
+        ? <>
+          {friendMatches.length > 0 && <FriendMatches friends={friendMatches} />}
+          <SearchResults key={user?.id + '/' + prefix} prefix={prefix} signedIn={!!user} heading={friendMatches.length > 0} />
+        </>
         : <p role="status" className="text-sm text-[#a8a29e]">Enter at least two characters.</p>)}
       <div className="border-t border-[#292929] pt-4">
         <Button size="sm" onClick={() => void invite()}>Invite a friend</Button>
@@ -42,7 +47,20 @@ export function FriendSearchPage() {
   </>
 }
 
-function SearchResults({ prefix, signedIn }: { prefix: string; signedIn: boolean }) {
+function FriendMatches({ friends }: { friends: AthleteSummary[] }) {
+  return <section aria-label="Your friends">
+    <h2 className="text-sm font-semibold text-[#a8a29e]">Your friends</h2>
+    <ul className="divide-y divide-[#292929]">{friends.map(friend =>
+      <li key={friend.id}><Link to={`/athletes/${friend.id}`} className="flex items-center gap-3 py-3">
+        <Avatar accountId={friend.id} size={36} />
+        <strong className="min-w-0 flex-1 truncate">{friend.name}</strong>
+        <span className="text-sm text-[#a8a29e]">Friends</span>
+      </Link></li>
+    )}</ul>
+  </section>
+}
+
+function SearchResults({ prefix, signedIn, heading }: { prefix: string; signedIn: boolean; heading: boolean }) {
   const [rows, setRows] = useState<AthleteSearchResult[]>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
@@ -69,9 +87,10 @@ function SearchResults({ prefix, signedIn }: { prefix: string; signedIn: boolean
   }
   if (!signedIn && !demo) return <p>Connect your account to find athletes.</p>
   return <section aria-label="Search results">
+    {heading && <h2 className="mt-2 text-sm font-semibold text-[#a8a29e]">Add new friends</h2>}
     {error && <p role="alert">{error} <button className="underline" onClick={() => setAttempt(n => n + 1)}>Retry search</button></p>}
     {!rows && !error && <p role="status">Searching…</p>}
-    {rows?.length === 0 && <p role="status">No matching athletes.</p>}
+    {rows?.length === 0 && <p role="status">{heading ? 'No one else matches.' : 'No matching athletes.'}</p>}
     {rows?.map(row => <div key={row.id} className="flex items-center gap-3 border-b border-[#292929] py-3">
       <Link to={`/athletes/${row.id}?username=${encodeURIComponent(row.username)}`} className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar accountId={row.id} size={36} />
