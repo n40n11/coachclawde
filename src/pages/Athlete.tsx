@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ChevronRight, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/avatar/Avatar'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -66,19 +66,15 @@ function Athlete({ id, username, userId }: { id: string; username: string | null
           <div className="min-w-0">
             <h2 className="wrap-anywhere text-lg font-semibold">{name}</h2>
             {discovered && <p className="text-sm text-[#a8a29e]">@{discovered.username}</p>}
+            {profile && <p className="flex flex-wrap gap-x-2 text-sm text-[#e39479]">
+              {showsActivity(current)
+                ? <Link to={current === 'self' ? '/you/friends' : `/athletes/${id}/friends`} state={{ name }} className="hover:underline">{friendsText}</Link>
+                : <span>{friendsText}</span>}
+              <span aria-hidden className="text-[#949494]">·</span>
+              <span>{countLabel(profile.workout_count, 'workout')}</span>
+            </p>}
           </div>
         </div>
-        {profile && <div className="grid grid-cols-2 gap-2">
-          <p className="flex min-h-12 items-center rounded-xl border border-[#292929] px-3 text-sm font-medium">
-            {countLabel(profile.workout_count, 'workout')}
-          </p>
-          {showsActivity(current)
-            ? <Link to={current === 'self' ? '/you/friends' : `/athletes/${id}/friends`} state={{ name }}
-              className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[#292929] px-3 text-sm font-medium text-[#e39479] hover:bg-[#1c1c1c]">
-              {friendsText}<ChevronRight size={16} aria-hidden className="shrink-0" />
-            </Link>
-            : <p className="flex min-h-12 items-center rounded-xl border border-[#292929] px-3 text-sm font-medium">{friendsText}</p>}
-        </div>}
         <FriendAction id={id} userId={userId} relation={current} demo={demo} discovered={discovered}
           onChange={setRelation} />
         <section aria-labelledby="activities-heading" className="-mx-4 border-t border-[#252525]">
