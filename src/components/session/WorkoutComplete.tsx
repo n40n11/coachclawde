@@ -5,7 +5,7 @@ import { ClawdeMark } from '../shared/ClawdeMark'
 import { ConfirmDialog } from '../shared/ConfirmDialog'
 import { WorkoutCompanionPicker } from '../feed/WorkoutCompanionPicker'
 import { useModal } from '../../hooks/useModal'
-import { useUnits } from '../../store/useSettingsStore'
+import { useSettingsStore, useUnits } from '../../store/useSettingsStore'
 import { toWeight } from '../../lib/units'
 import { formatSessionDate } from '../../lib/dateUtils'
 import { formatElapsed, formatVolume, type WorkoutSummary } from '../../lib/workoutSummary'
@@ -18,6 +18,7 @@ export interface SessionCompleteData {
   comments: string
   companions: WorkoutCompanions
   postToFeed: boolean
+  showDetails: boolean
 }
 
 interface WorkoutCompleteProps {
@@ -38,6 +39,8 @@ export function WorkoutComplete({ initialExertion, summary, userId, onSave, onFi
   const [exertion, setExertion] = useState(initialExertion)
   const [comments, setComments] = useState('')
   const [postToFeed, setPostToFeed] = useState(true)
+  const showDetails = useSettingsStore((s) => s.shareSetDetails)
+  const setShowDetails = useSettingsStore((s) => s.setShareSetDetails)
   const [companions, setCompanions] = useState<WorkoutCompanions>({ friends: [], others: '' })
   const unit = useUnits().weight
   const posting = !!userId && postToFeed
@@ -49,6 +52,7 @@ export function WorkoutComplete({ initialExertion, summary, userId, onSave, onFi
       comments: comments.trim(),
       companions: { ...companions, others: companions.others.trim() },
       postToFeed: posting,
+      showDetails,
     })
     onFinish()
   }
@@ -126,6 +130,17 @@ export function WorkoutComplete({ initialExertion, summary, userId, onSave, onFi
                 <span>
                   <span id="wc-post-label" className="block text-sm font-semibold text-[#f5f5f0]">Post to feed</span>
                   <span id="wc-post-description" className="block text-sm text-[#a39e98]">Friends can see this workout summary, your comments, and who you worked out with on Home.</span>
+                </span>
+              </label>
+            )}
+            {posting && (
+              <label className="flex min-h-12 items-start gap-3 rounded-2xl border border-[#333] bg-[#121211] p-3">
+                <input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)}
+                  aria-labelledby="wc-details-label" aria-describedby="wc-details-description"
+                  className="mt-0.5 size-5 shrink-0 accent-[#e07f5e]" />
+                <span>
+                  <span id="wc-details-label" className="block text-sm font-semibold text-[#f5f5f0]">Show weights and times</span>
+                  <span id="wc-details-description" className="block text-sm text-[#a39e98]">Friends see what you lifted or held in each set.</span>
                 </span>
               </label>
             )}

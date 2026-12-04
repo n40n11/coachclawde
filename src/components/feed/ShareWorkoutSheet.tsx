@@ -5,6 +5,7 @@ import { FEED_CAPTION_LIMIT, publishWorkout, workoutPostDetails } from '../../li
 import { formatWorkoutTime } from '../../lib/workoutSummary'
 import { WorkoutCompanionPicker } from './WorkoutCompanionPicker'
 import type { LoggedSession, WorkoutCompanions } from '../../types'
+import { useSettingsStore } from '../../store/useSettingsStore'
 
 interface ShareWorkoutSheetProps {
   userId: string
@@ -18,6 +19,8 @@ export function ShareWorkoutSheet({ userId, authorName, workout, onClose, onPubl
   const [caption, setCaption] = useState('')
   const [companions, setCompanions] = useState<WorkoutCompanions>({ friends: workout.companions?.friends ?? [], others: '' })
   const [posting, setPosting] = useState(false)
+  const showDetails = useSettingsStore((s) => s.shareSetDetails)
+  const setShowDetails = useSettingsStore((s) => s.setShareSetDetails)
   const [error, setError] = useState('')
   const { title, durationSeconds } = workoutPostDetails(workout)
   const close = () => { if (!posting) onClose() }
@@ -28,7 +31,7 @@ export function ShareWorkoutSheet({ userId, authorName, workout, onClose, onPubl
     setPosting(true)
     setError('')
     try {
-      await publishWorkout(userId, authorName, workout, caption, companions)
+      await publishWorkout(userId, authorName, workout, caption, companions, showDetails)
       onPublished()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not share this workout.')
@@ -55,6 +58,11 @@ export function ShareWorkoutSheet({ userId, authorName, workout, onClose, onPubl
             className="w-full resize-y rounded-xl border border-[#333] bg-[#161616] px-3 py-2.5 text-base font-normal" />
         </label>
         <WorkoutCompanionPicker userId={userId} value={companions} onChange={setCompanions} />
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[#f5f5f0]">
+          <input type="checkbox" checked={showDetails} onChange={(e) => setShowDetails(e.target.checked)}
+            className="size-5 shrink-0 accent-[#e07f5e]" />
+          Show weights and times
+        </label>
         <p role="alert" className="empty:hidden text-sm text-red-400">{error}</p>
         <Button type="submit" loading={posting} fullWidth>Post to feed</Button>
       </form>

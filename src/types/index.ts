@@ -290,7 +290,7 @@ export interface LoggedSession {
   painNotes?: string;
   generalNotes?: string;
   companions?: WorkoutCompanions;
-  feedPost?: { authorName: string; title: string; durationSeconds: number | null; caption: string };
+  feedPost?: { authorName: string; title: string; durationSeconds: number | null; caption: string; showDetails?: boolean };
   weekReflection?: WeekReflection;
   rpe?: number;
   outcome?: SessionOutcome;

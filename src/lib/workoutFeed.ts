@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { formatWeight, type WeightUnit } from './units'
 import type { LoggedSession, WorkoutCompanions } from '../types'
 
 export interface WorkoutPost {
@@ -11,6 +12,7 @@ export interface WorkoutPost {
   created_at: string
   worked_out_with: string
   tagged_friends: WorkoutCompanions['friends']
+  show_details?: boolean
 }
 
 interface Friendship {
@@ -37,7 +39,7 @@ function client() {
 
 export async function loadWorkoutPosts(signal: AbortSignal, authorId?: string): Promise<WorkoutPost[]> {
   const posts = client().from('workout_posts')
-    .select('author_id, session_id, author_name, title, caption, duration_seconds, created_at, worked_out_with, tagged_friends')
+    .select('author_id, session_id, author_name, title, caption, duration_seconds, created_at, worked_out_with, tagged_friends, show_details')
   const { data, error } = await (authorId ? posts.eq('author_id', authorId) : posts)
     .order('created_at', { ascending: false }).order('author_id').order('session_id')
     .limit(50).abortSignal(signal)
@@ -56,16 +58,34 @@ export function workoutPostDetails(session: LoggedSession) {
   }
 }
 
-export function buildWorkoutPost(authorName: string, session: LoggedSession, caption: string): NonNullable<LoggedSession['feedPost']> {
+export function buildWorkoutPost(authorName: string, session: LoggedSession, caption: string, showDetails = true): NonNullable<LoggedSession['feedPost']> {
   return {
     ...workoutPostDetails(session),
     authorName: authorName.trim().slice(0, 100) || 'Athlete',
     caption: caption.trim().slice(0, FEED_CAPTION_LIMIT),
+    showDetails,
   }
 }
 
-export async function publishWorkout(authorId: string, authorName: string, session: LoggedSession, caption: string, companions: WorkoutCompanions) {
-  const post = buildWorkoutPost(authorName, session, caption)
+export interface SharedSet {
+  weight_kg?: number
+  reps?: number
+  seconds?: number
+}
+
+function formatSeconds(seconds: number): string {
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+export function formatSharedSet(set: SharedSet, unit: WeightUnit): string {
+  const weight = set.weight_kg ? formatWeight(set.weight_kg, unit) : ''
+  if (set.seconds) return [weight, formatSeconds(set.seconds)].filter(Boolean).join(' · ')
+  if (set.reps === undefined) return weight || 'Done'
+  return weight ? `${weight} × ${set.reps}` : `${set.reps} ${set.reps === 1 ? 'rep' : 'reps'}`
+}
+
+export async function publishWorkout(authorId: string, authorName: string, session: LoggedSession, caption: string, companions: WorkoutCompanions, showDetails = true) {
+  const post = buildWorkoutPost(authorName, session, caption, showDetails)
   const { error } = await client().from('workout_posts').insert({
     author_id: authorId,
     session_id: session.id,
@@ -75,6 +95,7 @@ export async function publishWorkout(authorId: string, authorName: string, sessi
     caption: post.caption,
     tagged_friends: companions.friends.map(({ id }) => ({ id })),
     worked_out_with: companions.others.trim(),
+    show_details: showDetails,
   })
   if (error?.code === '23505') throw new Error('This workout is already in the feed.')
   if (error?.code === '42501' || error?.code === '23503') {
@@ -100,8 +121,13 @@ export async function removeFriend(userA: string, userB: string) {
   if (error) throw new Error('Could not remove this friend. Please try again.')
 }
 
-export async function editPostCaption(post: WorkoutPost, caption: string) {
-  const { error } = await client().from('workout_posts').update({ caption: caption.trim() })
+export interface PostChanges {
+  caption: string
+  showDetails: boolean
+}
+
+export async function editPost(post: WorkoutPost, changes: PostChanges) {
+  const { error } = await client().from('workout_posts').update({ caption: changes.caption.trim(), show_details: changes.showDetails })
     .eq('author_id', post.author_id).eq('session_id', post.session_id).select('session_id').single()
   if (error) throw error
 }
@@ -110,7 +136,7 @@ export interface SharedWorkout {
   title: string
   date: string
   duration_seconds: number | null
-  exercises: { name: string; sets: number }[]
+  exercises: { name: string; sets: number; details?: SharedSet[] }[]
 }
 
 export async function loadSharedWorkout(author: string, workout: string): Promise<SharedWorkout | null> {

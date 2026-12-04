@@ -15,6 +15,7 @@ interface SettingsStore {
   restTimerMinimised: boolean
   lastPlanMethod: PlanMethod | null
   autoSetTimer: boolean
+  shareSetDetails: boolean
 
   setSyncStatus: (status: SyncStatus, error?: string) => void
   markSynced: () => void
@@ -24,6 +25,7 @@ interface SettingsStore {
   setRestTimerMinimised: (minimised: boolean) => void
   setLastPlanMethod: (method: PlanMethod) => void
   setAutoSetTimer: (on: boolean) => void
+  setShareSetDetails: (on: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -38,6 +40,7 @@ export const useSettingsStore = create<SettingsStore>()(
       restTimerMinimised: false,
       lastPlanMethod: null,
       autoSetTimer: true,
+      shareSetDetails: true,
 
       setSyncStatus: (status, error) =>
         set({ syncStatus: status, syncError: error ?? null }),
@@ -51,6 +54,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setRestTimerMinimised: (minimised) => set({ restTimerMinimised: minimised }),
       setLastPlanMethod: (method) => set({ lastPlanMethod: method }),
       setAutoSetTimer: (on) => set({ autoSetTimer: on }),
+      setShareSetDetails: (on) => set({ shareSetDetails: on }),
     }),
     {
       name: STORAGE_KEYS.settings,
@@ -62,6 +66,7 @@ export const useSettingsStore = create<SettingsStore>()(
         restTimerMinimised: s.restTimerMinimised,
         lastPlanMethod: s.lastPlanMethod,
         autoSetTimer: s.autoSetTimer,
+        shareSetDetails: s.shareSetDetails,
       }),
     }
   )

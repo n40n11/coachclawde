@@ -358,7 +358,9 @@ things are the way they are.
   touchstart so iOS Safari doesn't start its own history swipe, except on
   controls, so taps on the Back button still work. `data-swipe-back` tells
   `withViewTransition` to skip its transition, as the page already left.
-- **Completion & sharing:** `lib/workoutSummary` (time, volume, sets, reps, PBs
+- **Completion & sharing:** a feed post's summary can list each set
+  (`formatSharedSet` in `lib/workoutFeed`; "Show weights and times",
+  remembered as `shareSetDetails` in the settings store). `lib/workoutSummary` (time, volume, sets, reps, PBs
   vs. earlier sessions, per-exercise best sets) and `lib/shareCard`: three
   1080² card designs in the app's colours (summary, headline, logbook), all built
   when the page opens so iOS opens the share sheet straight from the tap.

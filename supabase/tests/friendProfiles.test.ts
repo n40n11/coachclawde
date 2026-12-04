@@ -39,6 +39,8 @@ beforeAll(async () => {
   if (existsSync(usernames)) await db.exec(readFileSync(usernames, 'utf8'))
   const workoutCounts = new URL('../migrations/0018_profile_workout_counts.sql', import.meta.url)
   if (existsSync(workoutCounts)) await db.exec(readFileSync(workoutCounts, 'utf8'))
+  const setDetails = new URL('../migrations/0019_shared_set_details.sql', import.meta.url)
+  if (existsSync(setDetails)) await db.exec(readFileSync(setDetails, 'utf8'))
 }, 30_000)
 
 beforeEach(async () => {
@@ -198,7 +200,7 @@ it('shows shared exercise totals to current friends and lets only the author edi
   })])
   const summary = () => value('public.shared_workout_summary($1,$2)', alex, 'upper')
   await connect(alex, sam)
-  expect(await summary()).toEqual({ title: 'Upper', date: '2026-11-01', duration_seconds: 1800, exercises: [{ name: 'Bench', sets: 1 }] })
+  expect(await summary()).toEqual({ title: 'Upper', date: '2026-11-01', duration_seconds: 1800, exercises: [{ name: 'Bench', sets: 1, details: [{ weight_kg: 100 }] }] })
   const edit = () => db.query("update public.workout_posts set caption = 'Edited' returning caption")
   expect((await edit()).rows).toEqual([])
   await signIn(jo)
@@ -208,6 +210,42 @@ it('shows shared exercise totals to current friends and lets only the author edi
   await db.query('delete from public.feed_friends where user_a = $1 and user_b = $2', [alex, sam])
   await signIn(sam)
   expect(await summary()).toBeNull()
+})
+
+it('shows friends each finished set’s weight, reps and time only while the author shows them', async () => {
+  await db.query(`insert into public.logged_sessions (user_id, id, date, type, status, session)
+    values ($1, 'legs', '2026-11-02', 'weights', 'complete', $2)`, [alex, JSON.stringify({
+    loggedExercises: [
+      { name: 'Squat', sets: [
+        { completed: true, weightKg: 100, actualReps: 5 }, { completed: true, weightKg: 102.5, actualReps: 4 },
+        { completed: false, weightKg: 105 }, { completed: true, skipped: true, weightKg: 105 },
+      ] },
+      { name: 'Plank', sets: [{ completed: true, actualSeconds: 45 }] },
+    ],
+    feedPost: { title: 'Legs', durationSeconds: 1800, showDetails: true },
+  })])
+  const exercises = () => value("public.shared_workout_summary($1,$2)->'exercises'", alex, 'legs')
+  const showDetails = (on: boolean) =>
+    db.query('update public.workout_posts set show_details = $1 returning show_details', [on])
+  await connect(alex, sam)
+  expect(await exercises()).toEqual([
+    { name: 'Squat', sets: 2, details: [{ weight_kg: 100, reps: 5 }, { weight_kg: 102.5, reps: 4 }] },
+    { name: 'Plank', sets: 1, details: [{ seconds: 45 }] },
+  ])
+  expect((await showDetails(false)).rows).toEqual([])
+  await signIn(alex)
+  expect((await showDetails(false)).rows).toEqual([{ show_details: false }])
+  await signIn(sam)
+  expect(await exercises()).toEqual([{ name: 'Squat', sets: 2 }, { name: 'Plank', sets: 1 }])
+})
+
+it('posts a finished workout with its weights shown unless the athlete unticked them', async () => {
+  await db.query(`insert into public.logged_sessions (user_id, id, date, type, status, session) values
+    ($1, 'shown', '2026-11-02', 'weights', 'complete', '{"feedPost":{"title":"Shown"}}'),
+    ($1, 'hidden', '2026-11-03', 'weights', 'complete', '{"feedPost":{"title":"Hidden","showDetails":false}}')`, [alex])
+  await signIn(alex)
+  expect((await db.query('select session_id, show_details from public.workout_posts order by session_id')).rows)
+    .toEqual([{ session_id: 'hidden', show_details: false }, { session_id: 'shown', show_details: true }])
 })
 
 it('finds new athletes by username and moves accepted requests from search to the friend list', async () => {

@@ -27,10 +27,12 @@ test('the app loads Home, switches sections and opens a workout without errors',
   await page.getByRole('button', { name: /Upper A/ }).click()
   const summary = page.getByRole('dialog', { name: 'Workout summary' })
   await expect(summary.getByText('Bench press')).toBeVisible()
+  await expect(summary.getByText('60 kg × 8')).toBeVisible()
   await summary.getByRole('button', { name: 'Close' }).click()
 
   await page.getByRole('button', { name: 'Post options' }).click()
   await page.getByRole('button', { name: 'Edit post' }).click()
+  await expect(page.getByLabel('Show weights and times')).toBeChecked()
   await page.getByLabel('Caption').fill('Strong finish')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Strong finish')).toBeVisible()
