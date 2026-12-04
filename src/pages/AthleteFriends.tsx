@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/avatar/Avatar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { loadAthleteFriends, type AthleteSummary } from '../lib/friends'
-import { demoAthleteProfile } from '../lib/demoAthletes'
+import { DEMO_ATHLETES, demoAthleteProfile } from '../lib/demoAthletes'
 import { splitFriends } from '../lib/athleteProfile'
 import { useSocialList } from '../hooks/useSocialList'
 
@@ -31,7 +31,7 @@ function FriendsOf({ id, userId }: { id: string; userId?: string }) {
       () => { if (active) setError('Could not load these friends.') })
     return () => { active = false }
   }, [id, demo])
-  const mine = ownFriends ?? (userId && !failed ? undefined : [])
+  const mine = demo ? DEMO_ATHLETES : ownFriends ?? (userId && !failed ? undefined : [])
   const groups = friends && mine && splitFriends(friends, mine, userId)
   return <>
     <PageHeader title={name ? `${name}'s friends` : 'Friends'}

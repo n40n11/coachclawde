@@ -11,7 +11,7 @@ export function SharedWorkoutView({ post, onClose }: { post: WorkoutPost; onClos
   const unit = useUnits().weight
   useEffect(() => {
     let active = true
-    const request = import.meta.env.VITE_DEMO_DATA === 'true' && post.author_id === 'demo'
+    const request = import.meta.env.VITE_DEMO_DATA === 'true' && post.author_id.startsWith('demo')
       ? Promise.resolve({ ...post, date: post.created_at.slice(0, 10), exercises: [{
         name: 'Bench press', sets: 3,
         ...(post.show_details !== false && { details: [{ weight_kg: 60, reps: 8 }, { weight_kg: 62.5, reps: 8 }, { weight_kg: 65, reps: 6 }] }),

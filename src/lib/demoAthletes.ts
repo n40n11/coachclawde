@@ -8,7 +8,7 @@ export const DEMO_ATHLETES: AthleteSearchResult[] = [
 
 export function demoAthleteProfile(id: string): AthleteProfile | undefined {
   const athlete = DEMO_ATHLETES.find(row => row.id === id)
-  return athlete && { id, name: athlete.name, friend_count: 1, mutual_friend_count: 0, workout_count: id === 'demo' ? 1 : 0, relation: athlete.relation }
+  return athlete && { id, name: athlete.name, friend_count: 2, mutual_friend_count: 1, workout_count: 1, relation: 'friend' }
 }
 
 export function friendCountShown(profile: AthleteProfile, ownFriends: AthleteSummary[] | undefined): number {
@@ -25,4 +25,20 @@ export const DEMO_POST: WorkoutPost = {
   created_at: new Date().toISOString(),
   worked_out_with: '',
   tagged_friends: [{ id: 'demo-sam', name: 'Sam' }],
+}
+
+const DEMO_SAM_POST: WorkoutPost = {
+  author_id: 'demo-sam',
+  session_id: 'demo-sam-upper-b',
+  author_name: 'Sam',
+  title: 'Upper B',
+  caption: 'New bench PB with Alex spotting.',
+  duration_seconds: 48 * 60,
+  created_at: new Date(Date.now() - 86_400_000).toISOString(),
+  worked_out_with: '',
+  tagged_friends: [{ id: 'demo', name: 'Alex' }],
+}
+
+export function demoProfilePosts(id: string): WorkoutPost[] {
+  return [DEMO_POST, DEMO_SAM_POST].filter(post => post.author_id === id)
 }
