@@ -14,7 +14,8 @@ logged), how active they are now,
 where they train (gym, home weights, bodyweight), injuries (plus one
 "medical/heart condition or pregnant" checkbox that keeps plans moderate until
 cleared) and free-text notes. It builds a `GoalProfile` from those answers
-(the goal reaches the prompt as the profile's `goal`) and derives the legacy
+(the goals reach the prompt as one combined `goal` statement, e.g. "Get
+stronger and build muscle"; building muscle and losing fat together is a recomp) and derives the legacy
 profile fields from it. There is no onboarding prompt to answer here.
 
 ## Weights-first

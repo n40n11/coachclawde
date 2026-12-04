@@ -20,7 +20,7 @@ that estimate. "Tailor with Claude" exists because the app can't judge
 niggles: it sends the built week to Claude as notes on a normal week prompt.
 
 **Recommended by a score, not a model.** `recommendPrograms` adds points for
-fit with the onboarding answers: their main goal (each program is tagged
+fit with the onboarding answers: their goals (the first picked, in the form's order, that a program can be tagged for; each program is tagged
 strength, muscle or health; losing fat counts as keeping muscle), how active
 they are now, the days they usually train (from the profile: the planner
 asks for days only after a program is chosen), session length, equipment
