@@ -9,6 +9,8 @@ import { useInviteLink } from '../../hooks/useInviteLink'
 import { Button } from '../shared/Button'
 import { PageHeader } from '../layout/PageHeader'
 import { Avatar } from '../avatar/Avatar'
+import { useAppStore } from '../../store/useAppStore'
+import { completedWorkoutCount, countLabel } from '../../lib/athleteProfile'
 
 export function AddFriends() {
   return <Link to="/friends/search" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium">
@@ -117,4 +119,9 @@ export function FriendCount({ userId }: { userId?: string }) {
   if (userId && !rows) return <Link to="/you/friends">Friends</Link>
   const count = rows?.length ?? 0
   return <Link to="/you/friends" className="hover:underline">{count} {count === 1 ? 'friend' : 'friends'}</Link>
+}
+
+export function WorkoutCount() {
+  const count = useAppStore(s => completedWorkoutCount(s.loggedSessions))
+  return <Link to="/you/past-activities" className="hover:underline">{countLabel(count, 'workout')}</Link>
 }

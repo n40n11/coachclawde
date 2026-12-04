@@ -10,6 +10,7 @@ export interface AthleteSummary {
 export interface AthleteProfile extends AthleteSummary {
   friend_count: number
   mutual_friend_count: number
+  workout_count: number
   relation: 'self' | 'friend' | 'requested' | 'incoming' | 'none'
 }
 

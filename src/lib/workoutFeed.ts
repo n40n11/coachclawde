@@ -35,9 +35,10 @@ function client() {
   return supabase
 }
 
-export async function loadWorkoutPosts(signal: AbortSignal): Promise<WorkoutPost[]> {
-  const { data, error } = await client().from('workout_posts')
+export async function loadWorkoutPosts(signal: AbortSignal, authorId?: string): Promise<WorkoutPost[]> {
+  const posts = client().from('workout_posts')
     .select('author_id, session_id, author_name, title, caption, duration_seconds, created_at, worked_out_with, tagged_friends')
+  const { data, error } = await (authorId ? posts.eq('author_id', authorId) : posts)
     .order('created_at', { ascending: false }).order('author_id').order('session_id')
     .limit(50).abortSignal(signal)
   if (error) throw error

@@ -39,6 +39,7 @@ const ProgramEdit = lazyPage(() => import('./pages/ProgramEdit'), 'ProgramEdit')
 const BestEfforts = lazyPage(() => import('./pages/BestEfforts'), 'BestEfforts')
 const MuscleProfile = lazyPage(() => import('./pages/MuscleProfile'), 'MuscleProfile')
 const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const AthleteFriends = lazyPage(() => import('./pages/AthleteFriends'), 'AthleteFriends')
 
 function App() {
   useKeyboardInset()
@@ -173,6 +174,7 @@ function MainApp() {
           <Routes location={background}>
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/athletes/:id" element={<AthletePage />} />
+            <Route path="/athletes/:id/friends" element={<AthleteFriends />} />
             <Route path="/you/friends" element={<MyFriendsPage />} />
             <Route path="/friends/search" element={<FriendSearchPage />} />
             <Route path="/" element={<Feed />} />

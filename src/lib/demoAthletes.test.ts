@@ -20,7 +20,7 @@ describe('demo athletes', () => {
 
 describe('friendCountShown', () => {
   const profile = (relation: AthleteProfile['relation'], friend_count: number): AthleteProfile =>
-    ({ id: 'me', name: 'Me', friend_count, mutual_friend_count: 0, relation })
+    ({ id: 'me', name: 'Me', friend_count, mutual_friend_count: 0, workout_count: 0, relation })
 
   it('counts your own profile from the same friends list as the sidebar and You', () => {
     expect(friendCountShown(profile('self', 0), [{ id: 'sam', name: 'Sam' }])).toBe(1)
