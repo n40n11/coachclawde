@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { completedWorkoutCount, countLabel, friendsLabel, profileAction, showsActivity, splitFriends } from './athleteProfile'
+import { completedWorkoutCount, countLabel, mutualLabel, profileAction, showsActivity, splitFriends } from './athleteProfile'
 
 const alex = { id: 'alex', name: 'Alex' }
 const sam = { id: 'sam', name: 'Sam' }
@@ -12,9 +12,9 @@ it('says one workout or friend in the singular and every other count in the plur
   expect(countLabel(12, 'friend')).toBe('12 friends')
 })
 
-it('puts the mutual count in the same label as the friend count, only when there are mutual friends', () => {
-  expect(friendsLabel(5, 2)).toBe('5 friends · 2 mutual')
-  expect(friendsLabel(1, 0)).toBe('1 friend')
+it('names the mutual friend count only when there are mutual friends', () => {
+  expect(mutualLabel(2)).toBe('2 mutual')
+  expect(mutualLabel(0)).toBe('')
 })
 
 it('splits a friend list into friends you share and everyone else, leaving you out', () => {

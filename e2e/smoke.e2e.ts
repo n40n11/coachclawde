@@ -19,7 +19,7 @@ test('the app loads Home, switches sections and opens a workout without errors',
   await expect(page.getByText('Worked out with Sam')).toBeVisible()
 
   await page.getByRole('link', { name: 'Alex', exact: true }).click()
-  await expect(page.getByRole('link', { name: '2 friends · 1 mutual' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '2 friends 1 mutual' })).toBeVisible()
   await expect(page.getByText('1 workout', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Activities' }).getByText('Upper A')).toBeVisible()
   await page.getByRole('button', { name: 'Back' }).click()
