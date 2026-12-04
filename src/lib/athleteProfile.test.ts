@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { completedWorkoutCount, countLabel, mutualLabel, profileAction, showsActivity, splitFriends } from './athleteProfile'
+import { completedWorkoutCount, countLabel, mutualLabel, profileAction, showsActivity, markMutualFriends } from './athleteProfile'
 
 const alex = { id: 'alex', name: 'Alex' }
 const sam = { id: 'sam', name: 'Sam' }
@@ -17,9 +17,11 @@ it('names the mutual friend count only when there are mutual friends', () => {
   expect(mutualLabel(0)).toBe('')
 })
 
-it('splits a friend list into friends you share and everyone else, leaving you out', () => {
-  expect(splitFriends([alex, me, sam, jo], [jo, alex], 'me')).toEqual({ mutual: [alex, jo], others: [sam] })
-  expect(splitFriends([alex], [], 'me')).toEqual({ mutual: [], others: [alex] })
+it('lists friends you share first, each marked mutual, then everyone else, leaving you out', () => {
+  expect(markMutualFriends([sam, me, jo, alex], [alex, jo], 'me')).toEqual([
+    { ...jo, mutual: true }, { ...alex, mutual: true }, { ...sam, mutual: false },
+  ])
+  expect(markMutualFriends([alex], [], 'me')).toEqual([{ ...alex, mutual: false }])
 })
 
 it('offers to add a stranger, shows a sent request as pending and asks you to answer an incoming one', () => {

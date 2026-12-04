@@ -54,7 +54,7 @@ function Athlete({ id, username, userId }: { id: string; username: string | null
   const name = profile?.name ?? discovered?.name
   const friendCount = profile && friendCountShown(profile, ownFriends)
   const mutual = profile ? mutualLabel(profile.mutual_friend_count) : ''
-  const friendsText = profile && <>{countLabel(friendCount!, 'friend')}{mutual && <span className="text-[#949494]"> {mutual}</span>}</>
+  const friendsPage = current === 'self' ? '/you/friends' : `/athletes/${id}/friends`
   return <>
     <PageHeader title="Athlete profile" onBack={() => location.key === 'default' ? navigate('/') : navigate(-1)} />
     <div className="space-y-4 p-4 pb-tabbar">
@@ -69,8 +69,11 @@ function Athlete({ id, username, userId }: { id: string; username: string | null
             {discovered && <p className="text-sm text-[#a8a29e]">@{discovered.username}</p>}
             {profile && <p className="flex flex-wrap gap-x-2 text-sm text-[#e39479]">
               {showsActivity(current)
-                ? <Link to={current === 'self' ? '/you/friends' : `/athletes/${id}/friends`} state={{ name }} className="hover:underline">{friendsText}</Link>
-                : <span>{friendsText}</span>}
+                ? <Link to={friendsPage} state={{ name }} className="hover:underline">{countLabel(friendCount!, 'friend')}</Link>
+                : <span>{countLabel(friendCount!, 'friend')}</span>}
+              {mutual && (showsActivity(current)
+                ? <Link to={friendsPage} state={{ name }} className="text-[#949494] hover:underline">{mutual}</Link>
+                : <span className="text-[#949494]">{mutual}</span>)}
               <span aria-hidden className="text-[#949494]">·</span>
               <span>{countLabel(profile.workout_count, 'workout')}</span>
             </p>}

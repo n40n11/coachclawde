@@ -5,7 +5,7 @@ import { Avatar } from '../components/avatar/Avatar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { loadAthleteFriends, type AthleteSummary } from '../lib/friends'
 import { DEMO_ATHLETES, demoAthleteProfile } from '../lib/demoAthletes'
-import { splitFriends } from '../lib/athleteProfile'
+import { markMutualFriends } from '../lib/athleteProfile'
 import { useSocialList } from '../hooks/useSocialList'
 
 export function AthleteFriends() {
@@ -32,32 +32,23 @@ function FriendsOf({ id, userId }: { id: string; userId?: string }) {
     return () => { active = false }
   }, [id, demo])
   const mine = demo ? DEMO_ATHLETES : ownFriends ?? (userId && !failed ? undefined : [])
-  const groups = friends && mine && splitFriends(friends, mine, userId)
+  const rows = friends && mine && markMutualFriends(friends, mine, userId)
   return <>
     <PageHeader title={name ? `${name}'s friends` : 'Friends'}
       onBack={() => location.key === 'default' ? navigate(`/athletes/${id}`) : navigate(-1)} />
     <div className="mx-auto max-w-xl px-4 py-4 pb-tabbar">
       {error && <p role="alert">{error}</p>}
-      {!groups && !error && <p role="status">Loading friends…</p>}
-      {groups && !groups.mutual.length && !groups.others.length && <p>No friends yet.</p>}
-      {groups && <>
-        <FriendGroup title="Mutual friends" friends={groups.mutual} />
-        <FriendGroup title={groups.mutual.length ? 'Other friends' : 'Friends'} friends={groups.others} />
-      </>}
+      {!rows && !error && <p role="status">Loading friends…</p>}
+      {rows?.length === 0 && <p>No friends yet.</p>}
+      {!!rows?.length && <ul className="divide-y divide-[#292929]">{rows.map(friend =>
+        <li key={friend.id}>
+          <Link className="flex min-h-11 items-center gap-3 py-2" to={`/athletes/${friend.id}`}>
+            <Avatar accountId={friend.id} size={32} />
+            <span className="min-w-0 wrap-anywhere">{friend.name}</span>
+            {friend.mutual && <span className="text-sm text-[#949494]">Mutual</span>}
+          </Link>
+        </li>
+      )}</ul>}
     </div>
   </>
-}
-
-function FriendGroup({ title, friends }: { title: string; friends: AthleteSummary[] }) {
-  if (!friends.length) return null
-  return <section aria-label={title} className="mb-6">
-    <h2 className="border-b border-[#292929] pb-2 text-sm font-semibold text-[#a8a29e]">{title} · {friends.length}</h2>
-    <ul className="divide-y divide-[#292929]">{friends.map(friend =>
-      <li key={friend.id}>
-        <Link className="flex min-h-11 items-center gap-3 py-2" to={`/athletes/${friend.id}`}>
-          <Avatar accountId={friend.id} size={32} />{friend.name}
-        </Link>
-      </li>
-    )}</ul>
-  </section>
 }

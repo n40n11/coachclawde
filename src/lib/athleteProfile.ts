@@ -11,10 +11,10 @@ export function mutualLabel(mutual: number): string {
   return mutual > 0 ? `${mutual} mutual` : ''
 }
 
-export function splitFriends(friends: AthleteSummary[], ownFriends: AthleteSummary[], selfId?: string) {
+export function markMutualFriends(friends: AthleteSummary[], ownFriends: AthleteSummary[], selfId?: string) {
   const own = new Set(ownFriends.map(friend => friend.id))
-  const listed = friends.filter(friend => friend.id !== selfId)
-  return { mutual: listed.filter(friend => own.has(friend.id)), others: listed.filter(friend => !own.has(friend.id)) }
+  const listed = friends.filter(friend => friend.id !== selfId).map(friend => ({ ...friend, mutual: own.has(friend.id) }))
+  return [...listed.filter(friend => friend.mutual), ...listed.filter(friend => !friend.mutual)]
 }
 
 export function profileAction(relation: AthleteProfile['relation'] | undefined): ProfileAction {
