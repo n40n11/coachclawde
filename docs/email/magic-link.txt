@@ -2,8 +2,6 @@ Enter this code in Coach Clawde to sign in. It works once and expires in 60 minu
 
 {{ .Token }}
 
-Or sign in with this link instead: {{ .ConfirmationURL }}
-
 If you didn't ask to sign in, you can ignore this email.
 
         ██      ██

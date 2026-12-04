@@ -14,9 +14,10 @@ avoids both: the session starts inside the app.
 
 - **The sending calls don't change.** Supabase sends a code or a link
   depending on the email template (`{{ .Token }}` or
-  `{{ .ConfirmationURL }}`), not the API call. The templates in `docs/email/`
-  carry both: the code first, the link as a fallback, which also keeps
-  emails sent before an update working.
+  `{{ .ConfirmationURL }}`), not the API call. The sign-in, sign-up and
+  reset templates in `docs/email/` carry only the code: a link would still
+  open the browser, not the app. Links in emails sent before the change
+  keep working until they expire.
 - **Each flow checks its code against its own email type**: sign-in
   `email`, sign-up `signup`, reset `recovery` (`verifyType`). A reset code
   opens "Choose a new password" like a reset link (ADR 0016).

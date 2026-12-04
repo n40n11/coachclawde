@@ -2,8 +2,6 @@ Enter this code in Coach Clawde to activate your account:
 
 {{ .Token }}
 
-Or confirm with this link instead: {{ .ConfirmationURL }}
-
 If you didn't create a Coach Clawde account, you can ignore this email.
 
         ██      ██
