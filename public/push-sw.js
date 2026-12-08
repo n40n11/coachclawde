@@ -11,7 +11,6 @@ self.addEventListener('push', (event) => {
       body: data.body || 'Time for your next set.',
       tag,
       renotify: true,
-      silent: tag === 'rest-timer',
       icon: '/icons/icon-192.png',
       data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/' },
     }),

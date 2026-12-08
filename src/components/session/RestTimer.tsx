@@ -8,7 +8,6 @@ import { Button } from '../shared/Button'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { enableRestAlerts, prepareRestAlerts, restAlertSupport } from '../../lib/restAlerts'
 import { useFlick } from '../../hooks/useFlick'
-import { timerAlertsAllowed } from '../../lib/timerSilence'
 import { TimerRing } from './TimerRing'
 
 export function RestTimerOverlay() {
@@ -107,7 +106,7 @@ function RestAlertOffer() {
   const [justEnabled, setJustEnabled] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [offer] = useState(
-    () => !restAlerts && !dismissed && restAlertSupport() === 'available' && timerAlertsAllowed() && Notification.permission === 'default',
+    () => !restAlerts && !dismissed && restAlertSupport() === 'available' && Notification.permission === 'default',
   )
 
   useEffect(() => {
