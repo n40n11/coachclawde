@@ -113,6 +113,12 @@ ${dayLines(selectedDays, weekStart) || '- —'}${notes ? `\n\nThe user's notes f
 # Output
 Each session has a 2–4 move warm-up in \`warmupExercises\` (ramp-up sets before the main lift; warm-ups aren't logged, so don't repeat them in \`exercises\`), then exercises with sets, reps, ${loads ? 'weights where supported, ' : ''}rest periods, rpe targets and an honest \`estimatedMinutes\`. Timed holds set \`durationSeconds\`, \`reps: ""\` and no weight.
 
+Supersets are optional. To pair two exercises, list them next to each other and start the first one's \`coachNotes\` with "Superset with the next exercise", like this (sets trimmed):
+\`\`\`json
+{ "id": "ex-1", "name": "Dumbbell Bench Press", "coachNotes": "Superset with the next exercise — alternate sets.", "sets": [...] },
+{ "id": "ex-2", "name": "One-Arm Dumbbell Row", "sets": [...] }
+\`\`\`
+
 Return only JSON conforming to this schema, in one \`\`\`json block: strict JSON (no comments, trailing commas or nulls; omit optional fields), unique ids (date in session ids, e.g. \`"session-${weekStartISO}-upper"\`)${loads ? ', weights in kg' : ''}. Untyped fields are strings.
 
 ${schema(weekStartISO, selectedDays, s, loads)}

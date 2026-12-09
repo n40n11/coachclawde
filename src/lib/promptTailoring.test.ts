@@ -116,7 +116,13 @@ describe('the plan prompt carries only what Claude cannot infer', () => {
   })
 
   it('leaves out the rules a coach already knows', () => {
-    expect(p).not.toMatch(/superset|deload \(|RPE 7–9|bike or rower|ramp-up sets .* 50%/i)
+    expect(p).not.toMatch(/deload \(|RPE 7–9|bike or rower|ramp-up sets .* 50%/i)
+  })
+
+  it('shows how to mark a superset: adjacent exercises, the first noted for the next', () => {
+    expect(p).toContain('"coachNotes": "Superset with the next exercise')
+    expect(p).toMatch(/Dumbbell Bench Press/)
+    expect(p).toMatch(/One-Arm Dumbbell Row/)
   })
 
   it('keeps the week prompt under 3,500 characters for a new athlete', () => {
