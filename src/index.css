@@ -95,10 +95,10 @@ h1[tabindex="-1"]:focus {
 /* Layer for screen-anchored UI (see FixedLayer.tsx): the tab bar, sheets,
    dialogs, the Session bar and the rest timer. Children are `absolute` within
    it, so the layer is their "screen":
-   - normally it is the viewport (inset: 0);
-   - in the installed iPhone app it is sized from the real screen height
-     (`--app-h`, from lib/deviceShape), because iOS can report a viewport that
-     stops short of the bottom by the status bar's height.
+   - it is always exactly the viewport (inset: 0). Giving it a fixed height
+     taller than the layout viewport (the installed iPhone app once used the
+     screen height) makes iOS shift it up as the page scrolls, so the tab bar
+     floated mid-screen on long pages.
    It is also the `app` size container for its children. Clicks pass through
    to the page except on its children. z-index 41: above sticky page headers
    (z-40). */
@@ -108,10 +108,6 @@ h1[tabindex="-1"]:focus {
   z-index: 41;
   pointer-events: none;
   container: app / inline-size;
-}
-:root[data-standalone] #fixed-layer {
-  bottom: auto;
-  height: var(--app-h, 100%);
 }
 @layer base {
   #fixed-layer > * {
